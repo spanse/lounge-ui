@@ -154,3 +154,19 @@
 #lounge input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
 }
+#lounge a.link {
+  color: inherit;
+}
+/* a message at the bottom */
+#lounge .note {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 12px 24px;
+  background: var(--pill);
+  color: var(--ink);
+  font-weight: 600;
+}

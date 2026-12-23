@@ -53,19 +53,6 @@
   #lounge .scroll {
     top: 136px;
   }
-  #lounge .curator {
-    top: 136px;
-    display: block;
-    overflow-y: auto;
-  }
-  #lounge .kinds {
-    width: auto;
-    max-height: none;
-    margin-right: 32px;
-  }
-  #lounge .finds {
-    overflow: visible;
-  }
   #lounge .title > .poster {
     display: none;
   }

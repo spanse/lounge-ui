@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
-namespace Jellyfin.Plugin.Lounge.Curator;
+namespace Jellyfin.Plugin.Lounge;
 
 /// <summary>The source answered, but does not accept the key or client name it was given.</summary>
 public sealed class KeyRefusedException(string message) : Exception(message);

@@ -1,4 +1,12 @@
 /* The Curator page. */
+#lounge .curator {
+  position: absolute;
+  top: 88px;
+  left: 32px;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
 #lounge .kinds {
   flex: none;
   align-self: flex-start;
@@ -12,6 +20,8 @@
 }
 #lounge .kinds .row {
   min-height: 44px;
+  margin-bottom: 4px;
+  border-radius: 22px;
 }
 #lounge .finds {
   flex: 1;
@@ -174,9 +184,6 @@
   background: var(--pill);
   color: var(--ink);
 }
-#lounge a.link {
-  color: inherit;
-}
 #lounge .seek {
   display: flex;
   align-items: center;
@@ -238,6 +245,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  margin: 3px 0;
   padding: 6px 12px;
   border-radius: 16px;
   text-align: left;
@@ -375,6 +383,7 @@
 #lounge .path {
   display: flex;
   font-size: 16px;
+  align-items: center;
 }
 #lounge .path .where {
   user-select: text;
@@ -391,31 +400,20 @@
   height: 44px;
   border-radius: 22px;
 }
-#lounge .note {
-  position: absolute;
-  z-index: 60;
-  left: 50%;
-  bottom: 34px;
-  transform: translateX(-50%);
-  max-width: 80%;
-  padding: 12px 24px;
-  background: var(--pill);
-  color: var(--ink);
-  font-weight: 600;
-}
-@keyframes l-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+
+/* a small window */
+@media (max-width: 1000px) {
+  #lounge .curator {
+    top: 136px;
+    display: block;
+    overflow-y: auto;
   }
-}
-@keyframes l-fade {
-  from {
-    opacity: 0;
+  #lounge .kinds {
+    width: auto;
+    max-height: none;
+    margin-right: 32px;
   }
-}
-@keyframes l-turn {
-  to {
-    transform: rotate(1turn);
+  #lounge .finds {
+    overflow: visible;
   }
 }

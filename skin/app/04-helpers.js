@@ -32,3 +32,20 @@ const go = (path) => {
 };
 const epCode = (e) =>
   'S' + (e.ParentIndexNumber != null ? e.ParentIndexNumber : '?') + ' E' + (e.IndexNumber != null ? e.IndexNumber : '?');
+// A link to another site, opened outside the app.
+const web = (name, url) =>
+  h(
+    'a',
+    {
+      class: 'link',
+      href: url,
+      target: '_blank',
+      rel: 'noopener',
+      title: url,
+      onClick: (e) => {
+        e.preventDefault();
+        outside(url);
+      },
+    },
+    name,
+  );
