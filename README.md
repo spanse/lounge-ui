@@ -118,8 +118,9 @@ Untick an account to give it standard Jellyfin again. To remove Lounge altogethe
 |---|---|
 | Jellyfin Media Player 1.12 on Windows | Tested |
 | Chrome on a computer | Tested |
+| Firefox on a computer | Tested |
 | Edge and other Chromium browsers | Should work, not tested |
-| Firefox and Safari | Not tested |
+| Safari | Not tested |
 | Android phones | Tested on a phone, and on a simulated phone and tablet |
 | iPhone and iPad | Should work, not tested |
 | Swiftfin, Findroid and other apps with an interface of their own | Cannot show Lounge |
