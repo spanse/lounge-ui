@@ -28,21 +28,21 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 
 ### Themes
 
-![The Flow view in Default, in Deep Space, and twice in Aquarium: jellyfish behind Everything, and a reef behind Favourites](docs/images/themes.jpg)
+![The same page in three themes: Aquarium, Default and Deep Space](docs/images/themes.jpg)
 
-### On a phone
+### Mobile
 
-![Flow, Grid, Bookshelf and a title's page at the size of a phone, each with the parts of the library along the bottom](docs/images/phone.jpg)
+![Library View: Flow, Library View: Grid, Library View: Bookshelf, and the Title Page, on phones](docs/images/phone.jpg)
 
-### A title's page
+### Title Page
 
-![A series and a film, each with its poster, a large Play button and menus for sound and subtitles. Below them, the buttons behind More, and an opened episode with a Play button of its own](docs/images/title.jpg)
+![A series, a film, the buttons behind More, and the details of an episode](docs/images/title.jpg)
 
-### Settings, Curator, search and collections
+### Settings, Curator, Search and Collections
 
-![Lounge's settings with a picture of each theme, Curator with a list of unidentified films, the results of a search, and a page of collections](docs/images/more-pages.jpg)
+![Lounge's settings, Curator, search results and collections](docs/images/more-pages.jpg)
 
-### While a film plays
+### Playback overlay
 
 ![The controls over a film: a large Back button at the top, and labelled buttons along the bottom](docs/images/player.jpg)
 
@@ -54,15 +54,21 @@ Small buttons, clickable words, and things that disappear and reload make it har
 
 ### Big buttons that look like buttons
 
-![Play is 60 pixels tall, Back and the menu 50, and the smallest buttons 40. Solid colour marks what is used often, a lit outline what is selected, a grey shape what can be pressed, and plain text is only for reading. No clickable text, and no buttons inside buttons](docs/images/ease-buttons.jpg)
+![Main buttons are 40 to 60 pixels tall. Descriptions expand with a button, not by clicking the text. Default Jellyfin puts several buttons on top of a poster, and Lounge puts them side by side below it](docs/images/ease-buttons.jpg)
 
 ### Easy to follow, and hard to get lost
 
-![The menu is in the same place on every page of the library. Back is always at the top of it, lit when there is something to go back from. Pressing Settings brings up a question first, and Stay here leaves everything as it was](docs/images/ease-finding-the-way.jpg)
+![The menu stays in the same place on every page. The Back button is always at the top of it, and lights up when you can go back. Clicking Settings asks first, with Stay here as the main button](docs/images/ease-finding-the-way.jpg)
 
 ### Every action has a clear response
 
-![A button lights up under the pointer. A press shows a ring, or bubbles in Aquarium. Opening, going back and playing each have their own sound. A title's poster travels to its place when it is opened](docs/images/ease-feedback.jpg)
+![Buttons and posters light up under the pointer. A click shows a ring, or bubbles in Aquarium. All user actions have an audio cue](docs/images/ease-feedback.jpg)
+
+### Smooth animations the eye can follow
+
+A page that reloads goes blank, and everything comes back somewhere else. In Lounge the poster moves to its new place, so there is always something to follow.
+
+![Opening the same title side by side. Default Jellyfin goes blank and loads a new page. In Lounge the poster slides to its place while the details fade in](docs/images/ease-animations.webp)
 
 ## Features
 
