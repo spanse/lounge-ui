@@ -39,31 +39,49 @@ The full list, with examples and exceptions, is in [docs/design-rules.md](docs/d
 
 ## A look around
 
-| Grid view | A title's page |
-|---|---|
-| ![Posters in rows, with an A to Z bar on the right](docs/images/grid.jpg) | ![A series with its poster, a large Play button, seasons and episodes](docs/images/title.jpg) |
+### Four ways to browse
 
-| Bookshelf view |
-|---|
-| ![Titles as cases on wooden shelves, with the chosen case pulled out to show its cover](docs/images/bookshelf.jpg) |
+![The same library four times: Flow, a carousel of large posters. Grid, posters in rows. List, one title to a line with its details. Bookshelf, cases on wooden shelves with the chosen one pulled out](docs/images/views.jpg)
 
-| Themes: the same page in Default and in the example, Deep Space |
-|---|
-| ![The Flow view in the neutral Default theme and in the Deep Space theme](docs/images/themes.jpg) |
+### Themes
 
-| On a phone |
-|---|
-| ![Flow, a title's page, Bookshelf and the menu on a phone, with the parts of the library along the bottom](docs/images/phone.jpg) |
+Default and Aquarium come with Lounge. Aquarium has different footage behind each part of the library. [Deep Space](examples/deep-space) is an example to add, and to start your own from.
 
-| While a film plays |
-|---|
-| ![The controls over a film: a large Back button at the top, and labelled buttons along the bottom](docs/images/player.jpg) |
+![The Flow view in Default, in Deep Space, and twice in Aquarium: jellyfish behind Everything, and a reef behind Favourites](docs/images/themes.jpg)
 
-| Curator, for administrators |
-|---|
-| ![A list of what Curator found, with the count for each kind of problem on the left](docs/images/curator.jpg) |
+### On a phone
+
+![Flow, Grid, Bookshelf and a title's page at the size of a phone, each with the parts of the library along the bottom](docs/images/phone.jpg)
+
+### A title's page
+
+![A series and a film, each with its poster, a large Play button and menus for sound and subtitles. Below them, the buttons behind More, and an opened episode with a Play button of its own](docs/images/title.jpg)
+
+### Settings, Curator, search and collections
+
+![Lounge's settings with a picture of each theme, Curator with a list of unidentified films, the results of a search, and a page of collections](docs/images/more-pages.jpg)
+
+### While a film plays
+
+![The controls over a film: a large Back button at the top, and labelled buttons along the bottom](docs/images/player.jpg)
 
 [Picture credits](docs/images/CREDITS.md)
+
+## Accessibility and ease of use
+
+Small buttons, clickable words, and things that disappear and reload make it hard to tell what a click did, or how to get back. Lounge is not meant to be the fastest interface for someone who already knows their way around. It is meant to be **consistent, obvious, easy to learn and forgiving**.
+
+### Big buttons that look like buttons
+
+![Play is 60 pixels tall, Back and the menu 50, and the smallest buttons 40. Solid colour marks what is used often, a lit outline what is selected, a grey shape what can be pressed, and plain text is only for reading. No clickable text, and no buttons inside buttons](docs/images/ease-buttons.jpg)
+
+### Easy to follow, and hard to get lost
+
+![The menu is in the same place on every page of the library. Back is always at the top of it, lit when there is something to go back from. Pressing Settings brings up a question first, and Stay here leaves everything as it was](docs/images/ease-finding-the-way.jpg)
+
+### Every action has a clear response
+
+![A button lights up under the pointer. A press shows a ring, or bubbles in Aquarium. Opening, going back and playing each have their own sound. A title's poster travels to its place when it is opened](docs/images/ease-feedback.jpg)
 
 ## Features
 

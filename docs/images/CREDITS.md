@@ -26,6 +26,8 @@ All titles, stories and episodes are invented. Twelve posters were drawn for thi
 | Totality | 2017 Total Solar Eclipse | [NHQ201708210100](https://images.nasa.gov/details/NHQ201708210100) | (NASA/Aubrey Gemignani) |
 | Crown of the Sun | Erupting Prominence Observed by SDO on March 30, 2010 | [GSFC_20171208_Archive_e002168](https://images.nasa.gov/details/GSFC_20171208_Archive_e002168) | NASA GSFC |
 
+The collages and diagrams are made from screenshots of Lounge with this library.
+
 The footage behind the pages is credited in [the Aquarium theme's credits](../../themes/aquarium/CREDITS.md). The photographs behind Deep Space are credited in [its own credits](../../examples/deep-space/CREDITS.md).
 
 The film in the picture of the playback controls is a still from [Lampocteis cruentiventer - MBA](https://commons.wikimedia.org/wiki/File:Lampocteis_cruentiventer_-_MBA.webm) by Eric Polk, filmed at the Monterey Bay Aquarium, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
