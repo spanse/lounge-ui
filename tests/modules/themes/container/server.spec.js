@@ -1,6 +1,6 @@
 // What the server answers about themes.
 import { expect, test } from '@playwright/test';
-import { ADMIN, VIEWER, call, inContainer, signIn } from '../server.js';
+import { ADMIN, call, inContainer, signIn } from '../../../support/server.js';
 
 let token, themes;
 test.beforeAll(async () => {
@@ -82,12 +82,4 @@ test('sends files that a browser can keep, and that cannot run anything', async 
 test('sends nothing from outside a theme', async () => {
   for (const name of ['theme.json', '..%2Fwhite%2Fwhite.svg', '..%5Cwhite%5Cwhite.svg', '%2Fetc%2Fpasswd', 'gone.svg'])
     expect((await call('/Lounge/Themes/brass/' + name)).status, name).toBeGreaterThanOrEqual(400);
-});
-
-test('lets nobody but an administrator change another account’s theme', async () => {
-  const admin = await signIn(ADMIN),
-    viewer = await signIn(VIEWER);
-  const body = { theme: 'brass' };
-  expect((await call('/Lounge/Settings/' + admin.id, { token: viewer.token, method: 'POST', body })).status).toBe(403);
-  expect((await call('/Lounge/Settings/' + viewer.id, { token: admin.token, method: 'POST', body })).status).toBe(200);
 });

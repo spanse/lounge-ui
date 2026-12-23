@@ -1,6 +1,6 @@
 // Choosing a theme in Lounge's settings.
-import { VIEWER, call, signIn } from '../server.js';
-import { expect, test } from './page.js';
+import { VIEWER, call, signIn } from '../../../support/server.js';
+import { expect, test } from '../../../support/page.js';
 
 test('shows every theme with an icon for its type', async ({ lounge }) => {
   await lounge.openSettings();

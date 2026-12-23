@@ -56,7 +56,7 @@ A module keeps its code, its files and its documentation together. The plugin bu
 
 ### `tests/`: unit tests and container tests
 
-One folder of each kind for every module that has tests. [Tests](../tests/README.md) says what they cover and how to run them.
+`tests/modules/` has a folder for each module, and `tests/core/` is for the rest of Lounge. Each keeps its `unit` and `container` tests apart. [Tests](../tests/README.md) says what they cover and how to run them.
 
 ### What each account has chosen
 

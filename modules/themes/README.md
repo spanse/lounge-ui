@@ -180,4 +180,4 @@ The files of a theme can be fetched from the server without signing in, so put n
 | [loader](loader) | The code that finds, checks and applies themes |
 | [theme.schema.json](theme.schema.json) | The one list of what a theme can contain |
 | [reference.md](reference.md) | Every value, explained |
-| [tests](../../tests/README.md#themes) | Checks the loader, and that the themes, the code and these pages agree |
+| [tests](../../tests/README.md#modules-themes) | Checks the loader, and that the themes, the code and these pages agree |

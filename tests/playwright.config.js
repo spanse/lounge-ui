@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
-import { URL } from './server.js';
+import { URL } from './support/server.js';
 
 export default defineConfig({
-  testDir: '.',
-  globalSetup: './setup.js',
+  testMatch: '**/container/*.spec.js',
+  globalSetup: './support/setup.js',
   // An account's theme is kept on the server, so two tests at once would change it for each other.
   workers: 1,
   timeout: 60000,

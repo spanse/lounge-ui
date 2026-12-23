@@ -5,7 +5,7 @@ import { folders, page, read, theme } from './page.mjs';
 
 const { tailor, isFile, bright, contrast, PLACES } = page();
 const LEAST = { name: 'A', settings: { background: 'theme', sounds: 'Normal' } };
-const CASES = JSON.parse(read('tests/unit/themes/cases.json'));
+const CASES = JSON.parse(read('tests/modules/themes/unit/cases.json'));
 const seen = (given) => JSON.stringify(tailor('a', '1', given));
 function put(path, value) {
   const given = structuredClone(LEAST),

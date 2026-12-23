@@ -8,24 +8,24 @@ set -e
 cd "$(dirname "$0")/.."
 
 unit() {
-  node --test --test-reporter=spec "tests/unit/**/*.test.mjs"
+  node --test --test-reporter=spec "tests/**/unit/*.test.mjs"
   if command -v dotnet >/dev/null && dotnet --list-sdks | grep -q '^10\.'; then
-    dotnet test tests/unit --nologo
+    dotnet test tests/support --nologo
   else
     # shellcheck disable=SC2086
     docker run --rm -v "$PWD:/src:ro" -v lounge-nuget:/root/.nuget $DOCKER_ARGS mcr.microsoft.com/dotnet/sdk:10.0 sh -c '
-      mkdir -p /work/tests && cp -r /src/plugin /src/skin /src/modules /work/ && cp -r /src/tests/unit /work/tests/ &&
-      dotnet test /work/tests/unit --nologo'
+      mkdir -p /work/tests && cp -r /src/plugin /src/skin /src/modules /work/ && cp -r /src/tests/core /src/tests/modules /src/tests/support /work/tests/ &&
+      dotnet test /work/tests/support --nologo'
   fi
 }
 
 container() {
   scripts/build.sh
-  npm --prefix tests/container ci --no-audit --no-fund
-  [ -n "$CHROMIUM" ] || (cd tests/container && npx playwright install chromium)
-  [ -n "$KEEP" ] || trap 'tests/container/demo.sh stop' EXIT
-  tests/container/demo.sh start
-  (cd tests/container && npx playwright test)
+  npm --prefix tests ci --no-audit --no-fund
+  [ -n "$CHROMIUM" ] || (cd tests && npx playwright install chromium)
+  [ -n "$KEEP" ] || trap 'tests/support/demo.sh stop' EXIT
+  tests/support/demo.sh start
+  (cd tests && npx playwright test)
 }
 
 case "$1" in

@@ -1,5 +1,5 @@
 // What a theme does to the page.
-import { expect, test } from './page.js';
+import { expect, test } from '../../../support/page.js';
 
 const WHITE = 'rgb(255, 255, 255)';
 

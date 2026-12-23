@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 
-export const ROOT = new URL('../../../', import.meta.url);
+export const ROOT = new URL('../../../../', import.meta.url);
 export const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 export const folders = (path) =>
   readdirSync(new URL(path, ROOT), { withFileTypes: true })

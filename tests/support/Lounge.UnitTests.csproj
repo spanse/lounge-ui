@@ -17,7 +17,8 @@
     <ProjectReference Include="../../plugin/Jellyfin.Plugin.Lounge.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="themes/cases.json" CopyToOutputDirectory="PreserveNewest" TargetPath="cases.json" />
+    <Compile Include="../*/**/unit/*.cs" />
+    <None Include="../modules/themes/unit/cases.json" Link="cases.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Where scripts/build.sh puts them beside the plugin. -->
     <None Include="../../modules/themes/official/**" LinkBase="themes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../modules/themes/starter/**" LinkBase="themes/_starter" CopyToOutputDirectory="PreserveNewest" />

@@ -1,6 +1,6 @@
 // Opens Lounge and chooses themes, as someone at the screen would.
 import { expect, test as base } from '@playwright/test';
-import { ADMIN, VIEWER, call, signIn } from '../server.js';
+import { ADMIN, VIEWER, call, signIn } from './server.js';
 
 export const test = base.extend({
   // Every test starts with the default theme, and fails if the page reports an error.

@@ -27,7 +27,7 @@ export default async function (config) {
   execFileSync('docker', [
     'cp',
     '--quiet',
-    new globalThis.URL('fixtures/', import.meta.url).pathname + '.',
+    new globalThis.URL('../modules/themes/container/fixtures/', import.meta.url).pathname + '.',
     CONTAINER + ':/config/data/lounge-themes/',
   ]);
   mkdirSync('.auth', { recursive: true });
