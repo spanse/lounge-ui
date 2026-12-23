@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.0.0
+
+- **Deep Space** is now an official theme, installed with Aquarium and Default.
+- **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.
+- **Every standard theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
+- **More for themes to change without a stylesheet:** how solid and how frosted the panels are, a line around them, the colour of titles and headings, and the bookcase.
+- A button gradient in the main `colours` of a theme now works. It was ignored before.
+- **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
+
 ## 1.11.0.0
 
 First public release, for Jellyfin 12.

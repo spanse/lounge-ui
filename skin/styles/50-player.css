@@ -7,14 +7,6 @@
   --round: 14px;
   --big-round: 26px;
 }
-.lounge-player.corners-soft {
-  --round: 8px;
-  --big-round: 10px;
-}
-.lounge-player.corners-square {
-  --round: 2px;
-  --big-round: 2px;
-}
 .lounge-player .videoOsdBottom,
 .lounge-player .osdHeader,
 .lounge-player .actionSheet,

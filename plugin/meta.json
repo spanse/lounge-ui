@@ -5,7 +5,7 @@
   "overview": "A rich, easy-to-use interface for Jellyfin on computers, phones and tablets, with themes.",
   "owner": "spanse",
   "category": "General",
-  "version": "1.11.0.0",
+  "version": "1.12.0.0",
   "targetAbi": "12.0.0.0",
   "changelog": "First public release."
 }

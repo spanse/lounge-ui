@@ -1,0 +1,70 @@
+{
+  "type": "standard",
+  "name": "Default",
+  "about": "Neutral dark panels with a colour for each part of the library.",
+  "author": "Lounge",
+  "preview": "preview.jpg",
+  "settings": { "background": "theme", "sounds": "Normal" },
+  "colours": { "accent": "#7fb0ff", "shade": "#0c0f18", "shadow": "#04060c", "floor": "#171c29" },
+  "corners": "round",
+  "posters": { "shape": "rounded", "hover": "lift", "float": false, "shine": true },
+  "pointer": { "trail": "none", "click": "ring" },
+  "background": { "name": "Moving light" },
+  "loading": {
+    "colours": ["#2a3347", "#171c29", "#0b0e15"]
+  },
+  "categories": {
+    "shared": {
+      "light": { "lampPower": 0.45, "waves": 1, "dust": 0.12, "glow": 0.45 }
+    },
+    "everything": {
+      "icon": "icons/everything.svg",
+      "colours": { "accent": "#7fb0ff" },
+      "light": {
+        "lampAt": [0.2, 1.1]
+      }
+    },
+    "continue": {
+      "icon": "icons/continue.svg",
+      "colours": { "accent": "#b79cff" },
+      "light": {
+        "lampAt": [-0.3, 0.9]
+      }
+    },
+    "films": {
+      "icon": "icons/films.svg",
+      "colours": { "accent": "#ff9478" },
+      "light": {
+        "lampAt": [0.5, 1.1]
+      }
+    },
+    "series": {
+      "icon": "icons/series.svg",
+      "colours": { "accent": "#5cd3c3" },
+      "light": {
+        "lampAt": [-0.5, 1.1]
+      }
+    },
+    "favourites": {
+      "icon": "icons/favourites.svg",
+      "colours": { "accent": "#ff8db4" },
+      "light": {
+        "lampAt": [0.3, 0.9]
+      }
+    },
+    "collections": {
+      "icon": "icons/collections.svg",
+      "colours": { "accent": "#a5d86e" },
+      "light": {
+        "lampAt": [-0.1, 1.2]
+      }
+    },
+    "curator": {
+      "icon": "icons/curator.svg",
+      "colours": { "accent": "#f3c458" },
+      "light": {
+        "lampAt": [0.4, 1.2]
+      }
+    }
+  }
+}

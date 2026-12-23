@@ -87,8 +87,8 @@ c+=(h2(gl_FragCoord.xy+fract(uT))-.5)/140.;o=vec4(c,1.);}`,
   const FINISH = [
     HEAD + QUAD,
     HEAD +
-      `in vec2 v;out vec4 o;uniform sampler2D uSrc,uSoft,uWide;uniform vec2 uSize;uniform float uBloom,uDim;
-void main(){vec2 px=vec2(v.x,1.-v.y)*uSize;vec3 c=texture(uSrc,v).rgb;vec3 w=texture(uWide,v).rgb,sf=texture(uSoft,v).rgb;
+      `in vec2 v;out vec4 o;uniform sampler2D uSrc,uSoft,uWide;uniform vec2 uSize;uniform float uBloom,uDim,uTame;
+void main(){vec2 px=vec2(v.x,1.-v.y)*uSize;vec3 c=texture(uSrc,v).rgb*uTame;vec3 w=texture(uWide,v).rgb*uTame,sf=uTame*texture(uSoft,v).rgb;
 c+=max(sf-.32,0.)*uBloom*.42+max(w-.25,0.)*uBloom*.40;c=mix(c,min(c,mix(vec3(dot(w,vec3(.3,.5,.2)))*.5,w*.5,.8)),uDim*.62);
 float vg=length((v-.5)*vec2(1.05,.95));c*=1.-.55*smoothstep(.42,.86,vg);
 o=vec4(c+(h2(px+fract(uT)*91.)-.5)/200.,1.);}`,
@@ -97,9 +97,9 @@ o=vec4(c+(h2(px+fract(uT)*91.)-.5)/200.,1.);}`,
     HEAD +
       `layout(location=1)in vec4 iB;layout(location=2)in vec2 iR;uniform vec2 uSize;out vec2 px;flat out vec4 b;flat out vec2 r;void main(){b=iB;r=iR;px=iB.xy+iB.zw*vec2(gl_VertexID&1,gl_VertexID>>1);vec2 q=px/uSize*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`,
     HEAD +
-      `in vec2 px;flat in vec4 b;flat in vec2 r;out vec4 o;uniform sampler2D uSoft,uWide;uniform vec2 uSize;
+      `in vec2 px;flat in vec4 b;flat in vec2 r;out vec4 o;uniform sampler2D uSrc,uSoft,uWide;uniform vec2 uSize;uniform float uFrost;
 float rr(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return min(max(d.x,d.y),0.)+length(max(d,0.))-r;}
-void main(){vec2 v=vec2(px.x/uSize.x,1.-px.y/uSize.y);float rad=min(r.x,min(b.z,b.w)*.5);vec2 m=b.xy+b.zw*.5,q=px-m;float d=rr(q,b.zw*.5,rad);if(d>=0.)discard;float e=26.;float k=clamp(1.+d/e,0.,1.);vec2 g=normalize(vec2(rr(q+vec2(1,0),b.zw*.5,rad)-d,rr(q+vec2(0,1),b.zw*.5,rad)-d)+1e-5);float bend=1.-sqrt(max(1.-k*k,0.));vec2 uv=v-vec2(g.x,-g.y)*bend*46./uSize;vec3 s=mix(texture(uSoft,uv).rgb,texture(uWide,uv).rgb,.35);float lu=dot(s,vec3(.3,.55,.15));s=mix(vec3(lu),s,1.2);s=s/(1.+s*.55);s*=fract(r.y)/.99;float li=pow(k,7.);s+=(.10+.42*max(dot(g,normalize(vec2(-.5,-1.))),0.)+.20*max(dot(g,normalize(vec2(.5,1.))),0.))*li;
+void main(){vec2 v=vec2(px.x/uSize.x,1.-px.y/uSize.y);float rad=min(r.x,min(b.z,b.w)*.5);vec2 m=b.xy+b.zw*.5,q=px-m;float d=rr(q,b.zw*.5,rad);if(d>=0.)discard;float e=26.;float k=clamp(1.+d/e,0.,1.);vec2 g=normalize(vec2(rr(q+vec2(1,0),b.zw*.5,rad)-d,rr(q+vec2(0,1),b.zw*.5,rad)-d)+1e-5);float bend=1.-sqrt(max(1.-k*k,0.));vec2 uv=v-vec2(g.x,-g.y)*bend*46./uSize;vec3 wd=texture(uWide,uv).rgb,s=mix(texture(uSoft,uv).rgb,wd,.35);s=uFrost<.5?mix(texture(uSrc,uv).rgb,s,uFrost*2.):mix(s,wd,uFrost*2.-1.);float lu=dot(s,vec3(.3,.55,.15));s=mix(vec3(lu),s,1.2);s=s/(1.+s*.55);s*=fract(r.y)/.99;float li=pow(k,7.);s+=(.10+.42*max(dot(g,normalize(vec2(-.5,-1.))),0.)+.20*max(dot(g,normalize(vec2(.5,1.))),0.))*li;
 o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}`,
   ];
 
@@ -131,7 +131,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
   };
   let glow = { colour: [0.2, 0.4, 1], want: [0.2, 0.4, 1], at: [0.55, 0.62], power: 0, wantPower: 0 },
     art = { mix: 0, want: 0, asp: 1.6 },
-    dim = { now: 0, want: 0 };
+    dim = { now: 0, want: 0 },
+    tame = { now: 1, want: 1 }; // darkens a picture that is too bright for the words over it
   // What is shown in place of the drawn scene: a picture made from the title's artwork, or footage. The newest fades in
   // over the one before.
   const back = { on: 0, mix: 1, now: null, was: null, gone: false };
@@ -378,6 +379,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     art.mix = mixed(art.mix, art.want, 1 - Math.exp(-dt * 2.4));
     if (art.mix < 0.003) art.mix = 0;
     dim.now = mixed(dim.now, dim.want, 1 - Math.exp(-dt * 2.4));
+    tame.now = mixed(tame.now, tame.want, 1 - Math.exp(-dt * 2.4));
     drift.now = mixed(drift.now, clamp(drift.want, -4, 4), 1 - Math.exp(-dt * 5));
     blown += drift.now * dt;
     mouse.vx *= Math.exp(-dt * 6);
@@ -422,6 +424,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       near(back.on),
       near(back.mix),
       near(dim.now),
+      near(tame.now),
+      api.frost,
       near(art.mix),
       near(glow.power),
       near(water.bloom),
@@ -531,12 +535,15 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     gl.uniform2f(u.uSize, size.w, size.h);
     gl.uniform1f(u.uBloom, mixed(water.bloom, 0, back.on));
     gl.uniform1f(u.uDim, dim.now);
+    gl.uniform1f(u.uTame, tame.now);
     quad();
     if (!glass.n) return;
     u = P.pane;
     use(u);
+    gl.uniform1i(u.uSrc, 0);
     gl.uniform1i(u.uSoft, 1);
     gl.uniform1i(u.uWide, 2);
+    gl.uniform1f(u.uFrost, api.frost);
     gl.uniform2f(u.uSize, size.w, size.h);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -666,6 +673,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     set scenes(v) {
       scenes = v;
     },
+    frost: 0.5, // how blurred the glass is, from 0 to 1
     trail: 'none',
     trailColour: null,
     bubbles: false,
@@ -775,6 +783,9 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     },
     dim(v) {
       dim.want = v;
+    },
+    tame(v) {
+      tame.want = v;
     },
     art(img) {
       art.want = img ? 1 : 0;

@@ -1,0 +1,98 @@
+/* The themes to choose from, in the settings */
+#lounge .l-themes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -7px;
+}
+#lounge .l-card {
+  width: 252px;
+  height: 188px;
+  margin: 7px;
+  padding: 7px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+  transition:
+    transform 0.25s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+#lounge button.l-card:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-3px);
+}
+#lounge button.l-card:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#lounge button.l-card.on {
+  box-shadow:
+    inset 0 0 0 3px var(--acc),
+    0 0 22px -4px var(--acc);
+}
+#lounge button.l-card.busy {
+  animation: l-breathe 0.9s ease-in-out infinite;
+}
+#lounge button.l-card:disabled:not(.busy) {
+  opacity: 0.5;
+}
+#lounge .l-shot {
+  display: flex;
+  height: 134px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+#lounge .l-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .l-shot i {
+  flex: 1;
+}
+#lounge .l-seal {
+  flex: none;
+  opacity: 0.85;
+}
+#lounge .l-types > span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 26px;
+}
+#lounge .l-types .l-seal {
+  margin-right: 8px;
+}
+#lounge .l-called {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 18px;
+}
+#lounge .l-called b {
+  flex: 1;
+  margin: 0 8px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a phone */
+#lounge .l-phone .l-themes {
+  margin: 0 -5px;
+}
+#lounge .l-phone .l-card {
+  width: calc(50% - 10px);
+  max-width: 252px;
+  height: 142px;
+  margin: 5px;
+  padding: 6px;
+}
+#lounge .l-phone .l-shot {
+  height: 90px;
+}
+#lounge .l-phone .l-called {
+  padding: 0 4px;
+  font-size: 16px;
+}

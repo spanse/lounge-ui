@@ -438,14 +438,7 @@ class App extends Component {
       await new Promise((r) => setTimeout(r, 260));
       if (this.gone) return;
     }
-    const s = this.state,
-      // The view and similar choices carry over from theme to theme, unless the theme sets them.
-      themed = ['back', 'themes', 'sound', 'clips', 'speech', ...Object.keys(look.settings)],
-      looks = kept ? kept.looks || {} : { ...s.looks, [s.theme]: themed.reduce((all, k) => ({ ...all, [k]: s[k] }), {}) },
-      { back, themes, sound, clips: shown, speech } = USUAL,
-      now = kept
-        ? { ...USUAL, ...next.settings, ...fitting({ ...kept, themes: kept.subjects }) }
-        : { ...fitting(s), back, themes, sound, clips: shown, speech, ...next.settings, ...fitting(looks[id] || {}) };
+    const { now, looks } = kept ? resumed(next, kept) : changed(look, next, id, this.state);
     wear(next);
     sounds.level = now.sound;
     sounds.speech = now.speech;
@@ -514,10 +507,12 @@ class App extends Component {
   }
   // Puts the theme's video or picture for this part of the library behind the page.
   async film(name = tank.name) {
+    if (tank && this.state.back !== 'film') tank.tame(1);
     if (!tank || this.state.back !== 'film' || this.state.plain) return;
     const f = this.footage(name) || 'none';
     if (f === this.filmOn) return;
     this.filmOn = f;
+    tank.tame(1);
     if (f === 'none') {
       tank.backing(null);
       return;
@@ -530,8 +525,13 @@ class App extends Component {
     if (!f.video) {
       const img = await picture(f.picture);
       if (this.gone || this.filmOn !== f || this.state.back !== 'film') return;
-      if (img) tank.backing(this.still(img), true);
-      else lost();
+      if (!img) {
+        lost();
+        return;
+      }
+      const still = this.still(img);
+      tank.tame(look.standard ? calmed(still) : 1);
+      tank.backing(still, true);
       return;
     }
     const small = this.state.detail === 'Low' || (this.state.detail === 'Automatic' && !smooth);
@@ -539,6 +539,13 @@ class App extends Component {
     reel.addEventListener('error', () => {
       if (reel.getAttribute('src')) lost();
     });
+    reel.addEventListener(
+      'loadeddata',
+      () => {
+        if (this.filmOn === f) tank.tame(look.standard ? calmed(reel) : 1);
+      },
+      { once: true },
+    );
     tank.backing(reel);
   }
   // A picture as the tank takes it, no larger than a screen needs.
@@ -632,7 +639,16 @@ class App extends Component {
                     : 'Choose a person to set their theme and options.',
               ),
             ),
-          h('section', { key: 'looks', class: 'l-looks' }, h('h2', null, 'Theme'), this.wardrobe()),
+          h(
+            'section',
+            { key: 'looks', class: 'l-looks' },
+            h('h2', null, 'Theme'),
+            wardrobe(
+              s,
+              (id) => this.dress(id),
+              () => this.give(),
+            ),
+          ),
           h(
             'section',
             null,
@@ -654,7 +670,7 @@ class App extends Component {
                       'p',
                       { key: 'film' },
                       film
-                        ? this.credit(film, true) + 'Each part of the library has its own.'
+                        ? credited(film, true) + 'Each part of the library has its own.'
                         : 'Slowly moving light. Each part of the library has its own colours.',
                     ),
                   s.back === 'art' && h('p', { key: 'art' }, 'The background changes with the title you choose.'),
@@ -829,64 +845,6 @@ class App extends Component {
           ),
         ),
       ),
-    ];
-  }
-  // Who made a video or picture of the theme.
-  credit(film, name) {
-    const { title, place, by, licence } = film.credit,
-      made = [by, licence].filter(Boolean).join(', ');
-    const says = [name && title, place, made && (film.video ? 'Video: ' : 'Picture: ') + made].filter((v) => typeof v === 'string' && v);
-    return says.length ? says.join('. ') + '. ' : '';
-  }
-  // The themes to choose from. Each button shows the theme's own picture, or its colours.
-  wardrobe() {
-    const s = this.state,
-      all = s.wardrobe && s.wardrobe.Themes;
-    const own = all && all.some((t) => t.Own);
-    return [
-      h(
-        'div',
-        { class: 'l-themes', key: 'themes', role: 'group', 'aria-label': 'Theme' },
-        !all
-          ? several(2, (i) => pulse('l-card', i))
-          : all.map((t) => {
-              const on = s.theme === t.Id,
-                bad = !t.Theme,
-                its = tailor(t.Id, t.Version, t.Theme),
-                shot =
-                  t.Theme &&
-                  isFile(t.Theme.preview) &&
-                  api().getUrl('Lounge/Themes/' + encodeURIComponent(t.Id) + '/' + t.Theme.preview) + '?' + t.Version;
-              return h(
-                'button',
-                {
-                  key: t.Id,
-                  class: 'l-card' + (on ? ' on' : '') + (s.changing === t.Id ? ' busy' : ''),
-                  disabled: bad || !!s.changing,
-                  'aria-pressed': String(on),
-                  // Pressed again after its files have changed, a theme is read anew.
-                  onClick: () => {
-                    if (!on || t.Version !== look.version) this.dress(t.Id);
-                    else if (s.guest) this.give();
-                  },
-                },
-                h(
-                  'span',
-                  { class: 'l-shot', style: { background: its.vars['--floor'] } },
-                  shot
-                    ? h('img', { src: shot, alt: '', draggable: false })
-                    : PLACES.map((p) => h('i', { key: p, style: { background: its.parts[p].colours.button } })),
-                ),
-                h('span', { class: 'l-called' }, h('b', null, its.name), on && icon('check', 20)),
-              );
-            }),
-      ),
-      all &&
-        all
-          .filter((t) => s.theme === t.Id && t.Theme && t.Theme.about)
-          .map((t) => h('p', { key: 'about' }, words(t.Theme.about) + (own && t.Theme.author ? ' By ' + words(t.Theme.author) + '.' : ''))),
-      all && s.admin && all.filter((t) => t.Problems.length).map((t) => h('p', { key: 'bad' + t.Id }, t.Id + ': ' + t.Problems.join(' '))),
-      h('p', { key: 'keeps' }, 'A theme sets some of the choices below. What you change is kept for that theme.'),
     ];
   }
   dayCredit(item) {
@@ -2717,7 +2675,7 @@ class App extends Component {
             s.back === 'daily'
               ? day && [h('p', { key: 't' }, day.Title), this.dayCredit(day)]
               : shown && shown.credit.detail && h('p', { class: 'latin' }, words(shown.credit.detail)),
-            shown && h('p', null, this.credit(shown)),
+            shown && h('p', null, credited(shown)),
             h('p', null, touched() ? 'Tap anywhere to go back' : 'Click anywhere to go back'),
           ),
           h('button', { class: 'round hv', 'aria-label': 'Previous', onClick: () => step(-1) }, icon('left', 26)),

@@ -1,0 +1,72 @@
+{
+  // A theme for Lounge. Copy this folder, give the copy a name of its own, and change what you like.
+  // Everything except the name, the background and the sounds can be left out: Lounge fills in the rest. Lines like this one are notes and do nothing.
+  // The full list of settings is in the Themes readme: https://github.com/spanse/lounge-ui/tree/main/modules/themes
+  "$schema": "https://raw.githubusercontent.com/spanse/lounge-ui/main/modules/themes/theme.schema.json",
+  // A standard theme is checked by Lounge. "non-standard" turns the checks off, and lets the theme have a stylesheet of its own.
+  "type": "standard",
+  "name": "My theme",
+  "about": "One line about it, shown in the settings.",
+  // "author": "Your name",
+  // "preview": "preview.jpg",
+
+  // What the settings page starts with. Whoever uses the theme can still change these.
+  "settings": {
+    "background": "theme", // theme, daily, artwork or none
+    "sounds": "Normal" // Off, Quiet or Normal
+    // "clutter": 2, // 0 to 4
+    // "view": "Flow" // Flow, Grid, List or Bookshelf
+  },
+
+  // Colours are written as # and six digits. The accent marks what is selected, and the button to press.
+  "colours": {
+    "accent": "#e0b050",
+    "shade": "#0c0f18", // see-through panels
+    "shadow": "#04060c", // shadows under words
+    "floor": "#171c29" // the page before anything has loaded
+  },
+
+  // "fonts": { "headings": "fonts/my-font.woff2" },
+
+  "corners": "round", // round, soft or square
+
+  "posters": {
+    "shape": "rounded", // rounded, square, arch, cut or bell
+    "hover": "lift", // lift, wobble, glow or none
+    "float": false,
+    "shine": true
+    // "frame": "pictures/frame.png"
+  },
+
+  "pointer": {
+    // "picture": "pictures/pointer.png",
+    "trail": "none", // none, sparks or embers
+    "click": "ring" // ring, bubbles, sparks or none
+  },
+
+  // "slider": { "picture": "icons/slider.svg", "width": 52, "height": 40 },
+  // "loading": { "picture": "icons/loading.svg", "move": "pulse" }, // bob, pulse, spin or none
+  // "sounds": { "tap": "sounds/tap.ogg", "open": ["sounds/open-1.ogg", "sounds/open-2.ogg"] },
+  // "clips": { "intro": { "video": "videos/intro.webm", "sound": "sounds/intro.ogg" } },
+
+  "background": { "name": "My background" },
+
+  // "shared" is for every category. After it, each category can have its own.
+  "categories": {
+    "shared": {
+      "light": { "waves": 1, "dust": 0.2 }
+      // "background": { "picture": "pictures/everything.jpg" }
+    },
+    "everything": {
+      "colours": { "accent": "#e0b050" }
+      // "icon": "icons/everything.svg",
+      // "background": { "video": "videos/everything.webm" }
+    },
+    "continue": { "colours": { "accent": "#d08a4e" } },
+    "films": { "colours": { "accent": "#d0604e" } },
+    "series": { "colours": { "accent": "#6fae9a" } },
+    "favourites": { "colours": { "accent": "#d77a9a" } },
+    "collections": { "colours": { "accent": "#8fb36a" } },
+    "curator": { "colours": { "accent": "#9a9fd0" } }
+  }
+}

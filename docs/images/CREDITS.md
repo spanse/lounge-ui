@@ -28,6 +28,6 @@ All titles, stories and episodes are invented. Twelve posters were drawn for thi
 
 The collages, the diagrams and the video are made from screenshots and recordings of Lounge with this library.
 
-The footage behind the pages is credited in [the Aquarium theme's credits](../../themes/aquarium/CREDITS.md). The photographs behind Deep Space are credited in [its own credits](../../examples/deep-space/CREDITS.md).
+The footage behind the pages is credited in [the Aquarium theme's credits](../../modules/themes/official/aquarium/CREDITS.md). The photographs behind Deep Space are credited in [its own credits](../../modules/themes/official/deep-space/CREDITS.md).
 
 The film in the picture of the playback controls is a still from [Lampocteis cruentiventer - MBA](https://commons.wikimedia.org/wiki/File:Lampocteis_cruentiventer_-_MBA.webm) by Eric Polk, filmed at the Monterey Bay Aquarium, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

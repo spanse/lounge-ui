@@ -1,0 +1,7 @@
+{
+  // The brightest background there can be, and a name that does not fit.
+  "type": "standard",
+  "name": "White with a name that is much longer than the card it is shown on",
+  "settings": { "background": "theme", "sounds": "Off" },
+  "categories": { "shared": { "background": { "picture": "white.svg" } } }
+}

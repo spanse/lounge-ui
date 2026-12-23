@@ -1,0 +1,9 @@
+{
+  // A theme that is left as it is, with values that a standard theme could not use.
+  "type": "non-standard",
+  "name": "Free",
+  "settings": { "background": "none", "sounds": "Off" },
+  "colours": { "accent": "#101010", "titles": "#200000" },
+  "made-up": true,
+  "style": "style.css"
+}

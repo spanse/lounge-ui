@@ -1,0 +1,419 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lounge theme",
+  "description": "What a theme.json can contain. The server checks every theme against this, and so do editors that know JSON Schema. maxLight and minLight are Lounge's own: how light a colour may be, from 0 (black) to 1 (white).",
+  "type": "object",
+  "required": ["name", "settings"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "$ref": "#/definitions/words" },
+    "type": { "enum": ["standard", "non-standard"] },
+    "name": { "$ref": "#/definitions/words" },
+    "about": { "$ref": "#/definitions/words" },
+    "author": { "$ref": "#/definitions/words" },
+    "preview": { "$ref": "#/definitions/picture" },
+    "settings": {
+      "description": "a group in { }",
+      "type": "object",
+      "required": ["background", "sounds"],
+      "additionalProperties": false,
+      "properties": {
+        "background": { "enum": ["theme", "daily", "artwork", "none"] },
+        "pictureOfTheDay": {
+          "description": "a list in [ ]",
+          "type": "array",
+          "items": { "enum": ["jellyfish", "aquarium", "coast", "land", "wild", "space", "city", "earth"] }
+        },
+        "sounds": { "enum": ["Off", "Quiet", "Normal"] },
+        "animations": { "enum": ["Full", "Reduced"] },
+        "posters": { "enum": ["Full", "Simple"] },
+        "clutter": { "enum": [0, 1, 2, 3, 4] },
+        "view": { "enum": ["Flow", "Grid", "List", "Bookshelf"] },
+        "clips": { "$ref": "#/definitions/yes" },
+        "speech": { "$ref": "#/definitions/yes" }
+      }
+    },
+    "colours": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": { "$ref": "#/definitions/vivid" },
+        "accent2": { "$ref": "#/definitions/colour" },
+        "light": { "$ref": "#/definitions/colour" },
+        "ink": { "$ref": "#/definitions/colour" },
+        "deep": { "$ref": "#/definitions/dark" },
+        "button": { "$ref": "#/definitions/gradient" },
+        "shade": { "$ref": "#/definitions/dark" },
+        "shadow": { "$ref": "#/definitions/dark" },
+        "floor": { "$ref": "#/definitions/dark" },
+        "titles": { "$ref": "#/definitions/pale" },
+        "headings": { "$ref": "#/definitions/pale" }
+      }
+    },
+    "fonts": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "headings": { "$ref": "#/definitions/font" }, "text": { "$ref": "#/definitions/font" } }
+    },
+    "panels": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "opacity": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
+        "frost": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
+        "edge": { "$ref": "#/definitions/colour" },
+        "edgeLine": { "enum": ["single", "double"] }
+      }
+    },
+    "bookcase": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shelves": { "$ref": "#/definitions/colour" },
+        "trim": { "$ref": "#/definitions/colour" },
+        "back": { "$ref": "#/definitions/dark" }
+      }
+    },
+    "buttons": { "enum": ["plain", "bubbles"] },
+    "movement": { "enum": ["plain", "jelly"] },
+    "corners": { "enum": ["round", "soft", "square"] },
+    "posters": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "enum": ["rounded", "square", "arch", "cut", "bell"] },
+        "hover": { "enum": ["lift", "wobble", "glow", "none"] },
+        "float": { "$ref": "#/definitions/yes" },
+        "shine": { "$ref": "#/definitions/yes" },
+        "frame": { "$ref": "#/definitions/picture" }
+      }
+    },
+    "pointer": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "picture": { "$ref": "#/definitions/picture" },
+        "at": { "$ref": "#/definitions/point" },
+        "buttonPicture": { "$ref": "#/definitions/picture" },
+        "buttonAt": { "$ref": "#/definitions/point" },
+        "trail": { "enum": ["none", "sparks", "embers"] },
+        "click": { "enum": ["ring", "bubbles", "sparks", "none"] },
+        "clickPicture": { "$ref": "#/definitions/picture" },
+        "colour": { "$ref": "#/definitions/colour" }
+      }
+    },
+    "slider": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "picture": { "$ref": "#/definitions/picture" },
+        "width": { "description": "a number from 28 to 90", "type": "number", "minimum": 28, "maximum": 90 },
+        "height": { "description": "a number from 28 to 64", "type": "number", "minimum": 28, "maximum": 64 }
+      }
+    },
+    "loading": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "picture": { "$ref": "#/definitions/picture" },
+        "move": { "enum": ["bob", "pulse", "spin", "none"] },
+        "colours": {
+          "description": "a list of two or more colours",
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/definitions/colour" }
+        }
+      }
+    },
+    "icons": {
+      "description": "a group in { }",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "all",
+          "resume",
+          "film",
+          "series",
+          "saved",
+          "folder",
+          "search",
+          "settings",
+          "dashboard",
+          "sound",
+          "subs",
+          "left",
+          "right",
+          "play",
+          "check",
+          "more",
+          "restart",
+          "shuffle",
+          "sets",
+          "curator",
+          "down",
+          "up",
+          "rise",
+          "pause",
+          "previous",
+          "next",
+          "rewind",
+          "forward",
+          "muted",
+          "full",
+          "window",
+          "popout",
+          "record",
+          "cast",
+          "together",
+          "tune",
+          "menu",
+          "star"
+        ]
+      },
+      "additionalProperties": { "$ref": "#/definitions/drawing" }
+    },
+    "style": { "description": "the name of a CSS file", "type": "string", "pattern": "\\.[cC][sS][sS]$" },
+    "background": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "name": { "$ref": "#/definitions/words" } }
+    },
+    "sounds": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "voice": { "enum": ["sine", "triangle", "square", "sawtooth"] },
+        "tap": { "$ref": "#/definitions/sound" },
+        "step": { "$ref": "#/definitions/sound" },
+        "up": { "$ref": "#/definitions/sound" },
+        "down": { "$ref": "#/definitions/sound" },
+        "open": { "$ref": "#/definitions/sound" },
+        "back": { "$ref": "#/definitions/sound" },
+        "play": { "$ref": "#/definitions/sound" },
+        "start": { "$ref": "#/definitions/sound" },
+        "favourite": { "$ref": "#/definitions/sound" },
+        "watched": { "$ref": "#/definitions/sound" },
+        "nothing": { "$ref": "#/definitions/sound" },
+        "error": { "$ref": "#/definitions/sound" }
+      }
+    },
+    "clips": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intro": { "$ref": "#/definitions/clip" },
+        "play": { "$ref": "#/definitions/clip" },
+        "change": { "$ref": "#/definitions/clip" }
+      }
+    },
+    "categories": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shared": { "$ref": "#/definitions/category" },
+        "everything": { "$ref": "#/definitions/category" },
+        "continue": { "$ref": "#/definitions/category" },
+        "films": { "$ref": "#/definitions/category" },
+        "series": { "$ref": "#/definitions/category" },
+        "favourites": { "$ref": "#/definitions/category" },
+        "collections": { "$ref": "#/definitions/category" },
+        "curator": { "$ref": "#/definitions/category" }
+      }
+    }
+  },
+  "definitions": {
+    "words": { "description": "words in quotes", "type": "string" },
+    "yes": { "description": "true or false, without quotes", "type": "boolean" },
+    "colour": { "description": "a colour written as # and six digits", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "dark": {
+      "description": "a dark colour written as # and six digits, because the text on it is white",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "maxLight": 0.1
+    },
+    "backdrop": {
+      "description": "a colour that is not too light, written as # and six digits, because there is white text over it",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "maxLight": 0.5
+    },
+    "vivid": {
+      "description": "a light or bright colour written as # and six digits, because it has to stand out",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "minLight": 0.2
+    },
+    "pale": {
+      "description": "a light colour written as # and six digits, because what is behind it is dark",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "minLight": 0.45
+    },
+    "gradient": {
+      "description": "a CSS gradient",
+      "type": "string",
+      "pattern": "^(linear|radial|conic)-gradient\\([#\\w\\s.,%()-]+\\)$"
+    },
+    "amount": { "description": "a number from 0 to 2", "type": "number", "minimum": 0, "maximum": 2 },
+    "picture": {
+      "description": "the name of a picture file",
+      "type": "string",
+      "pattern": "\\.([sS][vV][gG]|[pP][nN][gG]|[jJ][pP][eE]?[gG]|[wW][eE][bB][pP]|[gG][iI][fF]|[aA][vV][iI][fF])$"
+    },
+    "drawing": { "description": "the name of an SVG file", "type": "string", "pattern": "\\.[sS][vV][gG]$" },
+    "video": { "description": "the name of a WebM or MP4 file", "type": "string", "pattern": "\\.([wW][eE][bB][mM]|[mM][pP]4)$" },
+    "audio": {
+      "description": "the name of an OGG, MP3 or WAV file",
+      "type": "string",
+      "pattern": "\\.([oO][gG][gG]|[mM][pP]3|[wW][aA][vV])$"
+    },
+    "typeface": { "type": "string", "pattern": "\\.([wW][oO][fF][fF]2?|[tT][tT][fF]|[oO][tT][fF])$" },
+    "typefaces": {
+      "description": "the name of a font file, or a list of them",
+      "anyOf": [{ "$ref": "#/definitions/typeface" }, { "type": "array", "items": { "$ref": "#/definitions/typeface" } }]
+    },
+    "font": {
+      "description": "the name of a font file, a list of them, or a group with files and weight",
+      "anyOf": [
+        { "$ref": "#/definitions/typefaces" },
+        {
+          "type": "object",
+          "required": ["files"],
+          "additionalProperties": false,
+          "properties": {
+            "files": { "$ref": "#/definitions/typefaces" },
+            "weight": { "type": "string", "pattern": "^\\d{1,4}( \\d{1,4})?$" }
+          }
+        }
+      ]
+    },
+    "point": {
+      "description": "two numbers from 0 to 127, such as [3, 3]",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": 0, "maximum": 127 }
+    },
+    "note": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "type": "number", "minimum": 0 }
+    },
+    "one": {
+      "anyOf": [
+        { "$ref": "#/definitions/audio" },
+        { "enum": ["none"] },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/note" } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "file": { "$ref": "#/definitions/audio" },
+            "notes": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/note" } },
+            "chance": { "type": "number", "minimum": 0, "maximum": 1 },
+            "speech": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "sound": {
+      "description": "a sound file, notes, \"none\", or a list of these",
+      "anyOf": [{ "$ref": "#/definitions/one" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/one" } }]
+    },
+    "clip": {
+      "description": "a group in { }",
+      "type": "object",
+      "required": ["video"],
+      "additionalProperties": false,
+      "properties": {
+        "video": { "$ref": "#/definitions/video" },
+        "videoSmall": { "$ref": "#/definitions/video" },
+        "sound": { "$ref": "#/definitions/audio" },
+        "every": { "enum": ["start", "day"] }
+      }
+    },
+    "category": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": { "$ref": "#/definitions/picture" },
+        "colours": { "$ref": "#/definitions/shades" },
+        "background": {
+          "description": "a group in { }",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "video": { "$ref": "#/definitions/video" },
+            "videoSmall": { "$ref": "#/definitions/video" },
+            "picture": { "$ref": "#/definitions/picture" },
+            "shade": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
+            "colours": { "$ref": "#/definitions/shades" },
+            "credit": {
+              "description": "a group in { }",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": { "$ref": "#/definitions/words" },
+                "detail": { "$ref": "#/definitions/words" },
+                "place": { "$ref": "#/definitions/words" },
+                "by": { "$ref": "#/definitions/words" },
+                "licence": { "$ref": "#/definitions/words" }
+              }
+            }
+          }
+        },
+        "light": {
+          "description": "a group in { }",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": { "$ref": "#/definitions/backdrop" },
+            "middle": { "$ref": "#/definitions/backdrop" },
+            "bottom": { "$ref": "#/definitions/backdrop" },
+            "lamp": { "$ref": "#/definitions/colour" },
+            "lampAt": {
+              "description": "two numbers from -1 to 2, such as [0.2, 1.1]",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number", "minimum": -1, "maximum": 2 }
+            },
+            "lampPower": { "$ref": "#/definitions/amount" },
+            "waves": { "$ref": "#/definitions/amount" },
+            "rays": { "$ref": "#/definitions/amount" },
+            "dust": { "$ref": "#/definitions/amount" },
+            "spots": { "$ref": "#/definitions/amount" },
+            "glow": { "$ref": "#/definitions/amount" }
+          }
+        }
+      }
+    },
+    "shades": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": { "$ref": "#/definitions/vivid" },
+        "accent2": { "$ref": "#/definitions/colour" },
+        "light": { "$ref": "#/definitions/colour" },
+        "ink": { "$ref": "#/definitions/colour" },
+        "deep": { "$ref": "#/definitions/dark" },
+        "button": { "$ref": "#/definitions/gradient" }
+      }
+    }
+  }
+}

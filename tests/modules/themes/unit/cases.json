@@ -1,0 +1,791 @@
+[
+  { "name": "corners takes \"soft\"", "path": "corners", "value": "soft", "refused": false },
+  { "name": "corners refuses \"pointy\"", "path": "corners", "value": "pointy", "refused": true },
+  { "name": "buttons takes \"bubbles\"", "path": "buttons", "value": "bubbles", "refused": false },
+  { "name": "buttons refuses \"square\"", "path": "buttons", "value": "square", "refused": true },
+  { "name": "movement takes \"jelly\"", "path": "movement", "value": "jelly", "refused": false },
+  { "name": "movement refuses \"fast\"", "path": "movement", "value": "fast", "refused": true },
+  { "name": "posters.shape takes \"arch\"", "path": "posters.shape", "value": "arch", "refused": false },
+  { "name": "posters.shape refuses \"star\"", "path": "posters.shape", "value": "star", "refused": true },
+  { "name": "posters.hover takes \"glow\"", "path": "posters.hover", "value": "glow", "refused": false },
+  { "name": "posters.hover refuses \"Glow\"", "path": "posters.hover", "value": "Glow", "refused": true },
+  { "name": "pointer.trail takes \"embers\"", "path": "pointer.trail", "value": "embers", "refused": false },
+  { "name": "pointer.trail refuses \"smoke\"", "path": "pointer.trail", "value": "smoke", "refused": true },
+  { "name": "pointer.click takes \"none\"", "path": "pointer.click", "value": "none", "refused": false },
+  { "name": "pointer.click refuses \"bang\"", "path": "pointer.click", "value": "bang", "refused": true },
+  { "name": "loading.move takes \"spin\"", "path": "loading.move", "value": "spin", "refused": false },
+  { "name": "loading.move refuses \"jump\"", "path": "loading.move", "value": "jump", "refused": true },
+  { "name": "panels.opacity takes 0.8", "path": "panels.opacity", "value": 0.8, "refused": false },
+  { "name": "panels.opacity refuses \"0.8\"", "path": "panels.opacity", "value": "0.8", "refused": true },
+  { "name": "panels.frost takes 0", "path": "panels.frost", "value": 0, "refused": false },
+  { "name": "panels.frost refuses null", "path": "panels.frost", "value": null, "refused": true },
+  { "name": "settings.background takes \"daily\"", "path": "settings.background", "value": "daily", "refused": false },
+  { "name": "settings.background refuses \"video\"", "path": "settings.background", "value": "video", "refused": true },
+  { "name": "settings.sounds takes \"Quiet\"", "path": "settings.sounds", "value": "Quiet", "refused": false },
+  { "name": "settings.sounds refuses \"Loud\"", "path": "settings.sounds", "value": "Loud", "refused": true },
+  { "name": "settings.view takes \"Grid\"", "path": "settings.view", "value": "Grid", "refused": false },
+  { "name": "settings.view refuses \"Table\"", "path": "settings.view", "value": "Table", "refused": true },
+  { "name": "settings.clutter takes 4", "path": "settings.clutter", "value": 4, "refused": false },
+  { "name": "settings.clutter refuses 5", "path": "settings.clutter", "value": 5, "refused": true },
+  { "name": "settings.animations takes \"Reduced\"", "path": "settings.animations", "value": "Reduced", "refused": false },
+  { "name": "settings.animations refuses \"None\"", "path": "settings.animations", "value": "None", "refused": true },
+  { "name": "settings.posters takes \"Simple\"", "path": "settings.posters", "value": "Simple", "refused": false },
+  { "name": "settings.posters refuses \"simple\"", "path": "settings.posters", "value": "simple", "refused": true },
+  { "name": "settings.clips takes false", "path": "settings.clips", "value": false, "refused": false },
+  { "name": "settings.clips refuses \"false\"", "path": "settings.clips", "value": "false", "refused": true },
+  { "name": "settings.speech takes false", "path": "settings.speech", "value": false, "refused": false },
+  { "name": "settings.speech refuses 0", "path": "settings.speech", "value": 0, "refused": true },
+  { "name": "posters.float takes false", "path": "posters.float", "value": false, "refused": false },
+  { "name": "posters.float refuses \"no\"", "path": "posters.float", "value": "no", "refused": true },
+  { "name": "posters.shine takes false", "path": "posters.shine", "value": false, "refused": false },
+  { "name": "posters.shine refuses 1", "path": "posters.shine", "value": 1, "refused": true },
+  { "name": "panels.opacity takes its lowest or highest", "path": "panels.opacity", "value": 0, "refused": false },
+  { "name": "panels.opacity takes 1", "path": "panels.opacity", "value": 1, "refused": false },
+  { "name": "panels.opacity refuses 1.01", "path": "panels.opacity", "value": 1.01, "refused": true },
+  { "name": "panels.frost takes its lowest or highest", "path": "panels.frost", "value": 1, "refused": false },
+  { "name": "panels.frost takes 0", "path": "panels.frost", "value": 0, "refused": false },
+  { "name": "panels.frost refuses -0.1", "path": "panels.frost", "value": -0.1, "refused": true },
+  {
+    "name": "categories.shared.light.waves takes its lowest or highest",
+    "path": "categories.shared.light.waves",
+    "value": 2,
+    "refused": false
+  },
+  { "name": "categories.shared.light.waves takes 0.1", "path": "categories.shared.light.waves", "value": 0.1, "refused": false },
+  { "name": "categories.shared.light.waves refuses 2.1", "path": "categories.shared.light.waves", "value": 2.1, "refused": true },
+  {
+    "name": "categories.films.light.dust takes its lowest or highest",
+    "path": "categories.films.light.dust",
+    "value": 1,
+    "refused": false
+  },
+  { "name": "categories.films.light.dust takes 2", "path": "categories.films.light.dust", "value": 2, "refused": false },
+  { "name": "categories.films.light.dust refuses -1", "path": "categories.films.light.dust", "value": -1, "refused": true },
+  { "name": "colours.shade takes a dark colour", "path": "colours.shade", "value": "#203040", "refused": false },
+  {
+    "name": "colours.shade refuses a light colour, as the text on it is white",
+    "path": "colours.shade",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  { "name": "colours.shadow takes a dark colour", "path": "colours.shadow", "value": "#203040", "refused": false },
+  {
+    "name": "colours.shadow refuses a light colour, as the text on it is white",
+    "path": "colours.shadow",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  { "name": "colours.floor takes a dark colour", "path": "colours.floor", "value": "#203040", "refused": false },
+  {
+    "name": "colours.floor refuses a light colour, as the text on it is white",
+    "path": "colours.floor",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  { "name": "bookcase.back takes a dark colour", "path": "bookcase.back", "value": "#203040", "refused": false },
+  {
+    "name": "bookcase.back refuses a light colour, as the text on it is white",
+    "path": "bookcase.back",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  { "name": "colours.deep takes a dark colour", "path": "colours.deep", "value": "#203040", "refused": false },
+  {
+    "name": "colours.deep refuses a light colour, as the text on it is white",
+    "path": "colours.deep",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  { "name": "colours.titles takes a light colour", "path": "colours.titles", "value": "#ffe0a0", "refused": false },
+  { "name": "colours.titles refuses a dark colour", "path": "colours.titles", "value": "#402010", "refused": true },
+  { "name": "colours.headings takes a light colour", "path": "colours.headings", "value": "#ffe0a0", "refused": false },
+  { "name": "colours.headings refuses a dark colour", "path": "colours.headings", "value": "#402010", "refused": true },
+  { "name": "colours.accent takes a bright colour", "path": "colours.accent", "value": "#ffb040", "refused": false },
+  {
+    "name": "colours.accent refuses a dark colour, as it marks what is selected",
+    "path": "colours.accent",
+    "value": "#101010",
+    "refused": true
+  },
+  {
+    "name": "categories.films.colours.accent takes a bright colour",
+    "path": "categories.films.colours.accent",
+    "value": "#ffb040",
+    "refused": false
+  },
+  {
+    "name": "categories.films.colours.accent refuses a dark colour, as it marks what is selected",
+    "path": "categories.films.colours.accent",
+    "value": "#101010",
+    "refused": true
+  },
+  {
+    "name": "categories.shared.light.top takes a colour that white text can be read on",
+    "path": "categories.shared.light.top",
+    "value": "#3060a0",
+    "refused": false
+  },
+  {
+    "name": "categories.shared.light.top refuses a very light colour",
+    "path": "categories.shared.light.top",
+    "value": "#f0f0ff",
+    "refused": true
+  },
+  {
+    "name": "categories.shared.light.middle takes a colour that white text can be read on",
+    "path": "categories.shared.light.middle",
+    "value": "#3060a0",
+    "refused": false
+  },
+  {
+    "name": "categories.shared.light.middle refuses a very light colour",
+    "path": "categories.shared.light.middle",
+    "value": "#f0f0ff",
+    "refused": true
+  },
+  {
+    "name": "categories.shared.light.bottom takes a colour that white text can be read on",
+    "path": "categories.shared.light.bottom",
+    "value": "#3060a0",
+    "refused": false
+  },
+  {
+    "name": "categories.shared.light.bottom refuses a very light colour",
+    "path": "categories.shared.light.bottom",
+    "value": "#f0f0ff",
+    "refused": true
+  },
+  { "name": "a lamp can be white", "path": "categories.shared.light.lamp", "value": "#ffffff", "refused": false },
+  { "name": "text on the accent can be dark", "path": "colours.ink", "value": "#200010", "refused": false },
+  { "name": "text on the accent has to be readable", "path": "colours.ink", "value": "#c0a060", "refused": true },
+  { "name": "panels.edge takes any colour", "path": "panels.edge", "value": "#c8963a", "refused": false },
+  { "name": "panels.edge refuses gold", "path": "panels.edge", "value": "gold", "refused": true },
+  { "name": "panels.edge refuses #fff", "path": "panels.edge", "value": "#fff", "refused": true },
+  { "name": "panels.edge refuses #12345g", "path": "panels.edge", "value": "#12345g", "refused": true },
+  { "name": "panels.edge refuses 7", "path": "panels.edge", "value": 7, "refused": true },
+  { "name": "bookcase.shelves takes any colour", "path": "bookcase.shelves", "value": "#c8963a", "refused": false },
+  { "name": "bookcase.shelves refuses gold", "path": "bookcase.shelves", "value": "gold", "refused": true },
+  { "name": "bookcase.shelves refuses #fff", "path": "bookcase.shelves", "value": "#fff", "refused": true },
+  { "name": "bookcase.shelves refuses #12345g", "path": "bookcase.shelves", "value": "#12345g", "refused": true },
+  { "name": "bookcase.shelves refuses 7", "path": "bookcase.shelves", "value": 7, "refused": true },
+  { "name": "bookcase.trim takes any colour", "path": "bookcase.trim", "value": "#c8963a", "refused": false },
+  { "name": "bookcase.trim refuses gold", "path": "bookcase.trim", "value": "gold", "refused": true },
+  { "name": "bookcase.trim refuses #fff", "path": "bookcase.trim", "value": "#fff", "refused": true },
+  { "name": "bookcase.trim refuses #12345g", "path": "bookcase.trim", "value": "#12345g", "refused": true },
+  { "name": "bookcase.trim refuses 7", "path": "bookcase.trim", "value": 7, "refused": true },
+  { "name": "a gradient", "path": "colours.button", "value": "linear-gradient(180deg, #ffffff, #000000 50%)", "refused": false },
+  { "name": "a gradient cannot fetch anything", "path": "colours.button", "value": "url(https://example.com/a.png)", "refused": true },
+  { "name": "a picture", "path": "posters.frame", "value": "pictures/frame.png", "refused": false },
+  { "name": "a picture has to be a picture", "path": "slider.picture", "value": "slider.exe", "refused": true },
+  { "name": "a slider that is too wide", "path": "slider.width", "value": 91, "refused": true },
+  { "name": "a stylesheet needs the other type", "path": "style", "value": "theme.css", "refused": true },
+  { "name": "a clip needs a video", "path": "clips.intro", "value": { "sound": "a.ogg" }, "refused": true, "at": "clips.intro.video" },
+  { "name": "a clip", "path": "clips.play", "value": { "video": "a.webm" }, "refused": false },
+  { "name": "a sound file", "path": "sounds.tap", "value": "sounds/tap.ogg", "refused": false },
+  { "name": "notes", "path": "sounds.open", "value": [[294, 440, 0, 0.3, 0.03]], "refused": false },
+  { "name": "a loading screen needs two colours", "path": "loading.colours", "value": ["#112233"], "refused": true },
+  { "name": "words are not a group", "path": "about", "value": { "a": 1 }, "refused": true },
+  { "name": "type takes \"non-standard\"", "path": "type", "value": "non-standard", "refused": false },
+  { "name": "type refuses \"special\"", "path": "type", "value": "special", "refused": true },
+  { "name": "name takes \"Some words\"", "path": "name", "value": "Some words", "refused": false },
+  { "name": "name refuses 5", "path": "name", "value": 5, "refused": true },
+  { "name": "about takes \"Some words\"", "path": "about", "value": "Some words", "refused": false },
+  { "name": "author takes \"Some words\"", "path": "author", "value": "Some words", "refused": false },
+  { "name": "author refuses 5", "path": "author", "value": 5, "refused": true },
+  { "name": "background.name takes \"Some words\"", "path": "background.name", "value": "Some words", "refused": false },
+  { "name": "background.name refuses 5", "path": "background.name", "value": 5, "refused": true },
+  { "name": "preview takes \"preview.jpg\"", "path": "preview", "value": "preview.jpg", "refused": false },
+  { "name": "preview refuses \"preview.mp4\"", "path": "preview", "value": "preview.mp4", "refused": true },
+  {
+    "name": "settings.pictureOfTheDay takes [\"space\", \"city\"]",
+    "path": "settings.pictureOfTheDay",
+    "value": ["space", "city"],
+    "refused": false
+  },
+  { "name": "settings.pictureOfTheDay refuses [\"mars\"]", "path": "settings.pictureOfTheDay", "value": ["mars"], "refused": true },
+  { "name": "colours.accent2 takes \"#aabbcc\"", "path": "colours.accent2", "value": "#aabbcc", "refused": false },
+  { "name": "colours.accent2 refuses \"blue\"", "path": "colours.accent2", "value": "blue", "refused": true },
+  { "name": "colours.light takes \"#aabbcc\"", "path": "colours.light", "value": "#aabbcc", "refused": false },
+  { "name": "colours.light refuses \"blue\"", "path": "colours.light", "value": "blue", "refused": true },
+  {
+    "name": "fonts.headings takes {\"files\": [\"a.woff2\"], \"weight\": \"300 900\"}",
+    "path": "fonts.headings",
+    "value": { "files": ["a.woff2"], "weight": "300 900" },
+    "refused": false
+  },
+  { "name": "fonts.headings refuses \"font.zip\"", "path": "fonts.headings", "value": "font.zip", "refused": true },
+  {
+    "name": "fonts.text takes {\"files\": [\"a.woff2\"], \"weight\": \"300 900\"}",
+    "path": "fonts.text",
+    "value": { "files": ["a.woff2"], "weight": "300 900" },
+    "refused": false
+  },
+  { "name": "fonts.text refuses \"font.zip\"", "path": "fonts.text", "value": "font.zip", "refused": true },
+  {
+    "name": "panels.edgeLine takes \"double\"",
+    "path": "panels.edgeLine",
+    "value": "double",
+    "refused": false,
+    "with": { "panels": { "edge": "#c8963a" } }
+  },
+  {
+    "name": "panels.edgeLine refuses \"triple\"",
+    "path": "panels.edgeLine",
+    "value": "triple",
+    "refused": true,
+    "with": { "panels": { "edge": "#c8963a" } }
+  },
+  { "name": "posters.frame refuses \"frame.css\"", "path": "posters.frame", "value": "frame.css", "refused": true },
+  { "name": "pointer.picture takes \"pointer.png\"", "path": "pointer.picture", "value": "pointer.png", "refused": false },
+  { "name": "pointer.picture refuses \"pointer.ani\"", "path": "pointer.picture", "value": "pointer.ani", "refused": true },
+  { "name": "pointer.buttonPicture takes \"pointer.png\"", "path": "pointer.buttonPicture", "value": "pointer.png", "refused": false },
+  { "name": "pointer.buttonPicture refuses \"pointer.ani\"", "path": "pointer.buttonPicture", "value": "pointer.ani", "refused": true },
+  {
+    "name": "pointer.at takes [3, 3]",
+    "path": "pointer.at",
+    "value": [3, 3],
+    "refused": false,
+    "with": { "pointer": { "picture": "a.png" } }
+  },
+  {
+    "name": "pointer.at refuses [3, 300]",
+    "path": "pointer.at",
+    "value": [3, 300],
+    "refused": true,
+    "with": { "pointer": { "picture": "a.png" } }
+  },
+  {
+    "name": "pointer.buttonAt takes [3, 3]",
+    "path": "pointer.buttonAt",
+    "value": [3, 3],
+    "refused": false,
+    "with": { "pointer": { "picture": "a.png" } }
+  },
+  {
+    "name": "pointer.buttonAt refuses [3]",
+    "path": "pointer.buttonAt",
+    "value": [3],
+    "refused": true,
+    "with": { "pointer": { "picture": "a.png" } }
+  },
+  { "name": "pointer.clickPicture takes \"star.svg\"", "path": "pointer.clickPicture", "value": "star.svg", "refused": false },
+  { "name": "pointer.clickPicture refuses \"star.txt\"", "path": "pointer.clickPicture", "value": "star.txt", "refused": true },
+  { "name": "pointer.colour takes \"#aabbcc\"", "path": "pointer.colour", "value": "#aabbcc", "refused": false },
+  { "name": "pointer.colour refuses \"blue\"", "path": "pointer.colour", "value": "blue", "refused": true },
+  { "name": "slider.picture takes \"slider.svg\"", "path": "slider.picture", "value": "slider.svg", "refused": false },
+  { "name": "slider.width takes 60", "path": "slider.width", "value": 60, "refused": false, "with": { "slider": { "picture": "a.svg" } } },
+  {
+    "name": "slider.height takes 50",
+    "path": "slider.height",
+    "value": 50,
+    "refused": false,
+    "with": { "slider": { "picture": "a.svg" } }
+  },
+  {
+    "name": "slider.height refuses 10",
+    "path": "slider.height",
+    "value": 10,
+    "refused": true,
+    "with": { "slider": { "picture": "a.svg" } }
+  },
+  { "name": "loading.picture takes \"a.svg\"", "path": "loading.picture", "value": "a.svg", "refused": false },
+  { "name": "loading.picture refuses \"a.webm\"", "path": "loading.picture", "value": "a.webm", "refused": true },
+  {
+    "name": "loading.colours takes [\"#112233\", \"#223344\"]",
+    "path": "loading.colours",
+    "value": ["#112233", "#223344"],
+    "refused": false
+  },
+  { "name": "icons.play takes \"play.svg\"", "path": "icons.play", "value": "play.svg", "refused": false },
+  { "name": "icons.play refuses \"play.png\"", "path": "icons.play", "value": "play.png", "refused": true },
+  { "name": "sounds.voice takes \"triangle\"", "path": "sounds.voice", "value": "triangle", "refused": false },
+  { "name": "sounds.voice refuses \"trumpet\"", "path": "sounds.voice", "value": "trumpet", "refused": true },
+  { "name": "sounds.tap refuses \"a.webm\"", "path": "sounds.tap", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.step takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.step",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.step refuses \"a.webm\"", "path": "sounds.step", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.up takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.up",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.up refuses \"a.webm\"", "path": "sounds.up", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.down takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.down",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.down refuses \"a.webm\"", "path": "sounds.down", "value": "a.webm", "refused": true },
+  { "name": "sounds.open refuses \"a.webm\"", "path": "sounds.open", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.back takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.back",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.back refuses \"a.webm\"", "path": "sounds.back", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.play takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.play",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.play refuses \"a.webm\"", "path": "sounds.play", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.start takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.start",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.start refuses \"a.webm\"", "path": "sounds.start", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.favourite takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.favourite",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.favourite refuses \"a.webm\"", "path": "sounds.favourite", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.watched takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.watched",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.watched refuses \"a.webm\"", "path": "sounds.watched", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.nothing takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.nothing",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.nothing refuses \"a.webm\"", "path": "sounds.nothing", "value": "a.webm", "refused": true },
+  {
+    "name": "sounds.error takes [\"a.ogg\", {\"file\": \"b.ogg\", \"chance\": 0.2, \"speech\": true}]",
+    "path": "sounds.error",
+    "value": ["a.ogg", { "file": "b.ogg", "chance": 0.2, "speech": true }],
+    "refused": false
+  },
+  { "name": "sounds.error refuses \"a.webm\"", "path": "sounds.error", "value": "a.webm", "refused": true },
+  { "name": "clips.intro.video takes \"a.webm\"", "path": "clips.intro.video", "value": "a.webm", "refused": false },
+  { "name": "clips.intro.video refuses \"a.gif\"", "path": "clips.intro.video", "value": "a.gif", "refused": true },
+  {
+    "name": "clips.intro.videoSmall takes \"b.webm\"",
+    "path": "clips.intro.videoSmall",
+    "value": "b.webm",
+    "refused": false,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.intro.videoSmall refuses \"b.gif\"",
+    "path": "clips.intro.videoSmall",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.intro.sound takes \"b.ogg\"",
+    "path": "clips.intro.sound",
+    "value": "b.ogg",
+    "refused": false,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.intro.sound refuses \"b.gif\"",
+    "path": "clips.intro.sound",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.intro.every takes \"day\"",
+    "path": "clips.intro.every",
+    "value": "day",
+    "refused": false,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.intro.every refuses \"week\"",
+    "path": "clips.intro.every",
+    "value": "week",
+    "refused": true,
+    "with": { "clips": { "intro": { "video": "a.webm" } } }
+  },
+  { "name": "clips.play.video takes \"a.webm\"", "path": "clips.play.video", "value": "a.webm", "refused": false },
+  { "name": "clips.play.video refuses \"a.gif\"", "path": "clips.play.video", "value": "a.gif", "refused": true },
+  {
+    "name": "clips.play.videoSmall takes \"b.webm\"",
+    "path": "clips.play.videoSmall",
+    "value": "b.webm",
+    "refused": false,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.play.videoSmall refuses \"b.gif\"",
+    "path": "clips.play.videoSmall",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.play.sound takes \"b.ogg\"",
+    "path": "clips.play.sound",
+    "value": "b.ogg",
+    "refused": false,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.play.sound refuses \"b.gif\"",
+    "path": "clips.play.sound",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.play.every takes \"day\"",
+    "path": "clips.play.every",
+    "value": "day",
+    "refused": false,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.play.every refuses \"week\"",
+    "path": "clips.play.every",
+    "value": "week",
+    "refused": true,
+    "with": { "clips": { "play": { "video": "a.webm" } } }
+  },
+  { "name": "clips.change.video takes \"a.webm\"", "path": "clips.change.video", "value": "a.webm", "refused": false },
+  { "name": "clips.change.video refuses \"a.gif\"", "path": "clips.change.video", "value": "a.gif", "refused": true },
+  {
+    "name": "clips.change.videoSmall takes \"b.webm\"",
+    "path": "clips.change.videoSmall",
+    "value": "b.webm",
+    "refused": false,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.change.videoSmall refuses \"b.gif\"",
+    "path": "clips.change.videoSmall",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.change.sound takes \"b.ogg\"",
+    "path": "clips.change.sound",
+    "value": "b.ogg",
+    "refused": false,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.change.sound refuses \"b.gif\"",
+    "path": "clips.change.sound",
+    "value": "b.gif",
+    "refused": true,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.change.every takes \"day\"",
+    "path": "clips.change.every",
+    "value": "day",
+    "refused": false,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  {
+    "name": "clips.change.every refuses \"week\"",
+    "path": "clips.change.every",
+    "value": "week",
+    "refused": true,
+    "with": { "clips": { "change": { "video": "a.webm" } } }
+  },
+  { "name": "categories.films.icon takes \"films.svg\"", "path": "categories.films.icon", "value": "films.svg", "refused": false },
+  { "name": "categories.films.icon refuses \"films.txt\"", "path": "categories.films.icon", "value": "films.txt", "refused": true },
+  {
+    "name": "categories.films.colours.accent2 takes \"#aabbcc\"",
+    "path": "categories.films.colours.accent2",
+    "value": "#aabbcc",
+    "refused": false
+  },
+  {
+    "name": "categories.films.colours.accent2 refuses \"blue\"",
+    "path": "categories.films.colours.accent2",
+    "value": "blue",
+    "refused": true
+  },
+  {
+    "name": "categories.films.background.colours.accent2 takes \"#aabbcc\"",
+    "path": "categories.films.background.colours.accent2",
+    "value": "#aabbcc",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.accent2 refuses \"blue\"",
+    "path": "categories.films.background.colours.accent2",
+    "value": "blue",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.colours.light takes \"#aabbcc\"",
+    "path": "categories.films.colours.light",
+    "value": "#aabbcc",
+    "refused": false
+  },
+  { "name": "categories.films.colours.light refuses \"blue\"", "path": "categories.films.colours.light", "value": "blue", "refused": true },
+  {
+    "name": "categories.films.background.colours.light takes \"#aabbcc\"",
+    "path": "categories.films.background.colours.light",
+    "value": "#aabbcc",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.light refuses \"blue\"",
+    "path": "categories.films.background.colours.light",
+    "value": "blue",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.colours.ink takes \"#200010\"",
+    "path": "categories.films.colours.ink",
+    "value": "#200010",
+    "refused": false,
+    "with": { "colours": { "accent": "#e0c070" } }
+  },
+  {
+    "name": "categories.films.colours.ink refuses \"#c0a060\"",
+    "path": "categories.films.colours.ink",
+    "value": "#c0a060",
+    "refused": true,
+    "with": { "colours": { "accent": "#e0c070" } }
+  },
+  {
+    "name": "categories.films.background.colours.ink takes \"#200010\"",
+    "path": "categories.films.background.colours.ink",
+    "value": "#200010",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } }, "colours": { "accent": "#e0c070" } }
+  },
+  {
+    "name": "categories.films.background.colours.ink refuses \"#c0a060\"",
+    "path": "categories.films.background.colours.ink",
+    "value": "#c0a060",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } }, "colours": { "accent": "#e0c070" } }
+  },
+  {
+    "name": "categories.films.colours.deep takes \"#101020\"",
+    "path": "categories.films.colours.deep",
+    "value": "#101020",
+    "refused": false
+  },
+  {
+    "name": "categories.films.colours.deep refuses \"#c0c0c0\"",
+    "path": "categories.films.colours.deep",
+    "value": "#c0c0c0",
+    "refused": true
+  },
+  {
+    "name": "categories.films.background.colours.deep takes \"#101020\"",
+    "path": "categories.films.background.colours.deep",
+    "value": "#101020",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.deep refuses \"#c0c0c0\"",
+    "path": "categories.films.background.colours.deep",
+    "value": "#c0c0c0",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.colours.button takes \"linear-gradient(90deg, #ffffff, #000000)\"",
+    "path": "categories.films.colours.button",
+    "value": "linear-gradient(90deg, #ffffff, #000000)",
+    "refused": false
+  },
+  {
+    "name": "categories.films.colours.button refuses \"url(a.png)\"",
+    "path": "categories.films.colours.button",
+    "value": "url(a.png)",
+    "refused": true
+  },
+  {
+    "name": "categories.films.background.colours.button takes \"linear-gradient(90deg, #ffffff, #000000)\"",
+    "path": "categories.films.background.colours.button",
+    "value": "linear-gradient(90deg, #ffffff, #000000)",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.button refuses \"url(a.png)\"",
+    "path": "categories.films.background.colours.button",
+    "value": "url(a.png)",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.accent takes \"#ffb040\"",
+    "path": "categories.films.background.colours.accent",
+    "value": "#ffb040",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.colours.accent refuses \"#101010\"",
+    "path": "categories.films.background.colours.accent",
+    "value": "#101010",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "picture": "a.jpg" } } } }
+  },
+  {
+    "name": "categories.films.background.video takes \"a.webm\"",
+    "path": "categories.films.background.video",
+    "value": "a.webm",
+    "refused": false
+  },
+  {
+    "name": "categories.films.background.video refuses \"a.jpg\"",
+    "path": "categories.films.background.video",
+    "value": "a.jpg",
+    "refused": true
+  },
+  {
+    "name": "categories.films.background.picture takes \"a.jpg\"",
+    "path": "categories.films.background.picture",
+    "value": "a.jpg",
+    "refused": false
+  },
+  {
+    "name": "categories.films.background.picture refuses \"a.webm\"",
+    "path": "categories.films.background.picture",
+    "value": "a.webm",
+    "refused": true
+  },
+  {
+    "name": "categories.films.background.videoSmall takes \"b.webm\"",
+    "path": "categories.films.background.videoSmall",
+    "value": "b.webm",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.videoSmall refuses \"b.jpg\"",
+    "path": "categories.films.background.videoSmall",
+    "value": "b.jpg",
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.shade takes 0.4",
+    "path": "categories.films.background.shade",
+    "value": 0.4,
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.shade refuses 1.5",
+    "path": "categories.films.background.shade",
+    "value": 1.5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.title takes \"Some words\"",
+    "path": "categories.films.background.credit.title",
+    "value": "Some words",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.title refuses 5",
+    "path": "categories.films.background.credit.title",
+    "value": 5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.detail takes \"Some words\"",
+    "path": "categories.films.background.credit.detail",
+    "value": "Some words",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.detail refuses 5",
+    "path": "categories.films.background.credit.detail",
+    "value": 5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.place takes \"Some words\"",
+    "path": "categories.films.background.credit.place",
+    "value": "Some words",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.place refuses 5",
+    "path": "categories.films.background.credit.place",
+    "value": 5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.by takes \"Some words\"",
+    "path": "categories.films.background.credit.by",
+    "value": "Some words",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.by refuses 5",
+    "path": "categories.films.background.credit.by",
+    "value": 5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.licence takes \"Some words\"",
+    "path": "categories.films.background.credit.licence",
+    "value": "Some words",
+    "refused": false,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  {
+    "name": "categories.films.background.credit.licence refuses 5",
+    "path": "categories.films.background.credit.licence",
+    "value": 5,
+    "refused": true,
+    "with": { "categories": { "films": { "background": { "video": "a.webm" } } } }
+  },
+  { "name": "categories.films.light.lamp takes \"#ffffff\"", "path": "categories.films.light.lamp", "value": "#ffffff", "refused": false },
+  { "name": "categories.films.light.lamp refuses \"white\"", "path": "categories.films.light.lamp", "value": "white", "refused": true },
+  {
+    "name": "categories.films.light.lampAt takes [1, -0.5]",
+    "path": "categories.films.light.lampAt",
+    "value": [1, -0.5],
+    "refused": false
+  },
+  { "name": "categories.films.light.lampAt refuses [3, 0]", "path": "categories.films.light.lampAt", "value": [3, 0], "refused": true },
+  { "name": "categories.films.light.lampPower takes 1.5", "path": "categories.films.light.lampPower", "value": 1.5, "refused": false },
+  { "name": "categories.films.light.lampPower refuses 3", "path": "categories.films.light.lampPower", "value": 3, "refused": true },
+  { "name": "categories.films.light.rays takes 1.5", "path": "categories.films.light.rays", "value": 1.5, "refused": false },
+  { "name": "categories.films.light.rays refuses 3", "path": "categories.films.light.rays", "value": 3, "refused": true },
+  { "name": "categories.films.light.spots takes 1.5", "path": "categories.films.light.spots", "value": 1.5, "refused": false },
+  { "name": "categories.films.light.spots refuses 3", "path": "categories.films.light.spots", "value": 3, "refused": true },
+  { "name": "categories.films.light.glow takes 1.5", "path": "categories.films.light.glow", "value": 1.5, "refused": false },
+  { "name": "categories.films.light.glow refuses 3", "path": "categories.films.light.glow", "value": 3, "refused": true },
+  { "name": "categories.films.light.waves takes 1.5", "path": "categories.films.light.waves", "value": 1.5, "refused": false },
+  { "name": "categories.films.light.waves refuses 3", "path": "categories.films.light.waves", "value": 3, "refused": true }
+]

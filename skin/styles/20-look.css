@@ -33,7 +33,7 @@
     0 20px 50px rgba(var(--shadow), 0.32);
 }
 .lounge-tank #lounge .glass {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%), rgba(var(--shade), var(--fill-small, 0));
 }
 .lounge-tank #lounge .side,
 .lounge-tank #lounge .panel,
@@ -41,7 +41,7 @@
 .lounge-tank #lounge .kinds,
 .lounge-tank #lounge .sources,
 .lounge-tank #lounge .notes {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), 0.3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), var(--fill, 0.3));
 }
 #lounge .hv {
   transition:
@@ -201,161 +201,13 @@
 #lounge .pet > img {
   object-fit: contain;
 }
-/* How the parts of an icon can move */
 #lounge .pet > * {
   will-change: transform;
-}
-#lounge .pet .i-pulse {
-  transform-origin: 50% 45%;
-  animation: l-pulse 3.2s ease-in-out infinite;
-}
-#lounge .pet .i-trail {
-  transform-origin: 50% 50%;
-  animation: l-trail 3.2s ease-in-out infinite;
-}
-#lounge .pet .i-trail + .i-trail {
-  animation-delay: -0.5s;
-}
-#lounge .pet .i-sway {
-  transform-origin: 50% 100%;
-  animation: l-sway 5s ease-in-out infinite alternate;
-}
-#lounge .pet .i-swim {
-  transform-origin: 30% 50%;
-  animation: l-swim 1.6s ease-in-out infinite alternate;
-}
-#lounge .pet .i-spin {
-  animation: l-spin 14s linear infinite;
-}
-#lounge .pet .i-flicker {
-  transform-origin: 50% 100%;
-  animation: l-flicker 2.3s ease-in-out infinite;
-}
-#lounge .pet .i-bob {
-  animation: l-bob 2.8s ease-in-out infinite alternate;
-}
-#lounge .pet .i-nudge {
-  animation: l-nudge 0.9s ease-in-out infinite alternate;
-}
-#lounge .pet .when {
-  animation-play-state: paused;
-}
-#lounge .row:hover .pet .when {
-  animation-play-state: running;
-}
-#lounge .pet .rows {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-#lounge .pet .rows svg {
-  display: block;
-  height: 100%;
-  margin: 0;
-  will-change: transform;
-  animation: l-rows 0.8s infinite;
 }
 #lounge .row.on .pet {
   border-radius: 50%;
   background: radial-gradient(circle, var(--deep) 60%, transparent 72%);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-#lounge .row:hover .pet > *,
-#lounge .row.on .pet > * {
-  animation-duration: 1.3s;
-}
-#lounge .row:hover .pet > .i-spin,
-#lounge .row.on .pet > .i-spin {
-  animation-duration: 6s;
-}
-#lounge .row:hover .pet .rows svg,
-#lounge .row.on .pet .rows svg {
-  animation-duration: 0.65s;
-}
-@keyframes l-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(0.8, 1.13);
-  }
-}
-@keyframes l-trail {
-  0%,
-  100% {
-    transform: scaleY(1) skewX(0);
-  }
-  45% {
-    transform: scaleY(0.82) skewX(5deg);
-  }
-  70% {
-    transform: scaleY(1.04) skewX(-4deg);
-  }
-}
-@keyframes l-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes l-flicker {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  22% {
-    transform: scale(0.94, 1.08);
-    opacity: 0.86;
-  }
-  41% {
-    transform: scale(1.04, 0.93);
-    opacity: 0.96;
-  }
-  63% {
-    transform: scale(0.96, 1.05) skewX(3deg);
-    opacity: 0.8;
-  }
-}
-@keyframes l-bob {
-  from {
-    transform: translateY(5%);
-  }
-  to {
-    transform: translateY(-5%);
-  }
-}
-@keyframes l-nudge {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(8%);
-  }
-}
-@keyframes l-sway {
-  from {
-    transform: rotate(-9deg);
-  }
-  to {
-    transform: rotate(9deg);
-  }
-}
-@keyframes l-swim {
-  from {
-    transform: rotate(-7deg) translateX(-1px);
-  }
-  to {
-    transform: rotate(7deg) translateX(1px);
-  }
-}
-@keyframes l-rows {
-  to {
-    transform: translateX(-100%);
-  }
 }
 #lounge .arrow,
 #lounge .acts .round,
@@ -435,7 +287,7 @@
     background 0.2s;
 }
 
-/* Posters. shape-bell is rounded like a jellyfish, with a scalloped lower edge. */
+/* Posters */
 #lounge .float {
   display: block;
   animation: l-float 7s ease-in-out infinite alternate;
@@ -452,14 +304,6 @@
 #lounge .title > .poster {
   border-radius: 16px;
 }
-#lounge .shape-bell .slide .poster,
-#lounge .shape-bell .title > .poster {
-  border-radius: 50% 50% 12px 12px/11% 11% 8px 8px;
-  -webkit-mask:
-    linear-gradient(#000, #000) top/100% calc(100% - 11px) no-repeat,
-    radial-gradient(ellipse 52% 100% at 50% 0, #000 97%, transparent) bottom/11.111% 12px;
-  -webkit-mask-repeat: no-repeat, repeat-x;
-}
 #lounge .slide .poster::after,
 #lounge .title > .poster::after {
   border-radius: inherit;
@@ -470,58 +314,6 @@
     inset 0 3px 2px rgba(255, 255, 255, 0.6),
     inset 0 0 0 1.5px rgba(255, 255, 255, 0.24),
     inset 0 0 36px rgba(150, 215, 255, 0.16);
-}
-/* a theme's own frame over every poster */
-#lounge .l-framed .slide .poster::after,
-#lounge .l-framed .title > .poster::after,
-#lounge .l-framed .tile .poster::after {
-  border-radius: 0;
-  background: var(--frame) center/100% 100% no-repeat;
-  box-shadow: none;
-}
-#lounge .shape-square .slide .poster,
-#lounge .shape-square .title > .poster,
-#lounge .shape-square .tile .poster,
-#lounge .shape-square .pulse.shape {
-  border-radius: 3px;
-}
-#lounge .shape-arch .slide .poster,
-#lounge .shape-arch .title > .poster,
-#lounge .shape-arch .pulse.shape {
-  border-radius: 50% 50% 8px 8px/24% 24% 6px 6px;
-}
-#lounge .shape-arch .tile .poster {
-  border-radius: 50% 50% 8px 8px/20% 20% 6px 6px;
-}
-/* Corners cut off. The edge is the poster's own background, seen around a picture that is cut a little smaller. */
-#lounge .shape-cut .slide .poster,
-#lounge .shape-cut .title > .poster,
-#lounge .shape-cut .tile .poster,
-#lounge .shape-cut .pulse.shape {
-  --cut: polygon(9% 0, 91% 0, 100% 6%, 100% 94%, 91% 100%, 9% 100%, 0 94%, 0 6%);
-  border-radius: 0;
-  clip-path: var(--cut);
-  background: linear-gradient(160deg, var(--light), var(--acc) 30%, var(--acc2) 75%, var(--light));
-}
-#lounge .shape-cut .slide .poster > img,
-#lounge .shape-cut .title > .poster > img,
-#lounge .shape-cut .tile .poster > img {
-  top: 3px;
-  left: 3px;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
-  clip-path: var(--cut);
-}
-#lounge .shape-cut .poster::after {
-  display: none;
-}
-#lounge .l-moored .float,
-#lounge .l-moored .title > .poster {
-  animation: none;
-}
-#lounge .l-matt .poster::after {
-  background: none !important;
-  box-shadow: none !important;
 }
 /* The poster under the pointer lights up along its own outline, whatever its shape, and comes a little closer. */
 #lounge .slide > .float > .poster {
@@ -548,8 +340,7 @@
   -webkit-mask: none;
   clip-path: none;
 }
-.lounge-lite #lounge .float,
-.lounge-lite #lounge .pet * {
+.lounge-lite #lounge .float {
   animation: none;
 }
 .lounge-lite #lounge .slide .poster::after {
@@ -601,23 +392,10 @@
 #lounge .tile {
   transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.4, 1);
 }
-#lounge .hover-lift .tile:hover {
-  transform: translateY(-10px) scale(1.03);
-}
-#lounge .hover-wobble .tile:hover {
-  transform: translateY(-10px) scale(1.035) rotate(-0.6deg);
-}
-#lounge .hover-glow .tile:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)), rgba(var(--shade), 0.5);
-}
 #lounge .tile .poster,
 #lounge .tile .pic {
   transition: box-shadow 0.3s;
   border-radius: 14px;
-}
-#lounge .shape-bell .tile .poster,
-#lounge .shape-bell .tile .pic {
-  border-radius: 22px 22px 14px 14px;
 }
 #lounge .tile .poster::after {
   border-radius: inherit;
@@ -653,58 +431,4 @@
 }
 #lounge .line:hover {
   transform: translateX(8px);
-}
-
-/* How round things are. Without a class here everything is as round as it is above. */
-#lounge .corners-soft .glass,
-#lounge .corners-soft button:not(.l-spine),
-#lounge .corners-soft input:not([type='range']),
-#lounge .corners-soft .row,
-#lounge .corners-soft .lurk > i,
-#lounge .corners-soft .tile,
-#lounge .corners-soft .line,
-#lounge .corners-soft .list,
-#lounge .corners-soft .pop,
-#lounge .corners-soft .seg,
-#lounge .corners-soft .find,
-#lounge .corners-soft .note,
-#lounge .corners-soft .placard,
-#lounge .corners-soft .l-tray,
-#lounge .corners-soft .l-known,
-#lounge .corners-soft .l-box,
-#lounge .corners-soft .l-plate,
-#lounge .corners-soft .l-facts,
-#lounge .corners-soft .box {
-  border-radius: 10px !important;
-}
-#lounge .corners-square .glass,
-#lounge .corners-square button:not(.l-spine),
-#lounge .corners-square input:not([type='range']),
-#lounge .corners-square .row,
-#lounge .corners-square .lurk > i,
-#lounge .corners-square .tile,
-#lounge .corners-square .line,
-#lounge .corners-square .list,
-#lounge .corners-square .pop,
-#lounge .corners-square .seg,
-#lounge .corners-square .find,
-#lounge .corners-square .note,
-#lounge .corners-square .placard,
-#lounge .corners-square .l-tray,
-#lounge .corners-square .l-known,
-#lounge .corners-square .l-box,
-#lounge .corners-square .l-plate,
-#lounge .corners-square .l-facts,
-#lounge .corners-square .box {
-  border-radius: 2px !important;
-}
-/* While themes change. The background is left out, as it blends from one to the other by itself. */
-#lounge .app > .side,
-#lounge .app > .main {
-  transition: opacity 0.25s;
-}
-#lounge .l-fading > .side,
-#lounge .l-fading > .main {
-  opacity: 0;
-  pointer-events: none;
 }

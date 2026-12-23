@@ -64,9 +64,6 @@
 #lounge .pulse.shape {
   border-radius: 16px;
 }
-#lounge .shape-bell .pulse.shape {
-  border-radius: 50% 50% 12px 12px/11% 11% 8px 8px;
-}
 #lounge .flow.ghosts .pulse {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12));
 }
@@ -270,66 +267,6 @@
   font-weight: 600;
   background: rgba(255, 255, 255, 0.12);
 }
-/* the themes to choose from */
-#lounge .l-themes {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 -7px;
-}
-#lounge .l-card {
-  width: 252px;
-  height: 188px;
-  margin: 7px;
-  padding: 7px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
-  transition:
-    transform 0.25s,
-    background 0.2s,
-    box-shadow 0.2s;
-}
-#lounge button.l-card:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-3px);
-}
-#lounge button.l-card:active:not(:disabled) {
-  transform: scale(0.97);
-}
-#lounge button.l-card.on {
-  box-shadow:
-    inset 0 0 0 3px var(--acc),
-    0 0 22px -4px var(--acc);
-}
-#lounge button.l-card.busy {
-  animation: l-breathe 0.9s ease-in-out infinite;
-}
-#lounge button.l-card:disabled:not(.busy) {
-  opacity: 0.5;
-}
-#lounge .l-shot {
-  display: flex;
-  height: 134px;
-  overflow: hidden;
-  border-radius: 14px;
-}
-#lounge .l-shot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#lounge .l-shot i {
-  flex: 1;
-}
-#lounge .l-called {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  padding: 0 10px;
-  font-size: 18px;
-}
-
 /* A title's own page: the way back, what the title is, and what else can be done with it */
 #lounge .title > .panel {
   grid-area: 1/2/3/3;
