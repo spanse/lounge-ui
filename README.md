@@ -10,8 +10,6 @@ Jellyfin 12 · [GPL-3.0](LICENSE) · [Install](#install) · [Changelog](CHANGELO
 
 [![A one-minute tour: the four views, sorting, the fixed menu, the question before Settings, the themes, standard Jellyfin beside Lounge, a browser and a phone, and Curator](docs/images/demo.webp)](docs/video/lounge-demo.mp4)
 
-[The same tour as a sharper video](docs/video/lounge-demo.mp4) (MP4, 9 MB, no sound)
-
 </div>
 
 ## Purpose
@@ -22,23 +20,6 @@ The result is a redesign that follows a few simple rules. **No unforgiving miscl
 
 The redesign only affects the pages a watcher would see, and it only needs to be installed as a plugin on the server - no complicated install for the end users.
 
-### Goals
-
-1. **Rich, not minimal.** Keep the important things obvious, without stripping everything else.
-2. **Smooth navigation.** Actions have clear visual feedback, and smooth transitions.
-3. **Clear to click.** Buttons look and act like buttons. Things that do not look like buttons, do not act like buttons.
-
-### How the design follows from them
-
-| Rule | In practice |
-|---|---|
-| Nothing reloads | Opening a title moves its poster into place while the details slide in around it. |
-| Everything has a place of its own | Play, Back and the menu are always in the same spot. Space is kept even when a title has nothing to put there. |
-| What is used most stands out | Play, Back and Season are large and bright. What is selected now has a lit outline. |
-| No clickable text | Every control has a visible shape, without having to point at it first. |
-
-The full list, with examples and exceptions, is in [docs/design-rules.md](docs/design-rules.md). I check every change against it.
-
 ## A look around
 
 ### Four ways to browse
@@ -46,8 +27,6 @@ The full list, with examples and exceptions, is in [docs/design-rules.md](docs/d
 ![The same library four times: Flow, a carousel of large posters. Grid, posters in rows. List, one title to a line with its details. Bookshelf, cases on wooden shelves with the chosen one pulled out](docs/images/views.jpg)
 
 ### Themes
-
-Default and Aquarium come with Lounge. Aquarium has different footage behind each part of the library. [Deep Space](examples/deep-space) is an example to add, and to start your own from.
 
 ![The Flow view in Default, in Deep Space, and twice in Aquarium: jellyfish behind Everything, and a reef behind Favourites](docs/images/themes.jpg)
 
