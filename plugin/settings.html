@@ -1,0 +1,99 @@
+<div id="LoungePage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button,emby-checkbox">
+  <div data-role="content">
+    <div class="content-primary">
+      <form id="LoungeForm">
+        <h1>Lounge</h1>
+        <p>Choose who sees the Lounge interface. Everyone else keeps standard Jellyfin.</p>
+        <div id="LoungeUsers" class="checkboxList paperList" style="padding: .5em 1em; margin-bottom: 2em"></div>
+        <label class="checkboxContainer">
+          <input is="emby-checkbox" type="checkbox" id="LoungePhones">
+          <span>On phones and tablets too</span>
+        </label>
+        <p class="fieldDescription">Untick this to keep standard Jellyfin on phones and tablets. Televisions always keep it.</p>
+        <label class="checkboxContainer">
+          <input is="emby-checkbox" type="checkbox" id="LoungeDesktopOnly">
+          <span>Only in Jellyfin's apps</span>
+        </label>
+        <p class="fieldDescription">Tick this to keep standard Jellyfin in web browsers, on computers and on phones.</p>
+        <div id="LoungeMine" style="display:none">
+          <h2>Theme, background and sounds</h2>
+          <button is="emby-button" type="button" class="raised block" id="LoungeOpenMine"><span>Open my Lounge settings</span></button>
+          <p class="fieldDescription">Each account has its own. They are also under Settings, then Lounge.</p>
+        </div>
+        <h2>Themes</h2>
+        <label for="LoungeTheme">Theme for accounts that have not chosen one</label>
+        <select id="LoungeTheme" is="emby-select" style="width:100%;margin:.4em 0"></select>
+        <p class="fieldDescription">Everyone can choose their own in their Lounge settings. To add a theme, put its folder here on the server: <code id="LoungeThemeFolder" style="overflow-wrap:anywhere"></code> The _starter folder there is one to copy and change.</p>
+        <h2>Curator</h2>
+        <label for="LoungeHostPaths">Folders outside the container</label>
+        <textarea id="LoungeHostPaths" rows="2" spellcheck="false" placeholder="/media=D:\Media" style="width:100%;margin:.4em 0;padding:.6em;font:inherit;color:inherit;background:rgba(127,127,127,.15);border:1px solid rgba(127,127,127,.4);border-radius:.3em"></textarea>
+        <p class="fieldDescription">Only needed if Curator shows paths from inside the container. Write one per line: the container's folder, an equals sign, then the folder on the computer.</p>
+        <h2>Picture of the day</h2>
+        <label for="LoungePexelsKey">Pexels key</label>
+        <input id="LoungePexelsKey" type="password" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin:.4em 0;padding:.6em;font:inherit;color:inherit;background:rgba(127,127,127,.15);border:1px solid rgba(127,127,127,.4);border-radius:.3em">
+        <p class="fieldDescription">Adds videos to the picture of the day. Get a free key at pexels.com/api. Without one, pictures come from Wikimedia Commons and NASA.</p>
+        <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+      </form>
+    </div>
+  </div>
+  <script type="text/javascript">
+    (function () {
+      var pluginId = '13288c0c-e04d-4fd3-b412-9c322320db18';
+      var page = document.querySelector('#LoungePage');
+      var same = function (a, b) { return a.replace(/-/g, '').toLowerCase() === b.replace(/-/g, '').toLowerCase(); };
+      page.querySelector('#LoungeOpenMine').addEventListener('click', function () {
+        sessionStorage.setItem('lounge-prefs', '1');
+        sessionStorage.setItem('lounge-standard', '0');
+        location.hash = '#/home';
+      });
+      page.addEventListener('pageshow', function () {
+        Dashboard.showLoadingMsg();
+        page.querySelector('#LoungeMine').style.display = window.LoungeHere && window.LoungeHere() ? '' : 'none';
+        Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers(), ApiClient.getJSON(ApiClient.getUrl('Lounge/Themes'))]).then(function (r) {
+          var list = page.querySelector('#LoungeUsers');
+          list.textContent = '';
+          r[1].forEach(function (user) {
+            var label = document.createElement('label');
+            label.style.cssText = 'display:block;padding:.6em 0;font-size:1.1em;cursor:pointer';
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.value = user.Id;
+            box.style.cssText = 'width:1.2em;height:1.2em;margin-right:.8em;vertical-align:middle';
+            box.checked = (r[0].UserIds || []).some(function (id) { return same(id, user.Id); });
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(user.Name));
+            list.appendChild(label);
+          });
+          var themes = page.querySelector('#LoungeTheme');
+          themes.textContent = '';
+          r[2].Themes.forEach(function (theme) {
+            if (!theme.Theme) return;
+            var option = document.createElement('option');
+            option.value = theme.Id;
+            option.textContent = theme.Theme.name || theme.Id;
+            themes.appendChild(option);
+          });
+          themes.value = r[0].Theme;
+          page.querySelector('#LoungeThemeFolder').textContent = r[2].Folder;
+          page.querySelector('#LoungeDesktopOnly').checked = r[0].DesktopAppOnly;
+          page.querySelector('#LoungePhones').checked = r[0].Phones !== false;
+          page.querySelector('#LoungeHostPaths').value = r[0].HostPaths || '';
+          page.querySelector('#LoungePexelsKey').value = r[0].PexelsKey || '';
+        }).finally(function () { Dashboard.hideLoadingMsg(); });
+      });
+      page.querySelector('#LoungeForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+          config.UserIds = Array.from(page.querySelectorAll('#LoungeUsers input:checked'), function (box) { return box.value; });
+          config.Phones = page.querySelector('#LoungePhones').checked;
+          config.DesktopAppOnly = page.querySelector('#LoungeDesktopOnly').checked;
+          config.Theme = page.querySelector('#LoungeTheme').value || config.Theme;
+          config.HostPaths = page.querySelector('#LoungeHostPaths').value.trim();
+          config.PexelsKey = page.querySelector('#LoungePexelsKey').value.trim();
+          return ApiClient.updatePluginConfiguration(pluginId, config);
+        }).then(Dashboard.processPluginConfigurationUpdateResult);
+      });
+    })();
+  </script>
+</div>

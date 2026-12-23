@@ -1,0 +1,368 @@
+/* The rows of a title's own page. */
+/* Every row has a height of its own, whatever a title has to put in it, so nothing is ever in another place. */
+#lounge .title {
+  top: 88px;
+  height: auto;
+  bottom: 0;
+  padding: 14px 6px 20px 32px;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  align-items: start;
+  overflow-y: scroll; /* the bar has a space of its own, so nothing moves when there is something to scroll to */
+}
+#lounge .title::-webkit-scrollbar-track {
+  background: none;
+}
+#lounge .title > .panel {
+  min-height: 100%;
+  padding-top: 20px;
+  padding-bottom: 16px;
+}
+#lounge .l-top {
+  display: flex;
+  align-items: center;
+  height: 42px;
+}
+#lounge .l-quiet {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  line-height: 42px;
+}
+/* what Play starts with, small and in the corner */
+#lounge .choices {
+  flex: none;
+  display: flex;
+  margin-right: -8px;
+}
+#lounge .l-small {
+  display: flex;
+  align-items: center;
+  width: 192px;
+  height: 40px;
+  margin-left: 8px;
+  padding: 0 12px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+}
+#lounge .choices > :nth-child(2),
+#lounge .choices > :nth-child(2) .l-small {
+  width: 214px;
+}
+#lounge .choices > :nth-child(2).drop {
+  width: auto;
+}
+#lounge .pick.l-small {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+#lounge .pick.l-small:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+#lounge .l-small svg {
+  flex: none;
+  margin: 0;
+}
+#lounge .l-small .l-name {
+  height: auto;
+  margin: 0 8px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+#lounge .l-small span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-title {
+  display: flex;
+  align-items: center;
+  height: 82px;
+  overflow: hidden;
+}
+#lounge .l-title h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 66px;
+  line-height: 82px;
+  white-space: nowrap;
+}
+#lounge .l-title h1.two {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 34px;
+  line-height: 40px;
+  white-space: normal;
+  overflow: hidden;
+}
+#lounge .l-known {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 138px 128px 116px;
+  width: auto;
+  max-width: 860px;
+}
+#lounge .l-about {
+  display: flex;
+  height: 84px;
+}
+#lounge .panel .about {
+  flex: 1;
+  align-self: flex-start;
+  margin: 0;
+  line-height: 28px;
+}
+#lounge .l-rest {
+  flex: none;
+  justify-content: center;
+  width: 124px;
+  height: 44px;
+  margin: 0 0 0 18px;
+  border-radius: 22px;
+}
+#lounge .panel .acts {
+  flex-wrap: nowrap;
+  height: 60px;
+  margin: 14px -6px 0;
+}
+#lounge .acts .play {
+  justify-content: center;
+  height: 60px;
+  border-radius: 30px;
+  font-size: 20px;
+}
+#lounge .panel .acts .play,
+#lounge .cap .acts .play {
+  flex: none;
+  width: 306px;
+  padding: 0 16px;
+}
+#lounge .cap .acts .second {
+  height: 60px;
+  border-radius: 30px;
+}
+#lounge .panel .acts .l-tray {
+  height: 56px;
+  margin: 2px 6px;
+  border-radius: 28px;
+}
+#lounge .tabs {
+  flex-wrap: nowrap;
+  height: 54px;
+  margin: 10px 0 0;
+}
+#lounge .l-tab {
+  height: 48px;
+  margin-left: 0;
+  border-radius: 24px;
+}
+#lounge .tabs .l-tray,
+#lounge .tabs .l-tray .l-open {
+  height: 48px;
+  border-radius: 24px;
+}
+#lounge .tabs .l-tray .l-tab {
+  height: 40px;
+  border-radius: 20px;
+}
+#lounge .tabs .pick.l-strong {
+  height: 52px;
+  padding: 0 16px 0 22px;
+  border-radius: 26px;
+  font-size: 18px;
+}
+#lounge .section {
+  height: 232px;
+}
+#lounge .section .info {
+  height: 224px;
+}
+#lounge .ep .tick {
+  right: 0;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4);
+}
+#lounge .ep .tick:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+#lounge .ep .tick.on {
+  background: var(--pill);
+  box-shadow: none;
+}
+#lounge .like {
+  width: 108px;
+}
+@media (max-height: 850px) {
+  #lounge .l-about {
+    height: 56px;
+  }
+  #lounge .panel .about {
+    -webkit-line-clamp: 2;
+  }
+  #lounge .l-title {
+    height: 64px;
+  }
+  #lounge .l-title h1 {
+    font-size: 52px;
+    line-height: 64px;
+  }
+  #lounge .l-title h1.two {
+    font-size: 27px;
+    line-height: 32px;
+  }
+}
+/* In a narrow window what slides out of More... has a row of its own, which is there before it is needed. */
+@media (max-width: 1540px) {
+  #lounge .title {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 0 28px;
+  }
+}
+@media (max-width: 1300px) {
+  #lounge .title {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 0 20px;
+  }
+  #lounge .l-known {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px;
+  }
+  #lounge .l-known div,
+  #lounge .l-known div:nth-child(2) {
+    padding: 0 10px;
+  }
+  #lounge .l-known div + div {
+    box-shadow: -1px 0 rgba(255, 255, 255, 0.28);
+  }
+}
+@media (max-width: 1480px) {
+  #lounge .panel {
+    padding-left: 26px;
+    padding-right: 26px;
+  }
+  #lounge .rail {
+    margin: 0 -26px;
+    padding-left: 26px;
+    padding-right: 26px;
+  }
+  #lounge .panel .acts .play {
+    width: 244px;
+    padding: 0 8px;
+    font-size: 17px;
+  }
+  #lounge .panel .acts .l-open,
+  #lounge .tabs .l-tray .l-open {
+    width: 80px;
+    font-size: 16px;
+  }
+  #lounge .panel .acts .l-tray .round {
+    width: 40px;
+    height: 40px;
+    margin: 0 2px;
+  }
+  #lounge .l-tab {
+    padding: 0 16px;
+  }
+  #lounge .tabs .l-tray .l-tab {
+    margin: 0 2px;
+    padding: 0 11px;
+    font-size: 16px;
+  }
+  #lounge .tabs .l-name {
+    display: none;
+  }
+  #lounge .tabs .l-field {
+    padding-left: 6px;
+  }
+}
+@media (max-height: 850px) {
+  #lounge .title {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  #lounge .title > .panel {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+  #lounge .panel .acts {
+    margin-top: 10px;
+  }
+  #lounge .tabs {
+    margin-top: 4px;
+  }
+  #lounge .section {
+    height: 212px;
+  }
+  #lounge .ep {
+    width: 170px;
+  }
+  #lounge .ep .pic {
+    height: 96px;
+  }
+}
+@media (max-width: 1240px) {
+  #lounge .panel .acts {
+    display: block;
+    height: 128px;
+  }
+  #lounge .panel .acts .play {
+    width: 306px;
+    font-size: 20px;
+  }
+  #lounge .panel .acts .l-tray {
+    width: -webkit-fit-content;
+    width: fit-content;
+    margin-top: 10px;
+  }
+  #lounge .panel .acts .l-tray .round {
+    width: 44px;
+    height: 44px;
+  }
+  #lounge .tabs {
+    flex-wrap: wrap;
+    align-content: space-between;
+    height: 112px;
+  }
+  #lounge .tabs .l-field {
+    order: -1;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 1000px) {
+  #lounge .title {
+    top: 136px;
+    display: block;
+  }
+}
+@media (max-width: 1750px) {
+  #lounge .bar .seg button:not(.dots) {
+    padding: 0 10px;
+  }
+  #lounge .bar .seg {
+    margin-left: 8px;
+  }
+}
+#lounge .bar {
+  transition:
+    opacity 0.3s,
+    visibility 0s;
+}
+#lounge .bar.l-away {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+@media (max-width: 1240px) {
+  #lounge .l-quiet {
+    visibility: hidden;
+  }
+}

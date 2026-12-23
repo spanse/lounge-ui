@@ -1,0 +1,227 @@
+/* The controls over a film on a phone. Upright there are two rows: what starts and stops the film, and under it the choices. */
+/* On its side it is one row, as on a computer. Jellyfin leaves out buttons on small screens, and here they all have room. */
+@media (max-width: 899px), (max-height: 499px) {
+  .lounge-touch.lounge-player {
+    --up: env(safe-area-inset-top, 0px);
+    --down: env(safe-area-inset-bottom, 0px);
+    --west: env(safe-area-inset-left, 0px);
+    --east: env(safe-area-inset-right, 0px);
+  }
+  .lounge-touch.lounge-player .videoOsdBottom button,
+  .lounge-touch.lounge-player .osdHeader button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Back is the same button in the same place as on every other page. */
+  .lounge-touch.lounge-player .skinHeader.osdHeader {
+    height: calc(120px + var(--up));
+    padding: 0;
+  }
+  .lounge-touch.lounge-player .osdHeader .headerTop,
+  .lounge-touch.lounge-player .osdHeader .videoOsd-appBar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(60px + var(--up));
+    min-height: 0;
+    padding: var(--up) calc(8px + var(--east)) 0 calc(8px + var(--west));
+  }
+  .lounge-touch.lounge-player .osdHeader button,
+  .lounge-touch.lounge-player .osdHeader .headerBackButton,
+  .lounge-touch.lounge-player .osdHeader .videoOsd-appBar > button {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border-radius: 24px;
+  }
+  .lounge-touch.lounge-player.corners-soft .osdHeader button {
+    border-radius: 8px !important;
+  }
+  .lounge-touch.lounge-player.corners-square .osdHeader button {
+    border-radius: 2px !important;
+  }
+  .lounge-touch.lounge-player .osdHeader .headerRight button,
+  .lounge-touch.lounge-player .osdHeader .videoOsd-appBar > div > button {
+    margin-left: 8px;
+  }
+  .lounge-touch.lounge-player .osdHeader .l-named-button svg {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+  }
+  .lounge-touch.lounge-player .osdHeader .l-named-button b {
+    display: none;
+  }
+  .lounge-touch.lounge-player .osdHeader .headerLeft {
+    flex: 1;
+    min-width: 0;
+  }
+  .lounge-touch.lounge-player .osdHeader .pageTitle,
+  .lounge-touch.lounge-player .osdHeader .videoOsd-appBar > p {
+    flex: 1;
+    min-width: 0;
+    max-height: 48px;
+    margin: 0 0 0 12px;
+    font-size: 20px;
+    line-height: 24px;
+    white-space: normal;
+  }
+  .lounge-touch.lounge-player .osdHeader .videoOsd-appBar > div {
+    flex: none;
+    padding: 0;
+  }
+
+  /* the bottom */
+  .lounge-touch.lounge-player .videoOsdBottom {
+    padding: 60px calc(8px + var(--east)) calc(10px + var(--down)) calc(8px + var(--west));
+  }
+  .lounge-touch.lounge-player .osdControls {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 6px 8px 8px;
+    border-radius: 20px;
+  }
+  .lounge-touch.lounge-player.corners-soft .osdControls {
+    border-radius: 10px;
+  }
+  .lounge-touch.lounge-player.corners-square .osdControls {
+    border-radius: 2px;
+  }
+  .lounge-touch.lounge-player .osdPositionText,
+  .lounge-touch.lounge-player .osdDurationText {
+    display: flex !important;
+    width: 66px;
+    font-size: 16px;
+  }
+  .lounge-touch.lounge-player .osdControls .mdl-slider-container,
+  .lounge-touch.lounge-player .mdl-slider {
+    height: 44px;
+  }
+  .lounge-touch.lounge-player .osdTimeText,
+  .lounge-touch.lounge-player .volumeButtons {
+    display: none !important;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -2px;
+    padding: 0;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons > div:first-child {
+    position: static;
+    display: flex;
+    flex: 1 1 100%;
+    order: 0;
+    margin: 0;
+    transform: none;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button:not(.hide) {
+    display: flex !important;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button {
+    flex: 1 1 64px;
+    min-width: 0;
+    height: 54px;
+    margin: 4px 2px 0;
+    padding: 0;
+  }
+  /* three in each row, so that every name fits */
+  .lounge-touch.lounge-player .videoOsdBottom .buttons > button {
+    flex-basis: 30%;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom button.btnPause {
+    flex-grow: 1.3;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .l-named-button b {
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  /* The menus come up from the bottom, as everywhere else on a phone. */
+  .lounge-touch.lounge-player .actionSheet {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 560px;
+    max-height: 78vh;
+    margin: 0 auto !important;
+    padding: 12px 12px calc(12px + var(--down));
+    border-radius: 26px 26px 0 0 !important;
+  }
+  .lounge-touch.lounge-player.corners-soft .actionSheet {
+    border-radius: 10px 10px 0 0 !important;
+  }
+  .lounge-touch.lounge-player.corners-square .actionSheet {
+    border-radius: 2px 2px 0 0 !important;
+  }
+
+  /* Skip Intro and what plays next, just above the controls */
+  .lounge-touch.lounge-player .skip-button-container {
+    bottom: calc(262px + var(--down));
+  }
+  .lounge-touch.lounge-player .skip-button {
+    margin-right: calc(14px + var(--east));
+  }
+  .lounge-touch.lounge-player .upNextContainer {
+    left: calc(8px + var(--west));
+    right: calc(8px + var(--east));
+    bottom: calc(8px + var(--down));
+    box-sizing: border-box;
+    width: auto;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .lounge-touch.lounge-player .upNextDialog-buttons,
+  .lounge-touch.lounge-player .upNextDialog-title {
+    width: 100%;
+  }
+  .lounge-touch.lounge-player .upNextDialog-buttons button {
+    flex: 1;
+  }
+  .lounge-touch.lounge-player .iconOsd {
+    top: calc(76px + var(--up));
+  }
+}
+@media (min-width: 700px) and (max-width: 899px) and (orientation: landscape), (min-width: 700px) and (max-height: 499px) {
+  .lounge-touch.lounge-player .videoOsdBottom .buttons > div:first-child {
+    display: contents;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons > div:first-child > button {
+    order: 5;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button {
+    flex: 1 1 58px;
+  }
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button.btnFullscreen {
+    min-width: 84px;
+  }
+  .lounge-touch.lounge-player .skip-button-container {
+    bottom: calc(140px + var(--down));
+  }
+}
+/* low screens that are too narrow for one row */
+@media (max-width: 699px) and (max-height: 499px) {
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button {
+    flex-basis: 50px;
+    height: 50px;
+  }
+  .lounge-touch.lounge-player .skip-button-container {
+    bottom: calc(190px + var(--down));
+  }
+}
+@media (max-width: 760px) and (max-height: 499px) {
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button.btnPip,
+  .lounge-touch.lounge-player .videoOsdBottom .buttons button.btnFullscreen {
+    display: none !important;
+  }
+}

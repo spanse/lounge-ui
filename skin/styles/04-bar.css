@@ -1,0 +1,145 @@
+/* The bar at the top, the letters on the right, and messages. */
+#lounge .main {
+  position: absolute;
+  top: 0;
+  left: 284px;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+#lounge .bar {
+  position: absolute;
+  z-index: 44;
+  top: 22px;
+  display: flex;
+  align-items: center;
+}
+#lounge .bar h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding-bottom: 3px;
+}
+#lounge .bar .n {
+  margin: 6px auto 0 12px;
+  white-space: nowrap;
+  padding-right: 16px;
+}
+#lounge .seg {
+  flex: none;
+  display: flex;
+  padding: 4px;
+  border-radius: 25px;
+  margin-left: 10px;
+}
+#lounge .seg button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#lounge .sorts button {
+  display: flex;
+  align-items: center;
+}
+#lounge .way {
+  margin: 0 -5px 0 3px;
+}
+#lounge .way.off {
+  opacity: 0;
+}
+#lounge .way svg {
+  transition: transform 0.2s;
+}
+#lounge .way.down svg {
+  transform: rotate(180deg);
+}
+#lounge .infos button + button {
+  margin-left: 3px;
+}
+#lounge .dots svg {
+  stroke-width: 3.4;
+}
+#lounge .seg .drop {
+  display: block;
+}
+#lounge .seg button.dots {
+  padding: 0 12px;
+}
+#lounge .seg button.dots:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+#lounge .seg .pop {
+  left: auto;
+  right: 0;
+}
+#lounge .seg .pop button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+}
+#lounge .letters {
+  position: absolute;
+  z-index: 43;
+  top: calc(50% + 37px);
+  right: 12px;
+  transform: translateY(-50%);
+  height: 745px;
+  max-height: calc(100% - 118px);
+  width: 30px;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+#lounge .letters::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: -4px;
+  right: -4px;
+  bottom: 0;
+  border-radius: 19px;
+}
+#lounge .letters button {
+  flex: 0 1 27px;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 600;
+  text-shadow: 0 1px 6px var(--dk);
+}
+#lounge .letters button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+#lounge .letters button:disabled {
+  opacity: 0.35;
+  background: none;
+}
+#lounge .letters button[aria-current] {
+  text-shadow: none;
+}
+#lounge .lettered .scroll {
+  padding-right: 54px;
+}
+#lounge .barred .letters {
+  right: 36px;
+}
+#lounge .msg {
+  position: absolute;
+  top: 120px;
+  left: 32px;
+  right: 32px;
+  font-size: 21px;
+}
+#lounge .msg button {
+  display: block;
+  margin-top: 16px;
+}

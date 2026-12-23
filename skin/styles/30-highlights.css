@@ -1,0 +1,63 @@
+/* What stands out. */
+/* Two kinds of highlight. Solid colour: a button that is often pressed. A lit outline: what is selected now. */
+#lounge .lurk > i {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 2.5px var(--acc),
+    inset 0 0 18px -4px var(--acc),
+    0 0 22px -4px var(--acc);
+}
+#lounge .row.big.on,
+#lounge .menu .row.on {
+  color: #fff;
+}
+#lounge .seg button.on,
+#lounge .seg button.dots.on,
+#lounge .foot button.on,
+#lounge .l-tab.on,
+#lounge .chips button.on,
+#lounge .tuning .themes button.on,
+#lounge .letters button[aria-current] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 2px var(--acc),
+    inset 0 0 14px -4px var(--acc),
+    0 0 16px -4px var(--acc);
+}
+#lounge .acts .round.on {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: var(--acc);
+  box-shadow:
+    inset 0 0 0 2.5px var(--acc),
+    0 0 16px -4px var(--acc);
+}
+#lounge .pick.l-strong {
+  background: var(--pill);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.6),
+    0 4px 18px rgba(var(--shadow), 0.35);
+}
+#lounge .pick.l-strong:hover {
+  background: var(--pill);
+  filter: brightness(1.08);
+}
+#lounge .l-tab {
+  flex: none;
+  margin: 0 8px 0 4px;
+  padding: 0 20px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+}
+#lounge .tabs .l-tray {
+  margin: 4px 0;
+}
+#lounge .tabs .l-tray .l-open {
+  font-size: 17px;
+}
+#lounge .tabs .l-tray .l-tab {
+  margin: 0 3px;
+  padding: 0 15px;
+}

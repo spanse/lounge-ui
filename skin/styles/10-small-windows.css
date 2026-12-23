@@ -1,0 +1,72 @@
+/* What is reduced first in a small window. */
+@media (max-height: 800px) {
+  #lounge .title {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  #lounge .panel {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  #lounge .panel .about {
+    -webkit-line-clamp: 2;
+  }
+}
+@media (max-width: 1150px) {
+  #lounge .title {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 0 28px;
+  }
+}
+@media (max-width: 1000px) {
+  #lounge .side {
+    width: 220px;
+  }
+  #lounge .foot {
+    padding: 10px 6px 0;
+  }
+  #lounge .foot button {
+    font-size: 16px;
+  }
+  #lounge .main {
+    left: 236px;
+  }
+  #lounge .bar {
+    flex-wrap: wrap;
+  }
+  #lounge .bar .n {
+    display: none;
+  }
+  #lounge .seg {
+    margin: 6px 8px 0 0;
+  }
+  #lounge .stage {
+    padding-top: 170px;
+  }
+  #lounge .letters {
+    top: calc(50% + 62px);
+    max-height: calc(100% - 168px);
+  }
+  #lounge .arrow {
+    top: calc(170px + var(--ph) / 2 - 33px);
+  }
+  #lounge .scroll {
+    top: 136px;
+  }
+  #lounge .curator {
+    top: 136px;
+    display: block;
+    overflow-y: auto;
+  }
+  #lounge .kinds {
+    width: auto;
+    max-height: none;
+    margin-right: 32px;
+  }
+  #lounge .finds {
+    overflow: visible;
+  }
+  #lounge .title > .poster {
+    display: none;
+  }
+}

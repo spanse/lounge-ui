@@ -1,0 +1,11 @@
+{
+  "guid": "13288c0c-e04d-4fd3-b412-9c322320db18",
+  "name": "Lounge",
+  "description": "Replaces Jellyfin's home, library and title pages with an interface that is rich and still easy to follow: four ways to browse, a menu that is always in reach, buttons that look like buttons, and themes that change the icons, pictures, videos, pointer and sounds. Curator lists what is missing or wrong in your library. Each account can be switched on by itself, and Jellyfin's own files are never changed.",
+  "overview": "A rich, easy-to-use interface for Jellyfin on computers, phones and tablets, with themes.",
+  "owner": "spanse",
+  "category": "General",
+  "version": "1.11.0.0",
+  "targetAbi": "12.0.0.0",
+  "changelog": "First public release."
+}

@@ -1,0 +1,1093 @@
+/* A phone: one column, the page's name at the top and the library along the bottom. */
+/* --head and --foot are the bars, --up, --down, --west and --east what the phone itself takes from each edge. */
+#lounge .l-phone {
+  --up: env(safe-area-inset-top, 0px);
+  --down: env(safe-area-inset-bottom, 0px);
+  --west: env(safe-area-inset-left, 0px);
+  --east: env(safe-area-inset-right, 0px);
+  --head: 60px;
+  --foot: 68px;
+}
+#lounge .l-phone.l-flat {
+  --head: 56px;
+  --foot: 0px;
+  --rail: 88px;
+}
+#lounge .l-phone > .main {
+  top: calc(var(--head) + var(--up));
+  left: 0;
+  bottom: calc(var(--foot) + var(--down));
+}
+#lounge .l-flat > .main {
+  left: calc(var(--rail) + var(--west));
+  right: var(--east);
+  bottom: 0;
+}
+
+/* the top */
+#lounge .l-top-bar {
+  position: absolute;
+  z-index: 47;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: calc(var(--head) + var(--up));
+  padding: var(--up) calc(8px + var(--east)) 0 calc(8px + var(--west));
+  background: linear-gradient(rgba(var(--shade), 0.88), rgba(var(--shade), 0.66));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .l-phone .l-back,
+#lounge .l-phone .l-tool {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border-radius: 24px;
+}
+#lounge .l-phone .l-back svg {
+  margin: 0;
+  stroke-width: 2.6;
+}
+#lounge .l-phone .l-tool {
+  margin-left: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#lounge .l-phone .l-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+#lounge .l-where {
+  flex: 1;
+  min-width: 0;
+  padding-left: 12px;
+}
+#lounge .l-where h1 {
+  overflow: hidden;
+  font: 600 23px/28px var(--big);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-where p {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+#lounge .l-phone .l-top-bar .find {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  margin: 0 0 0 10px;
+  border-radius: 24px;
+}
+#lounge .l-phone .l-top-bar .find input {
+  font-size: 18px;
+}
+
+/* the bottom */
+#lounge .l-tabbar {
+  position: absolute;
+  z-index: 46;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--foot) + var(--down));
+  padding: 4px 4px var(--down);
+  background: rgba(var(--shade), 0.92);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .l-tabbar button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  margin: 0 2px;
+  border-radius: 16px;
+}
+#lounge .l-tabbar .pet {
+  margin: 0;
+}
+#lounge .l-tabbar b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 21px;
+  white-space: nowrap;
+}
+#lounge .l-tabbar button.on {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 2px var(--acc),
+    inset 0 0 14px -4px var(--acc);
+}
+#lounge .l-tabbar button.on b {
+  font-weight: 700;
+}
+#lounge .l-tabbar button:not(.on) .pet * {
+  animation-play-state: paused;
+}
+#lounge .l-flat .l-tabbar {
+  top: calc(var(--head) + var(--up));
+  right: auto;
+  flex-direction: column;
+  width: calc(var(--rail) + var(--west));
+  height: auto;
+  padding: 4px 4px calc(4px + var(--down)) calc(4px + var(--west));
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .l-flat .l-tabbar button {
+  height: auto;
+  margin: 1px 0;
+}
+
+/* The menu covers the page and leaves both bars where they are. */
+.lounge-touch #lounge .l-phone > .side {
+  z-index: 45;
+  top: calc(var(--head) + var(--up));
+  left: 0;
+  right: 0;
+  bottom: calc(var(--foot) + var(--down));
+  width: auto;
+  padding: 0;
+  border-radius: 0 !important;
+  background: linear-gradient(rgba(var(--shade), 0.93), rgba(var(--shade), 0.93)), var(--deep);
+  box-shadow: none;
+  transform: translateY(24px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 0.2s;
+}
+.lounge-touch #lounge .l-phone > .side.l-shown {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.2s,
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+.lounge-touch #lounge .l-flat > .side {
+  left: calc(var(--rail) + var(--west));
+  bottom: 0;
+}
+#lounge .l-phone .menu {
+  padding: 8px 14px;
+}
+#lounge .l-phone .menu .row {
+  min-height: 48px;
+  margin-bottom: 6px;
+  border-radius: 24px;
+  font-size: 18px;
+}
+#lounge .l-phone .menu .row.big {
+  min-height: 56px;
+  border-radius: 28px;
+  font-size: 19px;
+}
+#lounge .l-phone .menu .row.on {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 2.5px var(--acc),
+    inset 0 0 18px -4px var(--acc);
+}
+#lounge .l-phone .lurk {
+  display: none;
+}
+#lounge .l-phone .foot {
+  padding: 8px 10px;
+}
+
+/* Menus come up from the bottom of the screen. */
+#lounge .l-dim {
+  position: fixed;
+  z-index: 90;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(var(--shadow), 0.62);
+  animation: l-fade 0.2s;
+}
+#lounge .l-phone .pop {
+  position: fixed;
+  z-index: 91;
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  min-width: 0;
+  max-width: 560px;
+  max-height: 78%;
+  margin: 0 auto;
+  padding: 10px 14px calc(16px + var(--down));
+  border-radius: 26px 26px 0 0 !important;
+  color: #fff;
+  text-shadow: none;
+  white-space: normal;
+  animation: l-sheet 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+@keyframes l-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+#lounge .l-phone .pop button {
+  height: auto;
+  min-height: 50px;
+  margin: 6px 0;
+  border-radius: 16px;
+  font-size: 18px;
+  text-align: left;
+}
+#lounge .l-phone .pop .l-asks {
+  padding: 6px 6px 8px;
+  font: 600 24px/30px var(--big);
+}
+#lounge .l-phone .pop h3 {
+  margin: 14px 6px 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+#lounge .l-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 8px;
+}
+#lounge .l-phone .pop .l-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 14px;
+  line-height: 1.2;
+}
+#lounge .l-phone .pop .l-option.on {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 2.5px var(--acc);
+  font-weight: 700;
+}
+#lounge .l-phone .pop .l-done {
+  position: sticky;
+  bottom: 0;
+  min-height: 56px;
+  margin-top: 18px;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  background: var(--pill);
+  box-shadow:
+    0 0 0 8px var(--deep),
+    0 16px 0 8px var(--deep);
+}
+#lounge .l-phone .adder input {
+  height: 50px;
+  font-size: 18px;
+}
+#lounge .l-phone .adder form button {
+  margin: 0 0 0 8px;
+}
+
+#lounge .corners-soft.l-phone .pop {
+  border-radius: 10px 10px 0 0 !important;
+}
+#lounge .corners-square.l-phone .pop {
+  border-radius: 2px 2px 0 0 !important;
+}
+
+/* Flow */
+#lounge .l-phone .stage {
+  padding: 18px 0 8px;
+}
+#lounge .l-phone .flow {
+  padding: 0;
+  overflow: visible; /* the light around a poster is not cut off */
+}
+#lounge .l-phone .cap {
+  margin-top: 14px;
+  padding: 0 16px;
+}
+#lounge .l-phone .cap .words::before {
+  top: 0;
+}
+#lounge .l-phone .cap h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 62px;
+  padding: 0;
+  font-size: 30px;
+  line-height: 31px;
+  white-space: normal;
+}
+#lounge .l-phone .cap h2 > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#lounge .l-phone .cap .facts {
+  height: 25px;
+  min-height: 0;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  word-spacing: -0.13em;
+}
+#lounge .l-phone .l-info {
+  width: 100%;
+  height: 80px;
+  margin-top: 10px;
+  padding: 0 4px;
+  border-radius: 18px;
+}
+#lounge .l-phone .l-info p {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 0 6px;
+}
+#lounge .l-phone .l-info .l-extra {
+  height: 23px;
+  font-weight: 500;
+}
+/* a low screen: the same things, closer together */
+#lounge .l-short .stage {
+  padding: 8px 0 4px;
+}
+#lounge .l-short .cap {
+  margin-top: 6px;
+}
+#lounge .l-short .cap h2 {
+  height: 46px;
+  font-size: 23px;
+  line-height: 23px;
+}
+#lounge .l-short .l-info,
+#lounge .l-flat .l-info {
+  height: 56px;
+}
+#lounge .l-short .l-extra,
+#lounge .l-flat .l-extra {
+  display: none;
+}
+#lounge .l-short .l-info,
+#lounge .l-short .cap .acts {
+  margin-top: 6px;
+}
+#lounge .l-short .cap .acts .play,
+#lounge .l-short .cap .acts .second {
+  height: 52px;
+}
+#lounge .l-phone .cap .acts {
+  flex-wrap: nowrap;
+  margin: 10px 0 0;
+}
+#lounge .l-phone .cap .acts .play {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 58px;
+  margin: 0;
+  font-size: 19px;
+}
+#lounge .l-phone .acts .play span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-phone .cap .acts .second {
+  flex: none;
+  height: 58px;
+  margin: 0 0 0 10px;
+  padding: 0 24px;
+}
+#lounge .l-phone .scrub {
+  width: 100%;
+  max-width: none;
+  padding: 0 12px;
+}
+#lounge .l-nudge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: rgba(var(--shade), 0.7);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+/* On its side, the words are beside the posters. */
+#lounge .l-flat .stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  padding: 6px 8px 6px 0;
+}
+#lounge .l-flat .flow {
+  grid-area: 1/1/3/2;
+  overflow: hidden;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+#lounge .l-flat .flow .slide {
+  top: 14px;
+}
+#lounge .l-flat .cap {
+  margin: 0;
+  padding: 0 8px;
+}
+#lounge .l-flat .scrub {
+  padding: 0;
+}
+
+/* Grid and List */
+#lounge .l-phone .scroll {
+  top: 0;
+  padding: 12px 12px 24px;
+}
+#lounge .l-phone .scroll::-webkit-scrollbar,
+#lounge .l-phone .title::-webkit-scrollbar,
+#lounge .l-phone .finds::-webkit-scrollbar,
+#lounge .l-phone .rail::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+#lounge .l-phone .grid {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px 10px;
+}
+#lounge .l-phone .grid.l-more {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+#lounge .l-phone .tile {
+  padding-bottom: 8px;
+  border-radius: 16px;
+}
+#lounge .l-phone .tile > .t,
+#lounge .l-phone .tile > .s {
+  padding: 0 8px;
+}
+#lounge .l-phone .tile .t {
+  margin-top: 7px;
+}
+#lounge .l-phone .l-plate {
+  margin-bottom: -8px;
+  border-radius: 16px;
+}
+#lounge .l-phone .poster .name {
+  padding: 8px;
+  font-size: 18px;
+}
+#lounge .l-phone .lettered.barred .scroll:not(.l-shelves) {
+  padding-right: 42px;
+}
+#lounge .l-phone .letters {
+  top: 6px;
+  right: 6px;
+  height: auto;
+  bottom: 6px;
+  max-height: 760px;
+  transform: none;
+}
+#lounge .l-phone .letters button {
+  flex: 1 1 0;
+}
+/* In Flow the slider does what the letters do. */
+#lounge .l-phone .lettered:not(.barred) .letters {
+  display: none;
+}
+#lounge .l-phone .scroll > .list {
+  padding: 6px;
+  border-radius: 20px;
+}
+#lounge .l-phone .line {
+  display: flex;
+  min-height: 88px;
+  margin-bottom: 6px;
+  padding: 6px 10px 6px 6px;
+}
+#lounge .l-phone .line .poster {
+  flex: none;
+  width: 52px;
+  margin-right: 12px;
+}
+#lounge .l-lines {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-lines > span {
+  display: block;
+  min-height: 23px;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 23px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-lines > .t {
+  font-size: 19px;
+  line-height: 26px;
+}
+#lounge .l-phone .msg {
+  top: 24px;
+  left: 20px;
+  right: 20px;
+}
+#lounge .l-phone .msg .acts button {
+  margin-top: 0;
+  padding: 0 20px;
+  font-size: 18px;
+}
+/* a search: Titles or People, above what was found */
+#lounge .l-strip {
+  position: absolute;
+  z-index: 44;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  padding: 8px 12px 0;
+}
+#lounge .l-strip .seg {
+  flex: 1;
+  margin: 0;
+}
+#lounge .l-strip .seg button {
+  flex: 1;
+  height: 44px;
+  text-align: center;
+}
+#lounge .l-sought .scroll {
+  top: 64px;
+}
+#lounge .l-sought .stage {
+  top: 56px;
+  height: calc(100% - 56px);
+}
+#lounge .l-sought .msg {
+  top: 84px;
+}
+
+/* On its side there is no room for all of it. */
+#lounge .l-flat.l-sought .l-info {
+  display: none;
+}
+
+/* Bookshelf */
+#lounge .l-phone .l-shelves {
+  padding: 0;
+}
+#lounge .l-phone .l-desk .l-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 164px;
+  padding-left: 128px;
+  text-align: left;
+}
+#lounge .l-phone .l-desk h2 {
+  display: block;
+  height: auto;
+  font-size: 27px;
+  line-height: 30px;
+}
+#lounge .l-phone .l-desk h2 > span {
+  -webkit-line-clamp: 3;
+}
+#lounge .l-phone .l-desk .facts {
+  height: auto;
+  max-height: 48px;
+  margin-top: 8px;
+  white-space: normal;
+}
+#lounge .l-part {
+  display: inline-block;
+  white-space: pre;
+}
+#lounge .l-phone .l-desk .acts {
+  display: flex;
+  margin-top: 8px;
+}
+#lounge .l-phone .l-desk .acts button {
+  flex: none;
+  width: auto;
+  height: 54px;
+  margin: 0 0 0 10px;
+  padding: 0 24px;
+}
+#lounge .l-phone .l-desk .acts .play {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 18px;
+}
+
+/* A title's own page: its poster and name, Play, and everything else below in one column. */
+#lounge .l-phone .title {
+  top: 0;
+  display: block;
+  padding: 10px 10px 24px;
+}
+#lounge .l-phone .title > .poster {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: 26px;
+  left: 26px;
+  width: 116px;
+  margin: 0;
+  animation: none;
+}
+#lounge .l-phone .title > .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px;
+  border-radius: 28px;
+}
+#lounge .l-phone .panel > * {
+  flex: none;
+  order: 5;
+}
+#lounge .l-phone .l-title {
+  order: 1;
+  height: auto;
+  min-height: 174px;
+  padding-left: 132px;
+}
+#lounge .l-phone .l-title h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  font-size: 30px;
+  line-height: 33px;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+#lounge .l-phone .panel > .acts {
+  order: 2;
+  display: block;
+  height: auto;
+  margin: 14px 0 0;
+}
+#lounge .l-phone .panel > .acts .play {
+  width: 100%;
+  height: 60px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 20px;
+}
+#lounge .l-phone .l-top {
+  order: 3;
+  height: auto;
+  margin-top: 12px;
+}
+/* on its side, Play and the other buttons are beside the poster too */
+#lounge .l-flat .l-title {
+  min-height: 0;
+}
+#lounge .l-flat .l-title h1 {
+  -webkit-line-clamp: 2;
+}
+#lounge .l-flat .panel > .acts {
+  min-height: 134px;
+  margin-top: 8px;
+  padding-left: 132px;
+}
+#lounge .l-flat .panel > .acts .play {
+  height: 54px;
+}
+#lounge .l-phone .l-quiet {
+  display: none;
+}
+#lounge .l-phone .choices {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0 -4px;
+}
+#lounge .l-phone .choices > .drop {
+  flex: 1 1 44%;
+  width: auto;
+  min-width: 0;
+  margin: 0 4px 8px;
+}
+#lounge .l-phone .choices .l-small {
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  margin: 0;
+  border-radius: 24px;
+}
+#lounge .l-phone .choices .l-small .l-name {
+  display: none;
+}
+#lounge .l-phone .choices .l-small span {
+  margin-left: 8px;
+}
+#lounge .l-phone .l-known {
+  order: 4;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  padding: 8px 4px;
+  border-radius: 18px;
+}
+#lounge .l-phone .l-known div,
+#lounge .l-phone .l-known div:nth-child(2) {
+  flex: 0 0 33.33%;
+  min-width: 0;
+  padding: 3px 12px;
+  box-shadow: none;
+}
+#lounge .l-phone .l-known div:nth-child(2) {
+  flex-basis: 66.66%;
+}
+#lounge .l-phone .l-about {
+  display: block;
+  height: auto !important;
+  margin: 14px 0 0;
+}
+#lounge .l-phone .panel .about {
+  font-size: 18px;
+  -webkit-line-clamp: 4;
+}
+#lounge .l-phone .l-rest {
+  width: 100%;
+  height: 48px;
+  margin: 10px 0 0;
+  border-radius: 24px;
+}
+/* Every action has its name. */
+#lounge .l-all {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-gap: 8px;
+  margin-top: 12px;
+}
+#lounge .l-flat .l-all {
+  grid-template-columns: repeat(7, 1fr);
+}
+#lounge .l-all .drop {
+  display: block;
+}
+#lounge .l-phone .l-all .round {
+  flex-direction: column;
+  width: 100%;
+  height: 66px;
+  margin: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#lounge .l-phone .l-all .round.on {
+  box-shadow:
+    inset 0 0 0 2.5px var(--acc),
+    0 0 16px -4px var(--acc);
+}
+#lounge .l-all .round b {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+}
+#lounge .l-phone .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+  margin: 18px -3px 0;
+}
+#lounge .l-phone .tabs .l-tab {
+  flex: 1 1 auto;
+  height: 46px;
+  margin: 0 3px 8px;
+  padding: 0 9px;
+  font-size: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+#lounge .l-phone .tabs .l-field {
+  order: 0;
+  width: 100%;
+  margin: 0 3px;
+  padding: 0;
+}
+#lounge .l-phone .tabs .l-field .drop,
+#lounge .l-phone .tabs .pick.l-strong {
+  width: 100%;
+  max-width: none;
+}
+#lounge .l-phone .tabs .pick.l-strong {
+  justify-content: space-between;
+}
+#lounge .l-phone .section {
+  height: auto;
+  min-height: 214px;
+  margin-top: 8px;
+}
+#lounge .l-phone .rail {
+  margin: 0 -16px;
+  padding: 5px 16px 8px;
+  scroll-padding: 0 16px;
+}
+#lounge .l-phone .ep {
+  width: 214px;
+  margin-right: 14px;
+}
+#lounge .l-phone .ep .pic {
+  height: 121px;
+}
+#lounge .l-phone .ep .tick {
+  top: 129px;
+}
+#lounge .l-phone .section .info {
+  height: auto;
+  overflow: visible;
+}
+#lounge .l-phone .info dd .link {
+  margin: 0 8px 8px 0;
+}
+#lounge .l-phone .l-screen {
+  width: 100%;
+  margin: 0;
+}
+#lounge .l-phone .l-screen .pic {
+  height: 0;
+  padding-top: 56.25%;
+}
+#lounge .l-phone .l-screen .pic img {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#lounge .l-phone .l-named h3 {
+  font-size: 23px;
+  line-height: 28px;
+}
+#lounge .l-phone .l-story .l-known div {
+  flex-basis: 30%;
+}
+#lounge .l-phone .l-episode {
+  padding-top: 10px;
+}
+
+/* Lounge's own settings */
+#lounge .l-phone .bar h1 {
+  display: none;
+}
+#lounge .l-phone .tuning .list {
+  padding: 4px 16px 20px;
+}
+#lounge .l-phone .tuning .seg {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 22px;
+}
+#lounge .l-phone .tuning .seg button {
+  flex: 1 1 auto;
+  height: 46px;
+  margin: 2px;
+  padding: 0 12px;
+  text-align: center;
+}
+#lounge .l-phone .l-themes {
+  margin: 0 -5px;
+}
+#lounge .l-phone .l-card {
+  width: calc(50% - 10px);
+  max-width: 252px;
+  height: 142px;
+  margin: 5px;
+  padding: 6px;
+}
+#lounge .l-phone .l-shot {
+  height: 90px;
+}
+#lounge .l-phone .l-called {
+  padding: 0 4px;
+  font-size: 16px;
+}
+#lounge .l-phone .l-called b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Curator */
+#lounge .l-phone .curator {
+  top: 0;
+  left: 0;
+  display: block;
+  padding: 124px 12px 24px;
+  overflow-y: auto;
+}
+#lounge .l-phone .main > .bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  height: 116px;
+  padding: 8px 12px 0;
+  background: rgba(var(--shade), 0.9);
+}
+#lounge .l-phone .bar .n {
+  display: none;
+}
+#lounge .l-phone .bar .seek {
+  flex: 1 1 100%;
+  order: 0;
+  width: auto;
+  margin: 0;
+}
+#lounge .l-phone .bar .seg {
+  flex: 1 1 auto;
+  margin: 4px 4px 0 0;
+  padding: 2px;
+}
+#lounge .l-phone .bar .seg button {
+  flex: 1;
+  padding: 0 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+#lounge .l-phone .tuning {
+  top: 0;
+}
+#lounge .l-phone .kinds {
+  display: flex;
+  width: auto;
+  max-height: none;
+  margin: 4px -12px 12px;
+  padding: 6px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0 !important;
+}
+#lounge .l-phone .kinds .row {
+  flex: none;
+  width: auto;
+  margin: 0 8px 0 0;
+}
+/* what has something in it comes first, as the rest is off the screen */
+#lounge .l-phone .kinds .row.none {
+  order: 1;
+}
+#lounge .l-phone .finds {
+  padding: 0;
+  overflow: visible;
+}
+#lounge .l-phone .finds section > h2 {
+  flex-wrap: wrap;
+}
+#lounge .l-phone .finds section > h2 small {
+  width: 100%;
+  margin: 2px 0 0;
+}
+#lounge .l-phone .found .head {
+  flex-wrap: wrap;
+  padding: 10px;
+}
+#lounge .l-phone .found .what {
+  flex: 1 1 calc(100% - 110px);
+}
+#lounge .l-phone .tally {
+  order: 3;
+  width: 100%;
+  margin: 6px 0 0 60px;
+}
+#lounge .l-phone .tally:empty {
+  display: none;
+}
+#lounge .l-phone .found .more {
+  padding: 4px 12px 14px;
+}
+#lounge .l-phone .found li {
+  overflow-wrap: anywhere;
+}
+#lounge .l-phone .path {
+  flex-wrap: wrap;
+}
+#lounge .l-phone .source {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+#lounge .l-phone .source .use {
+  flex: 1 1 calc(100% - 30px);
+}
+#lounge .l-phone .key {
+  margin-left: 0;
+}
+#lounge .l-phone .key label {
+  display: block;
+}
+#lounge .l-phone .sources {
+  padding: 16px;
+}
+
+/* messages, the question before leaving, and the background on its own */
+#lounge .l-phone .note {
+  width: calc(100% - 32px);
+  max-width: 520px;
+  bottom: calc(var(--foot) + var(--down) + 14px);
+  text-align: center;
+}
+#lounge .l-phone .l-box {
+  padding: 26px 20px 22px;
+}
+#lounge .l-phone .l-box .acts button {
+  padding: 0 20px;
+}
+#lounge .l-phone .iris p {
+  padding: 0 24px;
+  font-size: 34px;
+}
+#lounge .l-phone.watching .l-top-bar,
+#lounge .l-phone.watching .l-tabbar {
+  opacity: 0;
+  visibility: hidden;
+}
+#lounge .l-phone .placard {
+  left: 12px;
+  right: 12px;
+  bottom: calc(16px + var(--down));
+  flex-wrap: wrap;
+  padding: 16px;
+}
+#lounge .l-phone .placard > div {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+#lounge .l-phone .placard h2 {
+  font-size: 24px;
+}

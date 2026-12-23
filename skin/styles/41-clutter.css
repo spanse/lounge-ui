@@ -1,0 +1,77 @@
+/* The Clutter setting. --air is empty space added sideways and --tall up and down, both 0 where there is no room for it. */
+#lounge .bar {
+  left: calc(32px + var(--air));
+  right: calc(32px + var(--air));
+}
+#lounge .menu .row {
+  margin-bottom: calc(4px + var(--tall) * 0.45);
+}
+#lounge .menu h2 {
+  margin-top: calc(16px + var(--tall) * 0.8);
+}
+#lounge .scroll {
+  padding-left: calc(32px + var(--air));
+}
+#lounge .grid {
+  gap: calc(26px + var(--air) * 1.5) calc(22px + var(--air) * 1.75);
+}
+#lounge .line {
+  padding-top: calc(6px + var(--tall) * 0.4);
+  padding-bottom: calc(6px + var(--tall) * 0.4);
+}
+#lounge .cap {
+  margin-top: calc(30px + var(--tall));
+}
+#lounge .l-info {
+  margin-top: calc(12px + var(--tall) * 0.6);
+}
+#lounge .cap .acts {
+  margin-top: calc(12px + var(--tall) * 0.6);
+}
+#lounge .l-known {
+  margin-top: calc(6px + var(--tall) * 0.5);
+}
+#lounge .l-about {
+  margin-top: calc(12px + var(--tall) * 0.6);
+}
+#lounge .ep {
+  margin-right: calc(16px + var(--air) * 1.2);
+}
+#lounge .like {
+  margin-right: calc(16px + var(--air));
+}
+#lounge .tuning .l-range {
+  display: flex;
+  align-items: center;
+  max-width: 460px;
+  height: 48px;
+  font-weight: 600;
+}
+@media (min-width: 1750px) {
+  #lounge .title {
+    padding-left: calc(32px + var(--air));
+    padding-right: calc(6px + var(--air));
+    grid-column-gap: calc(40px + var(--air) * 1.5);
+  }
+}
+@media (min-height: 851px) {
+  #lounge .title > .panel {
+    padding-top: calc(20px + var(--tall));
+  }
+  #lounge .panel .acts {
+    margin-top: calc(14px + var(--tall) * 0.8);
+  }
+  #lounge .tabs {
+    margin-top: calc(10px + var(--tall) * 0.8);
+  }
+}
+
+/* how much of a tray is left when it is closed: its own button */
+#lounge .l-tray {
+  --lid: 96px;
+}
+@media (max-width: 1480px) {
+  #lounge .l-tray {
+    --lid: 80px;
+  }
+}

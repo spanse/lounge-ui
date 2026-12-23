@@ -1,0 +1,84 @@
+/* Loading: placeholders pulse until the content fades in. */
+#lounge .pulse {
+  display: block;
+  border-radius: 14px;
+}
+#lounge .pulse.shape {
+  width: 100%;
+  padding-top: 150%;
+}
+#lounge .pulse.text {
+  width: 62%;
+  height: 14px;
+  border-radius: 7px;
+  margin-top: 12px;
+}
+#lounge .pulse.big {
+  width: 300px;
+  height: 38px;
+  margin: 10px auto 18px;
+}
+#lounge .cap .pulse.text {
+  width: 220px;
+  margin: 0 auto;
+}
+#lounge .pulse.line {
+  height: 46px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+}
+#lounge .pulse.pic {
+  width: 100%;
+  height: 113px;
+}
+#lounge .like .pulse.pic {
+  height: 150px;
+}
+#lounge .gate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+#lounge .gate > .real,
+#lounge .gate > .ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+#lounge .gate.inline {
+  position: relative;
+  height: auto;
+  min-height: 190px;
+}
+#lounge .gate.inline > .real {
+  position: relative;
+  height: auto;
+}
+#lounge .gate > .real {
+  opacity: 0;
+  pointer-events: none;
+}
+#lounge .gate.open > .real {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.4s;
+}
+#lounge .gate > .ghost {
+  animation: l-fade 0.3s 0.12s both;
+  pointer-events: none;
+  overflow: hidden;
+}
+#lounge .gate > .ghost .rail {
+  overflow: hidden;
+}
+#lounge .poster img,
+#lounge .pic img {
+  transition: opacity 0.35s;
+}
+#lounge img.wait {
+  opacity: 0 !important;
+}

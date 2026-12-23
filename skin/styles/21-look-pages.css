@@ -1,0 +1,552 @@
+/* The look of the title page, of loading, and of the settings. */
+/* a title's own page */
+#lounge .title > .poster {
+  overflow: hidden;
+  box-shadow: none;
+  align-self: start;
+  grid-area: 2/1;
+  margin-bottom: 60px;
+  animation: l-float 7s ease-in-out infinite alternate;
+}
+#lounge .panel {
+  border-radius: 30px;
+}
+#lounge .ep .pic {
+  border-radius: 18px;
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+    box-shadow 0.2s;
+}
+#lounge .ep:hover .pic {
+  transform: scale(1.03);
+  box-shadow:
+    0 0 0 2px var(--acc),
+    0 6px 28px -4px var(--acc);
+}
+#lounge .ep.now .pic {
+  box-shadow: 0 0 0 3px var(--acc);
+}
+#lounge .note {
+  border-radius: 30px;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.8),
+    0 0 40px -4px var(--acc),
+    0 14px 40px rgba(var(--shadow), 0.5);
+  animation: l-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes l-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 60px) scale(0.7);
+  }
+}
+#lounge .pop {
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 20px 60px rgba(var(--shadow), 0.6);
+  transform-origin: 30% 0;
+  animation: l-open 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes l-open {
+  from {
+    opacity: 0;
+    transform: scale(0.8, 0.6);
+  }
+}
+
+/* Placeholders pulse gently while the page loads. */
+#lounge .pulse {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08));
+  animation: l-breathe 1.7s ease-in-out infinite both;
+}
+#lounge .pulse.shape {
+  border-radius: 16px;
+}
+#lounge .shape-bell .pulse.shape {
+  border-radius: 50% 50% 12px 12px/11% 11% 8px 8px;
+}
+#lounge .flow.ghosts .pulse {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12));
+}
+@keyframes l-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+}
+
+/* Background only: everything else moves away and a small label names what is shown. */
+#lounge .side,
+#lounge .main {
+  transition:
+    opacity 0.9s,
+    transform 1.1s cubic-bezier(0.5, 0, 0.2, 1),
+    visibility 0s;
+}
+#lounge .watching .side {
+  opacity: 0;
+  transform: translateX(-320px);
+  visibility: hidden;
+  transition-delay: 0s, 0s, 1.1s;
+}
+#lounge .watching .main {
+  opacity: 0;
+  transform: translateY(80px);
+  visibility: hidden;
+  transition-delay: 0s, 0s, 1.1s;
+}
+#lounge .placard {
+  position: absolute;
+  z-index: 50;
+  left: 44px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  padding: 20px 24px 20px 28px;
+  border-radius: 36px;
+  background: rgba(var(--shade), 0.42);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  animation: l-up 1s 0.5s both;
+}
+#lounge .placard .pet {
+  margin-right: 22px;
+}
+#lounge .placard > div {
+  margin-right: 30px;
+}
+#lounge .placard h2 {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+#lounge .placard .latin {
+  font-style: italic;
+  margin-bottom: 4px;
+}
+#lounge .placard .round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-left: 8px;
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@media (max-width: 1000px) {
+  #lounge .row.big {
+    font-size: 16px;
+  }
+  #lounge .row.big .t {
+    white-space: normal;
+    line-height: 1.1;
+  }
+  #lounge .cap h2 {
+    font-size: 44px;
+  }
+  #lounge .brand {
+    font-size: 27px;
+  }
+}
+@media (max-height: 800px) {
+  #lounge .cap h2 {
+    font-size: 50px;
+  }
+  #lounge .panel h1 {
+    font-size: 44px;
+  }
+  #lounge .title > .poster {
+    margin-bottom: 0;
+  }
+}
+/* With the title's artwork behind the page, its colours light the buttons too */
+#lounge .back-art,
+#lounge .back-daily {
+  --acc: var(--glow);
+  --acc2: var(--glow);
+  --ink: #17121c;
+  --deep: var(--dk);
+  --light: #fff;
+  --pill: linear-gradient(180deg, #fff, var(--glow) 88%);
+}
+#lounge .calm * {
+  animation: none !important;
+  transition: none !important;
+}
+#lounge .placard .link,
+#lounge .tuning a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* The outgoing page, and the fade to black before playback */
+#lounge .wings {
+  position: absolute;
+  z-index: 45;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#lounge .leaving,
+#lounge .leaving * {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+#lounge .iris {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  pointer-events: auto;
+}
+#lounge .iris p {
+  padding: 0 60px;
+  font: 600 54px/1.15 var(--big);
+  text-align: center;
+  color: #fff;
+}
+
+/* Lounge's own settings */
+#lounge .tuning .list {
+  max-width: 860px;
+  padding: 10px 32px 26px;
+}
+#lounge .tuning section {
+  padding: 20px 0 18px;
+}
+#lounge .tuning section + section {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+#lounge .tuning h2 {
+  margin-bottom: 12px;
+  font: 600 26px/1.2 var(--big);
+}
+#lounge .tuning .seg {
+  display: inline-flex;
+  margin: 0;
+  background: rgba(var(--shadow), 0.34);
+}
+#lounge .tuning p {
+  margin: 12px 2px 0;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#lounge .tuning .plain {
+  display: block;
+  height: 42px;
+  margin-top: 14px;
+  padding: 0 20px;
+  border-radius: 21px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+}
+#lounge .tuning .themes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -4px;
+}
+#lounge .tuning .themes button {
+  height: 40px;
+  margin: 4px;
+  padding: 0 17px;
+  border-radius: 20px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.12);
+}
+/* the themes to choose from */
+#lounge .l-themes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -7px;
+}
+#lounge .l-card {
+  width: 252px;
+  height: 188px;
+  margin: 7px;
+  padding: 7px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+  transition:
+    transform 0.25s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+#lounge button.l-card:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-3px);
+}
+#lounge button.l-card:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#lounge button.l-card.on {
+  box-shadow:
+    inset 0 0 0 3px var(--acc),
+    0 0 22px -4px var(--acc);
+}
+#lounge button.l-card.busy {
+  animation: l-breathe 0.9s ease-in-out infinite;
+}
+#lounge button.l-card:disabled:not(.busy) {
+  opacity: 0.5;
+}
+#lounge .l-shot {
+  display: flex;
+  height: 134px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+#lounge .l-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .l-shot i {
+  flex: 1;
+}
+#lounge .l-called {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 18px;
+}
+
+/* A title's own page: the way back, what the title is, and what else can be done with it */
+#lounge .title > .panel {
+  grid-area: 1/2/3/3;
+}
+#lounge .l-quiet {
+  font-size: 16px;
+  text-align: right;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.62;
+}
+#lounge .l-known {
+  margin: 12px 0 0;
+  padding: 9px 4px 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+#lounge .l-known div {
+  flex: none;
+  min-width: 0;
+  padding: 0 18px;
+  line-height: 1.3;
+}
+#lounge .l-known div:nth-child(2) {
+  flex: 0 1 auto;
+}
+#lounge .l-known div + div {
+  box-shadow: -1px 0 rgba(255, 255, 255, 0.28);
+}
+#lounge .l-known dt {
+  font-size: 16px;
+  white-space: nowrap;
+}
+#lounge .l-known dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lounge .l-rest {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#lounge .l-rest svg {
+  margin-left: 5px;
+}
+#lounge .l-tray {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  margin: 0 6px 6px;
+  border-radius: 27px;
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#lounge .l-tray.open {
+  padding-right: 7px;
+  animation: l-slide 0.42s cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+#lounge .l-tray.shut {
+  padding-right: 7px;
+  animation: l-fold 0.34s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+/* Named apart from l-slide: an animation of the same name would count as already played, and closing would jump. */
+@keyframes l-fold {
+  from {
+    clip-path: inset(0 0 0 0 round 27px);
+  }
+  to {
+    clip-path: inset(0 calc(100% - var(--lid)) 0 0 round 27px);
+  }
+}
+@keyframes l-slide {
+  from {
+    clip-path: inset(0 calc(100% - var(--lid)) 0 0 round 27px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 27px);
+  }
+}
+#lounge .l-tray .l-open {
+  flex: none;
+  text-align: center;
+  width: 96px;
+  height: 54px;
+  margin: 0;
+  border-radius: 27px;
+  font-size: 18px;
+  font-weight: 600;
+}
+#lounge .acts .l-tray .round {
+  width: 44px;
+  height: 44px;
+  margin: 0 3px;
+}
+#lounge .rail::-webkit-scrollbar {
+  height: 26px;
+}
+#lounge .rail::-webkit-scrollbar-track {
+  margin: 0 30px;
+  border: 4px solid transparent;
+  border-radius: 13px;
+  background: rgba(var(--shade), 0.4);
+  background-clip: padding-box;
+}
+#lounge .rail::-webkit-scrollbar-thumb,
+#lounge .rail:hover::-webkit-scrollbar-thumb {
+  min-width: 90px;
+  border: 4px solid transparent;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.5);
+  background-clip: padding-box;
+}
+#lounge .rail::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.75);
+  background-clip: padding-box;
+}
+#lounge .rail::-webkit-scrollbar-thumb:active {
+  background: var(--acc);
+  background-clip: padding-box;
+}
+#lounge .rail {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/* a question over everything */
+#lounge .l-ask {
+  position: fixed;
+  z-index: 200;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--shadow), 0.6);
+  animation: l-fade 0.2s;
+}
+#lounge .l-box {
+  width: 480px;
+  max-width: 90%;
+  padding: 34px 38px 32px;
+  border-radius: 36px;
+  text-align: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 40%), var(--deep);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 30px 90px rgba(var(--shadow), 0.7);
+  animation: l-open 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+#lounge .l-box h2 {
+  font-family: var(--big);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#lounge .l-box .acts {
+  justify-content: center;
+  margin-top: 24px;
+}
+@media (max-height: 800px) {
+  #lounge .l-field {
+    margin-bottom: 0;
+  }
+  #lounge .l-known {
+    margin-top: 6px;
+    padding: 5px 4px 6px;
+  }
+}
+/* In a narrow window everything sits closer together. */
+@media (max-width: 1250px) {
+  #lounge .l-known {
+    flex-wrap: wrap;
+    padding: 6px 6px 8px;
+  }
+  #lounge .l-known div,
+  #lounge .l-known div:nth-child(2) {
+    flex: none;
+    max-width: 100%;
+    padding: 3px 12px;
+  }
+  #lounge .l-known div + div {
+    box-shadow: none;
+  }
+  #lounge .panel .acts .play {
+    padding: 0 18px 0 14px;
+    font-size: 16px;
+  }
+  #lounge .panel .acts .l-open {
+    width: 84px;
+  }
+  #lounge .panel {
+    padding-left: 26px;
+    padding-right: 26px;
+  }
+  #lounge .rail {
+    margin: 0 -26px;
+    padding-left: 26px;
+    padding-right: 26px;
+  }
+  #lounge .l-field {
+    margin-right: 14px;
+  }
+  #lounge .acts .l-tray .round {
+    width: 38px;
+    height: 38px;
+    margin: 0 2px;
+  }
+}

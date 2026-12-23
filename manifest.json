@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "13288c0c-e04d-4fd3-b412-9c322320db18",
+    "name": "Lounge",
+    "overview": "A rich, easy-to-use interface for Jellyfin on computers, phones and tablets, with themes.",
+    "description": "Replaces Jellyfin's home, library and title pages with an interface that is rich and still easy to follow: four ways to browse, a menu that is always in reach, buttons that look like buttons, and themes that change the icons, pictures, videos, pointer and sounds. Curator lists what is missing or wrong in your library. Each account can be switched on by itself, and Jellyfin's own files are never changed.",
+    "owner": "spanse",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/spanse/lounge-ui/main/docs/icon.png",
+    "versions": [
+      {
+        "version": "1.11.0.0",
+        "changelog": "First public release, for Jellyfin 12.\n\n- **Four views:** Flow (carousel), Grid, List and Bookshelf, with filters, sorting and an A to Z bar.\n- **Title pages** with versions, audio, subtitles, seasons, episodes, ratings, favourites, playlists and collections.\n- **Playback controls** with a clear Back button and a name on every button.\n- **Themes:** Aquarium and Default are included. Your own can change the icons, pictures, videos, pointer and sounds.\n- **Phones and tablets** have a layout of their own.\n- **Settings for each account** are kept on the server. Administrators can set them for someone else.\n- **Curator** shows administrators what is missing or wrong in the library.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/spanse/lounge-ui/releases/download/v1.11.0.0/lounge_1.11.0.0.zip",
+        "checksum": "e5474e6d93d9719ada533d6b62377cf4",
+        "timestamp": "2026-12-23T18:18:34Z"
+      }
+    ]
+  }
+]

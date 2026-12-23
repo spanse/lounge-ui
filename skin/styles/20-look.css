@@ -1,0 +1,710 @@
+/* The look: colours, glass, lettering and icons, over the shapes in the files before this one. A theme sets the colours,
+   the posters' shape and how round things are. Its own stylesheet, if it has one, comes after this. */
+/* --acc is the colour of what stands out, --ink reads on it, --deep is the darkest shade behind it. --shade and --shadow
+   are red, green and blue, for see-through panels and for the shadows under words. All of them come from the theme. */
+#lounge .app {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--text, Jost, 'Century Gothic', Arial, sans-serif);
+  background: var(--floor);
+  cursor: var(--cursor, default);
+  --hi: var(--acc);
+  --big: Jost, 'Century Gothic', Arial, sans-serif;
+}
+#lounge .scene .froth {
+  z-index: 80;
+  pointer-events: none;
+  animation: none;
+}
+#lounge .scene {
+  z-index: auto;
+}
+
+/* Glass: the background itself is blurred and bent behind each panel, so here it only gets its shine. */
+#lounge .glass {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 0 34px rgba(170, 220, 255, 0.09),
+    0 20px 50px rgba(var(--shadow), 0.32);
+}
+.lounge-tank #lounge .glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%);
+}
+.lounge-tank #lounge .side,
+.lounge-tank #lounge .panel,
+.lounge-tank #lounge .list,
+.lounge-tank #lounge .kinds,
+.lounge-tank #lounge .sources,
+.lounge-tank #lounge .notes {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), 0.3);
+}
+#lounge .hv {
+  transition:
+    background 0.2s,
+    opacity 0.3s,
+    color 0.2s;
+}
+#lounge .poster {
+  background: var(--deep);
+}
+
+/* lettering */
+#lounge .brand,
+#lounge .bar h1,
+#lounge .cap h2,
+#lounge .panel h1,
+#lounge .panel h2,
+#lounge .finds section > h2,
+#lounge .sources h2,
+#lounge .placard h2,
+#lounge .poster .name,
+#lounge .menu h2 {
+  font-family: var(--big);
+}
+#lounge h2 small,
+#lounge h2 .n,
+#lounge h2 .link {
+  font-family: Jost, Arial, sans-serif;
+}
+#lounge .brand {
+  font-size: 33px;
+  font-weight: 600;
+  padding: 0 14px 12px 24px;
+}
+#lounge .bar h1 {
+  padding-right: 9px;
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 3px 18px rgba(var(--shadow), 0.55);
+}
+#lounge .bar .n {
+  text-shadow: 0 2px 10px rgba(var(--shadow), 0.7);
+  font-weight: 500;
+}
+#lounge .cap h2 {
+  font-size: 66px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.16;
+  text-shadow:
+    0 3px 3px rgba(var(--shadow), 0.35),
+    0 6px 30px rgba(var(--shadow), 0.6);
+}
+#lounge .facts {
+  text-shadow:
+    0 1px 2px rgba(var(--shadow), 0.6),
+    0 2px 14px rgba(var(--shadow), 0.85);
+}
+#lounge .panel h1 {
+  font-weight: 600;
+  font-size: clamp(40px, 4.8vw, 78px);
+  line-height: 1.1;
+}
+#lounge .panel h2,
+#lounge .finds section > h2,
+#lounge .sources h2 {
+  font-size: 26px;
+}
+#lounge .menu h2 {
+  font-size: 20px;
+  font-weight: 500;
+}
+#lounge .scrub {
+  text-shadow: 0 1px 8px rgba(var(--shadow), 0.8);
+  font-weight: 600;
+}
+
+/* the menu and its icons */
+#lounge .menu {
+  position: relative;
+}
+#lounge .row,
+#lounge .menu h2 {
+  position: relative;
+  z-index: 1;
+}
+#lounge .row.big {
+  min-height: 50px;
+  border-radius: 25px;
+  padding-left: 10px;
+  padding-right: 12px;
+  font-size: 17px;
+}
+#lounge .row.big .pet {
+  margin-right: 9px;
+}
+#lounge .row.big.on,
+#lounge .menu .row.on {
+  background: none;
+  box-shadow: none;
+}
+#lounge .lurk {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 14px;
+  right: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.62s cubic-bezier(0.5, 0.05, 0.15, 1.18),
+    opacity 0.3s,
+    height 0.3s;
+}
+#lounge .lurk > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 26px;
+}
+#lounge .row .box {
+  border-radius: 50%;
+}
+#lounge .pet {
+  position: relative;
+  display: block;
+  flex: none;
+  margin-right: 12px;
+}
+#lounge .pet > *,
+#lounge .pet > span > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+}
+/* Drawings from a theme look as they do anywhere else. Lounge's own icons are lines. */
+#lounge .pet svg,
+#lounge svg.l-own {
+  fill: #000;
+  stroke: none;
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+#lounge .pet.plain svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#lounge .pet > img {
+  object-fit: contain;
+}
+/* How the parts of an icon can move */
+#lounge .pet > * {
+  will-change: transform;
+}
+#lounge .pet .i-pulse {
+  transform-origin: 50% 45%;
+  animation: l-pulse 3.2s ease-in-out infinite;
+}
+#lounge .pet .i-trail {
+  transform-origin: 50% 50%;
+  animation: l-trail 3.2s ease-in-out infinite;
+}
+#lounge .pet .i-trail + .i-trail {
+  animation-delay: -0.5s;
+}
+#lounge .pet .i-sway {
+  transform-origin: 50% 100%;
+  animation: l-sway 5s ease-in-out infinite alternate;
+}
+#lounge .pet .i-swim {
+  transform-origin: 30% 50%;
+  animation: l-swim 1.6s ease-in-out infinite alternate;
+}
+#lounge .pet .i-spin {
+  animation: l-spin 14s linear infinite;
+}
+#lounge .pet .i-flicker {
+  transform-origin: 50% 100%;
+  animation: l-flicker 2.3s ease-in-out infinite;
+}
+#lounge .pet .i-bob {
+  animation: l-bob 2.8s ease-in-out infinite alternate;
+}
+#lounge .pet .i-nudge {
+  animation: l-nudge 0.9s ease-in-out infinite alternate;
+}
+#lounge .pet .when {
+  animation-play-state: paused;
+}
+#lounge .row:hover .pet .when {
+  animation-play-state: running;
+}
+#lounge .pet .rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#lounge .pet .rows svg {
+  display: block;
+  height: 100%;
+  margin: 0;
+  will-change: transform;
+  animation: l-rows 0.8s infinite;
+}
+#lounge .row.on .pet {
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--deep) 60%, transparent 72%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+#lounge .row:hover .pet > *,
+#lounge .row.on .pet > * {
+  animation-duration: 1.3s;
+}
+#lounge .row:hover .pet > .i-spin,
+#lounge .row.on .pet > .i-spin {
+  animation-duration: 6s;
+}
+#lounge .row:hover .pet .rows svg,
+#lounge .row.on .pet .rows svg {
+  animation-duration: 0.65s;
+}
+@keyframes l-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.8, 1.13);
+  }
+}
+@keyframes l-trail {
+  0%,
+  100% {
+    transform: scaleY(1) skewX(0);
+  }
+  45% {
+    transform: scaleY(0.82) skewX(5deg);
+  }
+  70% {
+    transform: scaleY(1.04) skewX(-4deg);
+  }
+}
+@keyframes l-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes l-flicker {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  22% {
+    transform: scale(0.94, 1.08);
+    opacity: 0.86;
+  }
+  41% {
+    transform: scale(1.04, 0.93);
+    opacity: 0.96;
+  }
+  63% {
+    transform: scale(0.96, 1.05) skewX(3deg);
+    opacity: 0.8;
+  }
+}
+@keyframes l-bob {
+  from {
+    transform: translateY(5%);
+  }
+  to {
+    transform: translateY(-5%);
+  }
+}
+@keyframes l-nudge {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(8%);
+  }
+}
+@keyframes l-sway {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes l-swim {
+  from {
+    transform: rotate(-7deg) translateX(-1px);
+  }
+  to {
+    transform: rotate(7deg) translateX(1px);
+  }
+}
+@keyframes l-rows {
+  to {
+    transform: translateX(-100%);
+  }
+}
+#lounge .arrow,
+#lounge .acts .round,
+#lounge .placard .round {
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.45),
+    0 8px 24px rgba(var(--shadow), 0.3);
+}
+#lounge .arrow {
+  width: 66px;
+  height: 66px;
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1),
+    opacity 0.3s;
+}
+#lounge .arrow:hover:not(:disabled),
+#lounge .acts .round:hover,
+#lounge .placard .round:hover {
+  transform: scale(1.12);
+}
+#lounge .arrow:active:not(:disabled),
+#lounge .acts .round:active {
+  transform: scale(0.9, 1.06);
+}
+#lounge .acts .round {
+  transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+#lounge .seg button {
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+#lounge .infos button.on {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+  box-shadow: none;
+}
+#lounge .seg button:active,
+#lounge .chips button:active,
+#lounge .pick:active {
+  transform: scale(0.94, 1.05);
+}
+#lounge .letters::before {
+  background: rgba(var(--shade), 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+#lounge .letters button {
+  border-radius: 50%;
+  flex-basis: 27px;
+}
+#lounge .letters button[aria-current] {
+  transform: scale(1.28);
+}
+#lounge .chips button {
+  transition:
+    background 0.2s,
+    transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+/* Play is the same shape as the buttons beside it, and stands out only by its colour */
+#lounge .acts .play {
+  position: relative;
+  background: var(--acc);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 4px 16px rgba(var(--shadow), 0.3);
+}
+#lounge .acts .play:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+#lounge .acts button {
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1),
+    background 0.2s;
+}
+
+/* Posters. shape-bell is rounded like a jellyfish, with a scalloped lower edge. */
+#lounge .float {
+  display: block;
+  animation: l-float 7s ease-in-out infinite alternate;
+}
+@keyframes l-float {
+  0% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(4px);
+  }
+}
+#lounge .slide .poster,
+#lounge .title > .poster {
+  border-radius: 16px;
+}
+#lounge .shape-bell .slide .poster,
+#lounge .shape-bell .title > .poster {
+  border-radius: 50% 50% 12px 12px/11% 11% 8px 8px;
+  -webkit-mask:
+    linear-gradient(#000, #000) top/100% calc(100% - 11px) no-repeat,
+    radial-gradient(ellipse 52% 100% at 50% 0, #000 97%, transparent) bottom/11.111% 12px;
+  -webkit-mask-repeat: no-repeat, repeat-x;
+}
+#lounge .slide .poster::after,
+#lounge .title > .poster::after {
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 34% 9% at 27% 9%, rgba(255, 255, 255, 0.5), transparent),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 22%);
+  box-shadow:
+    inset 0 3px 2px rgba(255, 255, 255, 0.6),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.24),
+    inset 0 0 36px rgba(150, 215, 255, 0.16);
+}
+/* a theme's own frame over every poster */
+#lounge .l-framed .slide .poster::after,
+#lounge .l-framed .title > .poster::after,
+#lounge .l-framed .tile .poster::after {
+  border-radius: 0;
+  background: var(--frame) center/100% 100% no-repeat;
+  box-shadow: none;
+}
+#lounge .shape-square .slide .poster,
+#lounge .shape-square .title > .poster,
+#lounge .shape-square .tile .poster,
+#lounge .shape-square .pulse.shape {
+  border-radius: 3px;
+}
+#lounge .shape-arch .slide .poster,
+#lounge .shape-arch .title > .poster,
+#lounge .shape-arch .pulse.shape {
+  border-radius: 50% 50% 8px 8px/24% 24% 6px 6px;
+}
+#lounge .shape-arch .tile .poster {
+  border-radius: 50% 50% 8px 8px/20% 20% 6px 6px;
+}
+/* Corners cut off. The edge is the poster's own background, seen around a picture that is cut a little smaller. */
+#lounge .shape-cut .slide .poster,
+#lounge .shape-cut .title > .poster,
+#lounge .shape-cut .tile .poster,
+#lounge .shape-cut .pulse.shape {
+  --cut: polygon(9% 0, 91% 0, 100% 6%, 100% 94%, 91% 100%, 9% 100%, 0 94%, 0 6%);
+  border-radius: 0;
+  clip-path: var(--cut);
+  background: linear-gradient(160deg, var(--light), var(--acc) 30%, var(--acc2) 75%, var(--light));
+}
+#lounge .shape-cut .slide .poster > img,
+#lounge .shape-cut .title > .poster > img,
+#lounge .shape-cut .tile .poster > img {
+  top: 3px;
+  left: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  clip-path: var(--cut);
+}
+#lounge .shape-cut .poster::after {
+  display: none;
+}
+#lounge .l-moored .float,
+#lounge .l-moored .title > .poster {
+  animation: none;
+}
+#lounge .l-matt .poster::after {
+  background: none !important;
+  box-shadow: none !important;
+}
+/* The poster under the pointer lights up along its own outline, whatever its shape, and comes a little closer. */
+#lounge .slide > .float > .poster {
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+#lounge .flow:not(:active) .slide:hover > .float {
+  filter: drop-shadow(3px 0 0 var(--acc)) drop-shadow(-3px 0 0 var(--acc)) drop-shadow(0 3px 0 var(--acc)) drop-shadow(0 -3px 0 var(--acc))
+    drop-shadow(0 0 16px var(--acc));
+}
+#lounge .flow:not(:active) .slide:hover > .float > .poster {
+  transform: scale(1.025);
+}
+#lounge .spinning .slide:hover > .float {
+  filter: none !important;
+}
+#lounge .spinning .slide:hover > .float > .poster {
+  transform: none !important;
+}
+#lounge .slide .track {
+  bottom: 22px;
+}
+/* On a slow computer, decoration is dropped first to keep movement smooth. */
+.lounge-lite #lounge .app .slide .poster {
+  -webkit-mask: none;
+  clip-path: none;
+}
+.lounge-lite #lounge .float,
+.lounge-lite #lounge .pet * {
+  animation: none;
+}
+.lounge-lite #lounge .slide .poster::after {
+  display: none;
+}
+#lounge .cap .words {
+  position: relative;
+  z-index: 0;
+}
+#lounge .cap .words::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 34px;
+  bottom: -26px;
+  left: 50%;
+  width: 860px;
+  max-width: 100%;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, var(--deep), transparent);
+  opacity: 0.72;
+}
+#lounge .scrub {
+  width: 560px;
+}
+#lounge input[type='range'] {
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(var(--shadow), 0.4), rgba(255, 255, 255, 0.3));
+}
+#lounge input[type='range']::-webkit-slider-thumb {
+  width: var(--thumb-w, 46px);
+  height: var(--thumb-h, 30px);
+  border-radius: 15px;
+  background: var(--thumb, var(--pill)) center/100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 5px rgba(var(--shadow), 0.5));
+  cursor: grab;
+}
+
+/* Grid and list float up into place, and wobble under the pointer */
+#lounge .gate.inline.open > .real {
+  animation: l-rise 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}
+@keyframes l-rise {
+  from {
+    transform: translateY(46px);
+  }
+}
+#lounge .tile {
+  transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.4, 1);
+}
+#lounge .hover-lift .tile:hover {
+  transform: translateY(-10px) scale(1.03);
+}
+#lounge .hover-wobble .tile:hover {
+  transform: translateY(-10px) scale(1.035) rotate(-0.6deg);
+}
+#lounge .hover-glow .tile:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)), rgba(var(--shade), 0.5);
+}
+#lounge .tile .poster,
+#lounge .tile .pic {
+  transition: box-shadow 0.3s;
+  border-radius: 14px;
+}
+#lounge .shape-bell .tile .poster,
+#lounge .shape-bell .tile .pic {
+  border-radius: 22px 22px 14px 14px;
+}
+#lounge .tile .poster::after {
+  border-radius: inherit;
+  background: radial-gradient(ellipse 40% 10% at 26% 6%, rgba(255, 255, 255, 0.42), transparent);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+#lounge .tile:hover .poster {
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 14px 50px -4px var(--acc);
+}
+#lounge .tile {
+  border-radius: 24px;
+  padding-bottom: 12px;
+  background: rgba(var(--shade), 0.4);
+}
+#lounge .tile > .t,
+#lounge .tile > .s {
+  padding: 0 12px;
+}
+#lounge .tile .t,
+#lounge .tile .s {
+  text-shadow:
+    0 1px 2px rgba(var(--shadow), 0.7),
+    0 1px 12px rgba(var(--shadow), 0.8);
+}
+#lounge .line {
+  transition:
+    background 0.2s,
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+#lounge .line:hover {
+  transform: translateX(8px);
+}
+
+/* How round things are. Without a class here everything is as round as it is above. */
+#lounge .corners-soft .glass,
+#lounge .corners-soft button:not(.l-spine),
+#lounge .corners-soft input:not([type='range']),
+#lounge .corners-soft .row,
+#lounge .corners-soft .lurk > i,
+#lounge .corners-soft .tile,
+#lounge .corners-soft .line,
+#lounge .corners-soft .list,
+#lounge .corners-soft .pop,
+#lounge .corners-soft .seg,
+#lounge .corners-soft .find,
+#lounge .corners-soft .note,
+#lounge .corners-soft .placard,
+#lounge .corners-soft .l-tray,
+#lounge .corners-soft .l-known,
+#lounge .corners-soft .l-box,
+#lounge .corners-soft .l-plate,
+#lounge .corners-soft .l-facts,
+#lounge .corners-soft .box {
+  border-radius: 10px !important;
+}
+#lounge .corners-square .glass,
+#lounge .corners-square button:not(.l-spine),
+#lounge .corners-square input:not([type='range']),
+#lounge .corners-square .row,
+#lounge .corners-square .lurk > i,
+#lounge .corners-square .tile,
+#lounge .corners-square .line,
+#lounge .corners-square .list,
+#lounge .corners-square .pop,
+#lounge .corners-square .seg,
+#lounge .corners-square .find,
+#lounge .corners-square .note,
+#lounge .corners-square .placard,
+#lounge .corners-square .l-tray,
+#lounge .corners-square .l-known,
+#lounge .corners-square .l-box,
+#lounge .corners-square .l-plate,
+#lounge .corners-square .l-facts,
+#lounge .corners-square .box {
+  border-radius: 2px !important;
+}
+/* While themes change. The background is left out, as it blends from one to the other by itself. */
+#lounge .app > .side,
+#lounge .app > .main {
+  transition: opacity 0.25s;
+}
+#lounge .l-fading > .side,
+#lounge .l-fading > .main {
+  opacity: 0;
+  pointer-events: none;
+}

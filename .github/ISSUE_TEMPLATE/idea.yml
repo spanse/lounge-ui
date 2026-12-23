@@ -1,0 +1,15 @@
+name: Idea
+description: Suggest a change or something new
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do, and what makes it hard now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What could Lounge do about it?
+      description: The goals and design rules are in docs/design-rules.md.

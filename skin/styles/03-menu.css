@@ -1,0 +1,129 @@
+/* The side menu. */
+#lounge .side {
+  position: absolute;
+  z-index: 45;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: 268px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0 10px;
+}
+#lounge .brand {
+  line-height: 1;
+}
+#lounge .find {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-radius: 23px;
+  padding: 0 16px;
+  margin: 0 14px 12px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow:
+    inset 0 1px 4px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .find:focus-within {
+  box-shadow: 0 0 0 2px #fff;
+}
+#lounge .find input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+  outline: 0 !important;
+  user-select: text;
+}
+#lounge .menu,
+#lounge .scroll,
+#lounge .title,
+#lounge .pop {
+  overscroll-behavior: contain;
+}
+#lounge .menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  padding: 4px 4px 4px 14px;
+}
+#lounge .row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+#lounge .row .t {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lounge .menu h2 .link {
+  float: right;
+  font-size: 16px;
+  line-height: inherit;
+  transition: opacity 0.25s;
+}
+#lounge .menu h2 .link.off {
+  opacity: 0;
+}
+#lounge .row {
+  transition:
+    opacity 0.3s,
+    background 0.2s;
+}
+#lounge .row.none {
+  opacity: 0.42;
+}
+#lounge .row .box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: 12px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+#lounge .row .box.on {
+  background: var(--pill);
+  box-shadow: none;
+  color: var(--ink);
+}
+#lounge .row .box svg {
+  margin: 2px;
+  stroke-width: 3.4;
+}
+#lounge .row .n {
+  font-size: 16px;
+  margin-left: 8px;
+}
+#lounge .row svg {
+  margin-right: 12px;
+}
+#lounge .row.big {
+  font-weight: 600;
+}
+#lounge .row.on {
+  background: rgba(255, 255, 255, 0.26);
+}
+#lounge .foot {
+  flex: none;
+  display: flex;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .foot button {
+  flex: 1 1 auto;
+  min-height: 54px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+#lounge .foot svg {
+  margin: 0 auto 1px;
+}

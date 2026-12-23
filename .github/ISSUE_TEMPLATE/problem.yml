@@ -1,0 +1,38 @@
+name: Problem
+description: Something does not work, or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The steps, the expected result, and the actual result. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use Jellyfin?
+      options:
+        - Jellyfin Media Player on Windows
+        - Chrome
+        - Edge
+        - Firefox
+        - Phone or tablet
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Both are shown under Dashboard > Plugins and on the dashboard's first page.
+      placeholder: Jellyfin 12.4, Lounge 1.11.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Server log
+      description: Optional. Lines that mention Lounge. Remove anything private first.
+      render: text

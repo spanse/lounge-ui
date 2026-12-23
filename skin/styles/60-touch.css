@@ -1,0 +1,80 @@
+/* Phones and tablets. start.js marks both on the page. */
+/* .l-touch is any of them: a finger in place of a mouse. A tablet that is large enough has the same page as a computer. */
+/* What lights up under a mouse would stay lit after a finger has left. */
+.lounge-touch.lounge-on {
+  overscroll-behavior: none;
+}
+/* Jellyfin has a strip along the left edge that brings in its own menu. It is above everything, so it would also take presses. */
+.lounge-on .PrivateSwipeArea-root,
+.lounge-on .mainDrawerHandle {
+  display: none !important;
+}
+.lounge-touch #lounge {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.lounge-touch #lounge input {
+  -webkit-user-select: text;
+}
+#lounge .l-touch .flow,
+#lounge .l-touch .letters {
+  touch-action: none;
+}
+#lounge .l-touch .tile:hover,
+#lounge .l-touch .line:hover,
+#lounge .l-touch .arrow:hover:not(:disabled),
+#lounge .l-touch .acts .round:hover,
+#lounge .l-touch .l-spine:hover .l-body,
+#lounge .l-touch .ep:hover .pic,
+#lounge .l-touch .slide:hover > .float > .poster {
+  transform: none;
+}
+#lounge .l-touch .slide:hover > .float {
+  filter: none;
+}
+#lounge .l-touch .tile:hover .poster {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+#lounge .l-touch .tile:active,
+#lounge .l-touch .line:active {
+  transform: scale(0.97);
+}
+/* An episode's picture says that it opens without being pointed at. */
+#lounge .l-touch .ep .l-go {
+  top: auto;
+  left: auto;
+  right: 6px;
+  bottom: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: rgba(var(--shade), 0.8);
+  opacity: 1;
+}
+#lounge .l-touch .ep .l-go b {
+  height: auto;
+  padding: 0;
+  font-size: 0;
+  color: #fff;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+#lounge .l-touch .ep .l-go svg {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+#lounge .l-touch .ep .tick {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+#lounge .l-touch .ep > .t,
+#lounge .l-touch .ep > .s {
+  margin-right: 46px;
+}

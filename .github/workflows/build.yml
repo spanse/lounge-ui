@@ -1,0 +1,16 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the formatting of the interface
+        run: npx --yes prettier@3 --check skin
+      - name: Build the plugin
+        run: scripts/build.sh

@@ -1,0 +1,29 @@
+/* A theme's clips. They lie over the page, and over the loading screen. */
+.l-clip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 950;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.l-clip.on {
+  opacity: 1;
+}
+.l-clip video,
+.l-sweep {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.l-sweep {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 940;
+  pointer-events: none;
+}

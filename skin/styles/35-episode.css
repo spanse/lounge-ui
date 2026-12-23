@@ -1,0 +1,180 @@
+/* An episode opened under its row. */
+/* Its own place in the row stays, dimmed and lit like whatever is selected. */
+#lounge .ep .go {
+  display: block;
+  border-radius: 18px;
+}
+#lounge .ep .go .l-go b {
+  padding-left: 14px;
+}
+#lounge .ep.l-out .pic img {
+  opacity: 0.2;
+}
+#lounge .ep.l-out .pic {
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 22px -2px var(--acc);
+}
+#lounge .l-chosen .ep.now:not(.l-out) .pic {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+#lounge .ep.l-out .l-go {
+  background: none;
+}
+#lounge .l-spot {
+  position: relative;
+  z-index: 1;
+}
+#lounge .l-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+#lounge .l-episode {
+  display: flex;
+  align-items: flex-start;
+  min-height: 240px;
+}
+#lounge .l-screen {
+  flex: none;
+  width: 320px;
+  margin-right: 28px;
+}
+#lounge .l-screen .pic {
+  display: block;
+  position: relative;
+  z-index: 1;
+  height: 180px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(var(--shade), 0.6) center/cover;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+#lounge .l-screen .pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .panel .l-screen .acts {
+  display: flex;
+  height: 50px;
+  margin: 10px 0 0;
+  animation: l-fade 0.4s 0.15s backwards;
+}
+#lounge .panel .l-screen .acts .play {
+  flex: 1;
+  width: auto;
+  height: 50px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 25px;
+  font-size: 18px;
+}
+#lounge .panel .l-screen .acts .round {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  margin: 0 0 0 10px;
+  border-radius: 25px;
+}
+#lounge .l-story {
+  flex: 1;
+  min-width: 0;
+  animation: l-tell 0.45s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes l-tell {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+#lounge .l-named {
+  display: flex;
+  align-items: flex-start;
+}
+#lounge .l-named h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 4px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+}
+#lounge .l-close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  margin-left: 16px;
+  padding: 0 18px 0 12px;
+  border-radius: 21px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#lounge .l-close svg {
+  margin-right: 6px;
+}
+#lounge .l-story .l-known {
+  grid-template-columns: repeat(6, auto);
+  margin-top: 8px;
+}
+#lounge .l-story .l-plot {
+  max-width: 760px;
+  margin: 10px 0 0;
+  font-size: 18px;
+  line-height: 26px;
+  user-select: text;
+}
+#lounge .l-credits {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+#lounge .l-credits div {
+  display: flex;
+  margin-right: 26px;
+}
+#lounge .l-credits dt {
+  margin-right: 8px;
+  opacity: 0.75;
+}
+#lounge .l-credits dd {
+  margin: 0;
+  font-weight: 600;
+}
+@media (max-width: 1480px) {
+  #lounge .l-screen {
+    width: 264px;
+    margin-right: 20px;
+  }
+  #lounge .l-screen .pic {
+    height: 149px;
+  }
+  #lounge .panel .l-screen .acts .play {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1750px) {
+  #lounge .l-story .l-known {
+    grid-template-columns: repeat(3, auto);
+    height: auto;
+  }
+  #lounge .l-story .l-known div:nth-child(4) {
+    box-shadow: none;
+  }
+}
+@media (max-width: 1000px) {
+  #lounge .l-episode {
+    display: block;
+  }
+  #lounge .l-story {
+    margin-top: 14px;
+  }
+}

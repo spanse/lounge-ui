@@ -1,0 +1,60 @@
+/* The Back button. */
+/* Back is part of the menu, so it is in the same place on every page. It is lit when there is something to go back from. */
+#lounge .l-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  margin: -4px 14px 12px 24px;
+}
+#lounge .l-head .brand {
+  padding: 0;
+}
+#lounge .l-back {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 50px;
+  padding-right: 6px;
+  border-radius: 25px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  transition:
+    color 0.3s,
+    opacity 0.3s;
+}
+#lounge .l-back::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pill);
+  box-shadow: 0 4px 16px rgba(var(--shadow), 0.4);
+  transition: opacity 0.3s;
+}
+#lounge .l-back:hover::before {
+  filter: brightness(1.08);
+}
+#lounge .l-back svg {
+  flex: none;
+  margin-right: 4px;
+}
+#lounge .l-back:disabled {
+  color: #fff;
+  opacity: 0.4;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  cursor: default;
+}
+#lounge .l-back:disabled::before {
+  opacity: 0;
+}

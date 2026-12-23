@@ -1,0 +1,430 @@
+/* The Curator page. */
+#lounge .kinds {
+  flex: none;
+  align-self: flex-start;
+  width: 292px;
+  max-height: calc(100% - 30px);
+  overflow-y: auto;
+  margin: 14px 24px 0 0;
+  padding: 10px;
+  border-radius: 26px;
+  background: rgba(var(--shade), 0.42);
+}
+#lounge .kinds .row {
+  min-height: 44px;
+}
+#lounge .finds {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 32px 40px 0;
+}
+#lounge .finds > p {
+  margin: 9px 6px 12px;
+}
+#lounge .finds .notes {
+  margin: 0 0 18px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  max-width: 820px;
+}
+#lounge .finds .skipped {
+  margin: 22px 6px 0;
+}
+#lounge .finds section {
+  margin-bottom: 26px;
+}
+#lounge .finds section > h2 {
+  display: flex;
+  align-items: baseline;
+  margin: 0 6px 10px;
+  font-weight: 600;
+}
+#lounge .finds section > h2 .n {
+  margin-left: 10px;
+  font-size: 16px;
+}
+#lounge .finds section > h2 small {
+  margin-left: 18px;
+  font-size: 16px;
+  font-weight: 400;
+}
+#lounge .found {
+  border-radius: 18px;
+}
+#lounge .found.on {
+  background: rgba(255, 255, 255, 0.09);
+}
+#lounge .found .head {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 16px 8px 8px;
+  border-radius: 18px;
+}
+#lounge .found .poster {
+  flex: none;
+  width: 44px;
+  margin-right: 16px;
+  border-radius: 8px;
+}
+#lounge .found .poster::after {
+  display: none;
+}
+#lounge .found .poster .name {
+  font-size: 0;
+}
+#lounge .found .what {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .found .t {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#lounge .found .why {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+#lounge .found .parts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 5px 0 2px -2px;
+}
+#lounge .part {
+  display: block;
+  max-width: 100%;
+  margin: 2px 8px 4px 0;
+  padding: 3px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+#lounge .part b {
+  font-weight: 600;
+}
+#lounge .part b + span {
+  margin-left: 8px;
+  font-weight: 400;
+}
+#lounge .part.whole {
+  background: var(--pill);
+  color: var(--ink);
+}
+#lounge .part.rest {
+  background: none;
+  padding: 3px 0;
+}
+#lounge .compared .part {
+  background: none;
+  padding: 0;
+  margin-right: 28px;
+}
+#lounge .compared .part b {
+  font-weight: 400;
+  font-size: 16px;
+}
+#lounge .compared .part b + span {
+  font-weight: 600;
+}
+#lounge .tally {
+  flex: none;
+  width: 136px;
+  margin: 0 16px 0 24px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+#lounge .tally > * {
+  display: block;
+}
+#lounge .tally b {
+  font-size: 17px;
+  font-weight: 600;
+}
+#lounge .part-of {
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+#lounge .part-of i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #fff;
+}
+#lounge .found li > .link {
+  margin-left: 12px;
+  font-size: 16px;
+}
+#lounge .refs .link {
+  margin-right: 16px;
+}
+#lounge .found .more .refs {
+  margin: 0 0 6px;
+}
+#lounge .found .t .new {
+  background: var(--pill);
+  color: var(--ink);
+}
+#lounge a.link {
+  color: inherit;
+}
+#lounge .seek {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 220px;
+  height: 48px;
+  margin: 0 10px 0 auto;
+  padding: 0 16px;
+  border-radius: 25px;
+}
+#lounge .seek:focus-within {
+  box-shadow: 0 0 0 2px #fff;
+}
+#lounge .seek input {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: 0;
+}
+#lounge .sources {
+  margin: 0 0 26px;
+  padding: 20px 24px 24px;
+  border-radius: 26px;
+  max-width: 760px;
+}
+#lounge .sources h2 {
+  font-weight: 600;
+}
+#lounge .sources h3 {
+  margin: 18px 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+}
+#lounge .sources p {
+  margin: 8px 0 0;
+}
+#lounge .sources .acts {
+  margin-top: 22px;
+}
+#lounge .sources .acts button {
+  height: 44px;
+  border-radius: 22px;
+}
+#lounge .source {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+#lounge .source .rank {
+  width: 24px;
+  font-weight: 600;
+}
+#lounge .source .use {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 16px;
+  text-align: left;
+}
+#lounge .source .use > span:last-child > * {
+  display: block;
+}
+#lounge .source small {
+  font-size: 16px;
+}
+#lounge .source.off b,
+#lounge .source.off small {
+  font-weight: 400;
+  opacity: 0.75;
+}
+#lounge .source .link {
+  flex: none;
+  margin-left: 14px;
+  font-size: 16px;
+}
+#lounge .key {
+  margin: 2px 0 14px 24px;
+  padding: 14px 18px 18px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.25);
+}
+#lounge .key label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+#lounge .key label span {
+  flex: none;
+  width: 190px;
+  font-size: 16px;
+}
+#lounge .key input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: inherit;
+  outline: 0;
+}
+#lounge .key input:focus {
+  box-shadow: 0 0 0 2px #fff;
+}
+#lounge .key .acts {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+}
+#lounge .key .acts .link {
+  margin-left: 18px;
+  font-size: 16px;
+}
+#lounge .source .box {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 7px;
+}
+#lounge .source .box.on {
+  background: var(--pill);
+  color: var(--ink);
+  border-color: #fff;
+}
+#lounge .source .round {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 10px;
+  padding: 0;
+  border-radius: 50%;
+}
+#lounge .source .round:disabled {
+  opacity: 0.3;
+}
+#lounge .source .up svg {
+  transform: rotate(180deg);
+}
+#lounge .found li.under {
+  padding-top: 10px;
+  font-weight: 600;
+}
+#lounge .found li.under:first-child {
+  padding-top: 4px;
+}
+#lounge .found small {
+  margin-left: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+#lounge .found .unsure {
+  padding: 2px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.2);
+  white-space: nowrap;
+}
+#lounge .found .head svg {
+  transition: transform 0.2s;
+}
+#lounge .found.on .head svg {
+  transform: rotate(180deg);
+}
+#lounge .found .more {
+  padding: 4px 16px 16px 68px;
+}
+#lounge .found ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 14px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 16px;
+}
+#lounge .found li {
+  padding: 4px 0;
+}
+#lounge .path {
+  display: flex;
+  font-size: 16px;
+}
+#lounge .path .where {
+  user-select: text;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#lounge .path .link {
+  flex: none;
+  margin-left: 12px;
+  font-weight: 600;
+}
+#lounge .found .acts button {
+  height: 44px;
+  border-radius: 22px;
+}
+#lounge .note {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 12px 24px;
+  background: var(--pill);
+  color: var(--ink);
+  font-weight: 600;
+}
+@keyframes l-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes l-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes l-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes l-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}

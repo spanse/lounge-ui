@@ -1,0 +1,167 @@
+/* A title's own page. */
+#lounge .title {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 0 40px;
+}
+#lounge .panel {
+  padding: 28px 38px 24px;
+}
+#lounge .panel .about {
+  font-size: 19px;
+  max-width: 760px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+#lounge .panel h2 {
+  margin: 24px 0 8px;
+  font-weight: 600;
+}
+#lounge .tabs {
+  display: flex;
+  align-items: center;
+}
+#lounge .tabs .pop {
+  left: auto;
+  right: 0;
+}
+#lounge .tabs .l-field {
+  flex-direction: row;
+  align-items: center;
+  margin: 0 0 0 auto;
+  padding-left: 16px;
+}
+#lounge .tabs .l-name {
+  margin: 0 10px 0 0;
+  font-size: 16px;
+}
+#lounge .chips {
+  display: flex;
+  overflow-x: auto;
+  padding: 4px;
+}
+#lounge .chips::-webkit-scrollbar {
+  display: none;
+}
+#lounge .chips button {
+  flex: none;
+  height: 42px;
+  padding: 0 17px;
+  margin-right: 8px;
+  border-radius: 21px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+}
+#lounge .rail {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  margin: 0 -38px;
+  padding: 5px 38px 8px;
+  min-height: 190px;
+}
+#lounge .ep {
+  flex: none;
+  width: 200px;
+  position: relative;
+}
+#lounge .ep .go {
+  width: 100%;
+}
+#lounge .ep .tick {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lounge .ep .tick.on {
+  color: var(--ink);
+}
+#lounge .ep .pic {
+  display: block;
+  position: relative;
+  height: 113px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+#lounge .ep img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#lounge .ep .t {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#lounge .ep .s {
+  display: block;
+  font-size: 16px;
+}
+#lounge .like {
+  flex: none;
+}
+#lounge .like .t,
+#lounge .like .s,
+#lounge .ep .t {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lounge .like .t {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#lounge .like .s {
+  display: block;
+  font-size: 16px;
+  line-height: 1.3;
+  min-height: 18px;
+}
+#lounge .like .name {
+  font-size: 16px;
+  padding: 6px;
+}
+#lounge .info {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  height: 190px;
+  overflow-y: auto;
+  align-content: start;
+  font-size: 16px;
+}
+#lounge .info dt {
+  font-weight: 600;
+}
+#lounge .info dd {
+  margin: 0;
+  user-select: text;
+  overflow-wrap: break-word;
+}
+#lounge .info dd .link {
+  margin-right: 14px;
+}
+#lounge .info > .pulse {
+  grid-column: 1/3;
+}
+#lounge .curator {
+  position: absolute;
+  top: 88px;
+  left: 32px;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
