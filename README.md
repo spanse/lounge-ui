@@ -70,24 +70,6 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 
 ![Opening the same title side by side. Default Jellyfin goes blank and loads a new page. In Lounge the poster slides to its place while the details fade in](docs/images/ease-animations.webp)
 
-## Features
-
-**Library Views**
-- Four views: Flow (carousel), Grid, List, and Bookshelf, where every title is a case on a shelf.
-- Left side navigation bar that remains in place, acting as a visual anchor, and an easy way to return to a familiar view.
-- A top navigation bar that includes additional viewing and sorting options.
-
-**Phones and tablets**
-- The same views, themes and settings, laid out for a small screen: the library along the bottom, Back, Search and Options at the top, and posters to swipe through.
-- Works upright and sideways. A tablet with room for it has the same layout as a computer.
-
-**Title Views**
-- Includes all information available in the default Jellyfin design.
-- High traffic elements are clear and visible.
-
-**While Watching**
-- A clear Back button, and labelled controls that always stay in the same place.
-- The controls follow the chosen theme.
 
 **Making it yours**, for each account, under **Settings > Lounge**
 - [Themes](docs/themes.md): Aquarium, a neutral Default, or your own with your icons, pictures, videos and sounds. [Deep Space](examples/deep-space) is an example to start from.
