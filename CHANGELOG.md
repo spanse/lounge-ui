@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0.0
+
+- **Deep Space** is now an official theme, installed with Aquarium and Default.
+- **Every theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
+
 ## 1.11.0.0
 
 First public release, for Jellyfin 12.

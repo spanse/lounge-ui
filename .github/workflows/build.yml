@@ -11,6 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the formatting of the interface
-        run: npx --yes prettier@3 --check skin
+        run: npx --yes prettier@3 --check skin "modules/**/*.{js,json,css}"
+      - name: Check that the themes, the code and the documentation agree
+        run: pip install --quiet jsonschema && modules/themes/check.py
       - name: Build the plugin
         run: scripts/build.sh

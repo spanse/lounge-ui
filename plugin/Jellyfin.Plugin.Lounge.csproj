@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.11.0.0</Version>
+    <Version>1.12.0.0</Version>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Only says that the list of known problems could not be reached. -->
     <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
@@ -15,9 +15,11 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="settings.html" LogicalName="settings.html" />
+    <Compile Include="..\modules\*\loader\*.cs" LinkBase="Modules" />
+    <EmbeddedResource Include="..\modules\themes\theme.schema.json" LogicalName="theme.schema.json" />
     <EmbeddedResource Include="..\skin\*.js;..\skin\vendor\*;..\skin\fonts\*" LogicalName="skin/%(Filename)%(Extension)" />
     <!-- Joined into lounge.js and lounge.css, in the order of their names. See SkinFiles.cs. -->
-    <EmbeddedResource Include="..\skin\app\*.js" LogicalName="skin/lounge.js/%(Filename)" />
+    <EmbeddedResource Include="..\skin\app\*.js;..\modules\*\loader\*.js" LogicalName="skin/lounge.js/%(Filename)" />
     <EmbeddedResource Include="..\skin\styles\*.css" LogicalName="skin/lounge.css/%(Filename)" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,8 @@
 {
   // A theme for Lounge. Copy this folder, give the copy a name of its own, and change what you like.
-  // Everything except the name can be left out: Lounge fills in the rest. Lines like this one are notes and do nothing.
-  // The full list of settings is in docs/themes.md: https://github.com/spanse/lounge-ui/blob/main/docs/themes.md
+  // Everything except the name, the background and the sounds can be left out: Lounge fills in the rest. Lines like this one are notes and do nothing.
+  // The full list of settings is in the Themes readme: https://github.com/spanse/lounge-ui/tree/main/modules/themes
+  "$schema": "https://raw.githubusercontent.com/spanse/lounge-ui/main/modules/themes/theme.schema.json",
   "name": "My theme",
   "about": "One line about it, shown in the settings.",
   // "author": "Your name",

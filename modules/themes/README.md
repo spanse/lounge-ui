@@ -1,0 +1,153 @@
+# Themes
+
+A theme changes how Lounge looks and sounds. It never changes where things are, or what they do.
+
+## Official Themes
+
+Default, Aquarium and Deep Space are the officially supported themes, and are updated with each release. Compatibility of other themes is not guaranteed.
+
+| Theme | Look | Files |
+|---|---|---|
+| Default | Neutral dark panels, with a colour for each part of the library | [official/default](official/default) |
+| Aquarium | Footage from real aquariums, jellyfish in the menu, bubbles | [official/aquarium](official/aquarium) |
+| Deep Space | Photographs from NASA, planets and satellites in the menu | [official/deep-space](official/deep-space) |
+
+All three are installed with Lounge.
+
+## Creating a Theme
+
+| Step | Action |
+|:---:|---|
+| 1 | Open the themes folder on the server. Dashboard > Plugins > Lounge > Settings shows where it is |
+| 2 | Copy `_starter` in it, or [examples/deep-space](examples/deep-space) for a full example, and give the copy its own name |
+| 3 | Change `theme.json` and the files it names |
+| 4 | Lounge Settings > choose the theme |
+| 5 | Correct anything that Lounge lists under the themes |
+
+- To import a theme, put its folder in the same place.
+- The server does not need a restart. After changing a theme, choose it again.
+
+## Theme Assets
+
+The following elements and assets can be customized. If not provided, the default will be used. The [theme reference](reference.md) has every value.
+
+### Look
+
+| Element | In `theme.json` | What to provide | Default |
+|---|---|---|---|
+| Colours | `colours` | Accent, panels, shadows and page, as `#` and six digits | Soft blue on dark |
+| Fonts | `fonts` | A font file for headings, and one for text | Jost |
+| Corners | `corners` | `round`, `soft` or `square` | `round` |
+| Posters | `posters` | Shape, hover, floating, shine, or a PNG frame | Rounded, lifts, floats, shines |
+| Pointer | `pointer` | A picture, a trail, and what a click shows | The computer's own pointer, a ring on click |
+| Slider | `slider` | A picture for the handle | A plain handle |
+| Button icons | `icons` | SVG | Lounge's own icons |
+| Loading screen | `loading` | A picture, how it moves, and its colours | A spinning ring on dark blue |
+| Anything else | `style` | A CSS file. It may stop working when Lounge changes | None |
+
+### Library sections
+
+Each part of the library can have its own look: Everything, Continue watching, Films, Series, Favourites, Collections and Curator. These go under `categories`.
+
+| Element | In each category | What to provide | Default |
+|---|---|---|---|
+| Menu icon | `icon` | SVG, PNG or WebP | Lounge's own icon |
+| Colour | `colours` | An accent. The other shades are worked out from it | The theme's accent |
+| Background | `background` | A WebM or MP4 video, or a picture, with its credit | Moving light |
+| Moving light | `light` | Colours, and amounts of waves, rays and dust | Made from the section's colour |
+
+### Sounds and clips
+
+| Element | In `theme.json` | What to provide | Default |
+|---|---|---|---|
+| Action sounds | `sounds` | `tap`, `step`, `up`, `down`, `open`, `back`, `play`: an OGG, MP3 or WAV file, or notes | Lounge's own quiet notes |
+| Extra sounds | `sounds` | `start`, `favourite`, `watched`, `nothing`, `error` | Silent |
+| Voice lines | `sounds` | A sound marked as `speech` | None |
+| Clips | `clips` | A video for `intro`, `play` or `change` | None |
+
+### In the settings
+
+| Element | In `theme.json` | What to provide | Default |
+|---|---|---|---|
+| Name | `name` | **Required** | The folder's name |
+| Description | `about`, `author` | One line each | None |
+| Preview | `preview` | A picture, about 560 × 315 | The theme's colours |
+
+## Theme Configuration
+
+These are the options on the Lounge Settings page. A theme gives its starting defaults under `settings`. Whoever uses the theme can change them, and Lounge remembers their changes for each theme.
+
+### Required
+
+| Option | In `settings` | Values |
+|---|---|---|
+| Background | `background` | `theme`, `daily` (picture of the day), `artwork` (from the title), `none` |
+| Sounds | `sounds` | `Off`, `Quiet`, `Normal` |
+
+### If the theme uses them
+
+| Option | In `settings` | Values | Default |
+|---|---|---|---|
+| Picture of the day | `pictureOfTheDay` | A list of `jellyfish`, `aquarium`, `coast`, `land`, `wild`, `space`, `city`, `earth` | All of them |
+| Clips | `clips` | `true`, `false` | `true` |
+| Voice lines | `speech` | `true`, `false` | `true` |
+
+### Personal choices
+
+These stay the same when someone changes theme. A theme that sets one replaces their choice, so leave them out unless the theme needs them.
+
+| Option | In `settings` | Values | Default |
+|---|---|---|---|
+| View | `view` | `Flow`, `Grid`, `List`, `Bookshelf` | `Flow` |
+| Clutter | `clutter` | `0` (most space) to `4` (most titles) | `2` |
+| Animations | `animations` | `Full`, `Reduced` | `Full` |
+| Poster detail | `posters` | `Full`, `Simple` | `Full` |
+
+A small theme:
+
+```json
+{
+  "name": "Gold",
+  "settings": { "background": "theme", "sounds": "Normal" },
+  "colours": { "accent": "#c9a227" }
+}
+```
+
+## Structure
+
+Themes are expected to match the following structure. Only `theme.json` has a fixed place, so leave out any folder that is not used.
+
+```
+my-theme/
+├── theme.json       The theme. Names every file below
+├── preview.jpg      Shown in the settings
+├── theme.css        Extra styles
+├── CREDITS.md       Who made the files, and their licences
+├── fonts/           Headings and text
+├── icons/           Menu sections, buttons, slider, loading screen
+├── pictures/        Backgrounds, pointer, poster frame
+├── videos/          Backgrounds and clips
+└── sounds/          Action sounds and voice lines
+```
+
+- `theme.json` names each file by its path in the folder, such as `icons/films.svg`. **Capital letters count.**
+- Folders whose names begin with `_` or `.` are not listed.
+- Lounge checks every theme in the same way, the official ones too. Anything misspelled, missing or out of range is listed for administrators under the themes, and its default is used.
+
+## Sharing a Theme
+
+Use only pictures, videos, sounds and fonts whose licence allows sharing, and name the authors under `credit` and in `CREDITS.md`. Artwork from films, games and shows usually cannot be shared.
+
+The files of a theme can be fetched from the server without signing in, so put nothing private in the folder.
+
+## In This Folder
+
+| Folder or file | What it is |
+|---|---|
+| [official](official) | The themes that are installed with Lounge |
+| [examples](examples) | Complete themes to copy from |
+| [starter](starter) | The template, installed as `_starter` |
+| [loader](loader) | The code that finds, checks and applies themes |
+| [theme.schema.json](theme.schema.json) | The one list of what a theme can contain |
+| [reference.md](reference.md) | Every value, explained |
+| [check.py](check.py) | Checks that the themes, the code and these pages agree |

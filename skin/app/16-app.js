@@ -852,11 +852,7 @@ class App extends Component {
           : all.map((t) => {
               const on = s.theme === t.Id,
                 bad = !t.Theme,
-                its = tailor(t.Id, t.Version, t.Theme),
-                shot =
-                  t.Theme &&
-                  isFile(t.Theme.preview) &&
-                  api().getUrl('Lounge/Themes/' + encodeURIComponent(t.Id) + '/' + t.Theme.preview) + '?' + t.Version;
+                its = tailor(t.Id, t.Version, t.Theme);
               return h(
                 'button',
                 {
@@ -873,8 +869,8 @@ class App extends Component {
                 h(
                   'span',
                   { class: 'l-shot', style: { background: its.vars['--floor'] } },
-                  shot
-                    ? h('img', { src: shot, alt: '', draggable: false })
+                  its.preview
+                    ? h('img', { src: its.preview, alt: '', draggable: false })
                     : PLACES.map((p) => h('i', { key: p, style: { background: its.parts[p].colours.button } })),
                 ),
                 h('span', { class: 'l-called' }, h('b', null, its.name), on && icon('check', 20)),
@@ -883,9 +879,26 @@ class App extends Component {
       ),
       all &&
         all
-          .filter((t) => s.theme === t.Id && t.Theme && t.Theme.about)
-          .map((t) => h('p', { key: 'about' }, words(t.Theme.about) + (own && t.Theme.author ? ' By ' + words(t.Theme.author) + '.' : ''))),
-      all && s.admin && all.filter((t) => t.Problems.length).map((t) => h('p', { key: 'bad' + t.Id }, t.Id + ': ' + t.Problems.join(' '))),
+          .filter((t) => s.theme === t.Id)
+          .map((t) => tailor(t.Id, t.Version, t.Theme))
+          .filter((its) => its.about)
+          .map((its) => h('p', { key: 'about' }, its.about + (own && its.author ? ' By ' + its.author + '.' : ''))),
+      all &&
+        s.admin &&
+        all
+          .filter((t) => t.Problems.length)
+          .map((t) =>
+            h(
+              'div',
+              { key: 'bad' + t.Id },
+              h('p', null, 'The theme ' + t.Id + ' has something to correct:'),
+              h(
+                'ul',
+                null,
+                t.Problems.map((line) => h('li', { key: line }, line)),
+              ),
+            ),
+          ),
       h('p', { key: 'keeps' }, 'A theme sets some of the choices below. What you change is kept for that theme.'),
     ];
   }

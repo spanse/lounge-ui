@@ -1,5 +1,5 @@
 // The theme: everything about how Lounge looks and sounds that is not layout. A theme is a folder with a theme.json, which
-// docs/themes.md describes. Whatever a theme leaves out is filled in here, so the smallest theme is a name and a colour.
+// modules/themes/README.md describes. Whatever a theme leaves out is filled in here, so the smallest theme is a name and a colour.
 
 // The parts of the library that a theme can dress on their own, by the names this script uses for them.
 const PARTS = { all: 'everything', resume: 'continue', film: 'films', series: 'series', saved: 'favourites', sets: 'collections' };
@@ -233,7 +233,6 @@ function tailor(id, version, given) {
       credit: object(back.credit),
     };
     parts[place] = {
-      name: words(c.name),
       icon: file(c.icon || base.icon),
       colours: own,
       onFilm: back.colours ? shades(object(back.colours), own) : own,
@@ -265,6 +264,9 @@ function tailor(id, version, given) {
     id,
     version,
     name: words(t.name, id),
+    about: words(t.about),
+    author: words(t.author),
+    preview: file(t.preview),
     settings: preset(t.settings),
     parts,
     buttons: {},

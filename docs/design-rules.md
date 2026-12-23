@@ -16,6 +16,7 @@ I check every change to Lounge against this page.
 2. **Everything has a space of its own.** Wherever possible, nothing changes size, moves, overlaps or is hidden.
 3. **What is used most stands out**, and always does.
 4. **No clickable text.** I avoid controls that only hint at being clickable, only show it when pointed at, sit inside another control, or are transparent.
+5. **Misclicks are forgiven.** A wrong click never does harm, and the way back is always in the same place.
 
 ## How I apply them
 
@@ -24,6 +25,7 @@ I check every change to Lounge against this page.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
+- **Settings asks before leaving the library.** Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
 - **What is selected now is highlighted**, in the menu and among the episodes.
 - **In Bookshelf, the chosen case has a place beside the shelves.** Its gap on the shelf stays empty until it goes back.
 
