@@ -1,0 +1,48 @@
+{
+  // Everything that a theme can bring as a file. setup.js makes the videos, sounds, pictures and fonts that are named here.
+  "type": "standard",
+  "name": "Full",
+  "about": "Has every kind of file.",
+  "author": "The tests",
+  "preview": "made/picture.png",
+  "settings": { "background": "theme", "sounds": "Normal", "view": "Grid" },
+  "colours": { "accent": "#60d0ff" },
+  "fonts": { "headings": "made/headings.woff2", "text": { "files": ["made/text.woff2"], "weight": "100 900" } },
+  "corners": "soft",
+  "posters": { "shape": "cut", "hover": "glow", "float": false, "shine": false, "frame": "made/frame.png" },
+  "pointer": {
+    "picture": "made/pointer.png",
+    "at": [3, 4],
+    "buttonPicture": "made/button.png",
+    "buttonAt": [5, 6],
+    "trail": "sparks",
+    "click": "none"
+  },
+  "slider": { "picture": "icons/slider.svg", "width": 60, "height": 50 },
+  "loading": { "picture": "icons/loading.svg", "move": "pulse", "colours": ["#102030", "#203040"] },
+  "icons": { "settings": "icons/button.svg" },
+  "background": { "name": "Plain colours" },
+  "sounds": {
+    "voice": "triangle",
+    "tap": "made/tap.ogg",
+    "open": [{ "file": "made/hello.ogg", "speech": true }, "made/tap.ogg"]
+  },
+  "clips": {
+    "intro": { "video": "made/intro.webm", "videoSmall": "made/intro.webm", "sound": "made/tap.ogg", "every": "day" },
+    "play": { "video": "made/play.webm" },
+    "change": { "video": "made/change.webm" }
+  },
+  "categories": {
+    "shared": { "background": { "picture": "made/picture.png" } },
+    "films": {
+      "icon": "icons/films.svg",
+      "colours": { "accent": "#ffb060" },
+      "background": {
+        "video": "made/films.webm",
+        "videoSmall": "made/films.webm",
+        "credit": { "title": "Red", "place": "Nowhere", "by": "The tests", "licence": "CC0" }
+      }
+    },
+    "series": { "colours": { "accent": "#60ffb0" } }
+  }
+}

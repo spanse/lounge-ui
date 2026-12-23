@@ -50,9 +50,13 @@ A module keeps its code, its files and its documentation together. The plugin bu
 | `loader/Themes.cs`, `ThemesController.cs` | Find the themes on the server and send their files |
 | `loader/ThemeRules.cs` | Checks each theme against `theme.schema.json` whenever it is read |
 | `loader/02-theme.js` | Fills in what a theme leaves out, and applies it. Nothing else reads a `theme.json` |
-| `loader/43-theme-options.css` | What `buttons`, `movement`, `panels.edge` and the colours of titles and headings do |
-| `official/` | Installed beside the plugin, one folder for each theme |
-| `starter/` | Installed as `_starter`, and copied to the server's own themes folder the first time it is needed |
+| `loader/08-clips.js`, `51-clips.css` | A theme's clips |
+| `loader/14-theme-picker.js`, `21-theme-picker.css` | The themes in Lounge's settings, and what happens to someone's choices when they change theme |
+| `loader/20-theme-options.css` | What each option looks like: poster shapes, corners, edges, buttons, and how icons move |
+| `official/` | The official themes, installed in the plugin's own `themes/official`. Only themes there are marked as official |
+| `starter/` | Copied to the server's own themes folder as `_starter` when that folder is made |
+
+These parts of Lounge use what a theme sets, and are not part of the module: `sounds.js` plays sounds, `tank.js` draws backgrounds and pointer trails, `start.js` shows the loading screen, and `settings.html` has the server's choice of theme.
 
 ### `tests/`: unit tests and container tests
 

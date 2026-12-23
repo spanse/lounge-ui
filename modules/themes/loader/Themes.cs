@@ -9,11 +9,11 @@ namespace Jellyfin.Plugin.Lounge;
 
 /// <summary>One theme as the settings list it.</summary>
 /// <param name="Id">The name of its folder.</param>
-/// <param name="Own">Whether someone added it to this server, rather than it coming with Lounge.</param>
+/// <param name="Official">Whether it came with Lounge. Only its folder decides this, never the theme itself.</param>
 /// <param name="Version">Changes whenever any of its files does, so browsers never keep an old copy.</param>
 /// <param name="Theme">Its theme.json, or null when that cannot be read.</param>
 /// <param name="Problems">What is wrong with it, in plain words for the theme's author.</param>
-public sealed record ThemeInfo(string Id, bool Own, string Version, JsonObject? Theme, IReadOnlyList<string> Problems);
+public sealed record ThemeInfo(string Id, bool Official, string Version, JsonObject? Theme, IReadOnlyList<string> Problems);
 
 /// <summary>
 /// Finds the themes. Each is a folder with a theme.json and the files that it names. Some come with the plugin, and the
@@ -39,7 +39,9 @@ public class Themes
     private static readonly JsonDocumentOptions _relaxed = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
     private readonly ILogger<Themes> _logger;
-    private readonly string _built = Path.Combine(Path.GetDirectoryName(typeof(Themes).Assembly.Location)!, "themes");
+    // Installed with the plugin, and replaced whenever it is updated.
+    private static readonly string _installed = Path.Combine(Path.GetDirectoryName(typeof(Themes).Assembly.Location)!, "themes");
+    private static readonly string _official = Path.Combine(_installed, "official");
 
     public Themes(IApplicationPaths paths, ILogger<Themes> logger)
     {
@@ -50,14 +52,14 @@ public class Themes
     /// <summary>Gets the folder for the server's own themes.</summary>
     public string Folder { get; }
 
-    /// <summary>Lists every theme: the ones that come with Lounge first, then the server's own.</summary>
+    /// <summary>Lists every theme: the official ones first, then the server's own.</summary>
     public IReadOnlyList<ThemeInfo> All()
     {
         MakeFolder();
-        return Names(_built).Concat(Names(Folder)).Distinct(StringComparer.Ordinal).Select(Read).OfType<ThemeInfo>().ToList();
+        return Names(_official).Concat(Names(Folder)).Distinct(StringComparer.Ordinal).Select(Read).OfType<ThemeInfo>().ToList();
     }
 
-    /// <summary>Reads one theme, or returns null when there is none of that name. A server's own theme replaces a built-in one of the same name.</summary>
+    /// <summary>Reads one theme, or returns null when there is none of that name. A server's own theme replaces an official one of the same name, and is then not official.</summary>
     public ThemeInfo? Read(string id)
     {
         var folder = Find(id);
@@ -66,14 +68,14 @@ public class Themes
             return null;
         }
 
-        var own = !folder.StartsWith(_built, StringComparison.Ordinal);
+        var official = Path.GetDirectoryName(folder) == _official;
         var problems = new List<string>();
         try
         {
             var text = File.ReadAllText(Path.Combine(folder, Main));
             if (JsonNode.Parse(text, documentOptions: _relaxed) is not JsonObject theme)
             {
-                return new ThemeInfo(id, own, Stamp(folder), null, ["theme.json must start with { and end with }."]);
+                return new ThemeInfo(id, official, Stamp(folder), null, ["theme.json must start with { and end with }."]);
             }
 
             if (!ThemeRules.Free(theme))
@@ -82,16 +84,16 @@ public class Themes
                 Check(folder, theme, string.Empty, problems);
             }
 
-            return new ThemeInfo(id, own, Stamp(folder), theme, problems);
+            return new ThemeInfo(id, official, Stamp(folder), theme, problems);
         }
         catch (JsonException e)
         {
-            return new ThemeInfo(id, own, "0", null, [$"theme.json has a mistake on line {(e.LineNumber ?? 0) + 1}. Look for a missing comma, quote or bracket there or just above."]);
+            return new ThemeInfo(id, official, "0", null, [$"theme.json has a mistake on line {(e.LineNumber ?? 0) + 1}. Look for a missing comma, quote or bracket there or just above."]);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             _logger.LogWarning(e, "Lounge could not read the theme {Id}.", id);
-            return new ThemeInfo(id, own, "0", null, ["theme.json could not be read."]);
+            return new ThemeInfo(id, official, "0", null, ["theme.json could not be read."]);
         }
     }
 
@@ -113,7 +115,7 @@ public class Themes
         try
         {
             var starter = Directory.CreateDirectory(Path.Combine(Folder, Starter)).FullName;
-            foreach (var file in new DirectoryInfo(Path.Combine(_built, Starter)).EnumerateFiles())
+            foreach (var file in new DirectoryInfo(Path.Combine(_installed, "starter")).EnumerateFiles())
             {
                 file.CopyTo(Path.Combine(starter, file.Name));
             }
@@ -133,7 +135,7 @@ public class Themes
 
     // The name is looked for in the list of folders, and never made into a path before it is found there.
     private string? Find(string id) =>
-        new[] { Folder, _built }.Where(root => Names(root).Contains(id, StringComparer.Ordinal)).Select(root => Path.Combine(root, id)).FirstOrDefault();
+        new[] { Folder, _official }.Where(root => Names(root).Contains(id, StringComparer.Ordinal)).Select(root => Path.Combine(root, id)).FirstOrDefault();
 
     private static string? Inside(string folder, string name)
     {

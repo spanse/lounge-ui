@@ -4,15 +4,13 @@ A theme changes how Lounge looks and sounds. It never changes where things are, 
 
 ## Official Themes
 
-Default, Aquarium and Deep Space are the officially supported themes, and are updated with each release. Compatibility of other themes is not guaranteed.
+Default, Aquarium and Deep Space come with Lounge, are supported, and are updated with each release. Lounge Settings marks them as **Official**. Compatibility of other themes is not guaranteed.
 
 | Theme | Look | Files |
 |---|---|---|
 | Default | Neutral dark panels, with a colour for each part of the library | [official/default](official/default) |
 | Aquarium | Footage from real aquariums, jellyfish in the menu, bubbles | [official/aquarium](official/aquarium) |
 | Deep Space | Photographs from NASA, planets and satellites in the menu | [official/deep-space](official/deep-space) |
-
-All three are installed with Lounge.
 
 ## Creating a Theme
 
@@ -79,18 +77,19 @@ Each part of the library can have its own look: Everything, Continue watching, F
 
 ### Theme type
 
-Set `type` in `theme.json`. Lounge Settings shows an icon for it on every theme.
+Lounge Settings shows an icon for the type on every theme.
 
-| Type | Checks | Own CSS | What it can change |
-|---|---|---|---|
-| `standard` | Every value is checked. Lounge uses its default for anything missing, misspelled or out of range | Not used | The look and feel, but not the layout or what the buttons do |
-| `non-standard` | None. Mistakes are not listed, and the limits below are off | A CSS file, named as `style` | Almost anything, so it may break when Lounge changes |
+| Type | How a theme gets it | Checks | Own CSS | What it can change |
+|---|---|---|---|---|
+| Official | It is installed with Lounge | Every value | Not used | The look and feel, but not the layout or what the buttons do |
+| Standard | `"type": "standard"`, or no `type` | Every value. Lounge uses its default for anything missing, misspelled or out of range | Not used | The same |
+| Non-standard | `"type": "non-standard"` | None. Mistakes are not listed, and the limits below are off | A CSS file, named as `style` | Almost anything, so it may break when Lounge changes |
 
-A theme without a `type` is standard. All official themes are standard.
+A theme cannot make itself official. Lounge goes by the folder it is in: the official themes are in the plugin's own `themes/official`, and all others are in the server's themes folder. A theme there with the same folder name as an official one replaces it, and is not marked as official.
 
 ### Built-in limits
 
-These apply to standard themes. The last three apply to every theme.
+These apply to official and standard themes. The last three apply to every theme.
 
 | What | Limit |
 |---|---|
@@ -162,7 +161,7 @@ my-theme/
 
 - `theme.json` names each file by its path in the folder, such as `icons/films.svg`. **Capital letters count.**
 - Folders whose names begin with `_` or `.` are not listed.
-- Lounge checks every standard theme in the same way, the official ones too. Anything misspelled, missing or out of range is listed for administrators under the themes, and its default is used.
+- Lounge checks official and standard themes in the same way. Anything misspelled, missing or out of range is listed for administrators under the themes, and its default is used.
 
 ## Sharing a Theme
 
@@ -177,7 +176,7 @@ The files of a theme can be fetched from the server without signing in, so put n
 | [official](official) | The themes that are installed with Lounge |
 | [examples](examples) | Complete themes to copy from |
 | [starter](starter) | The template, installed as `_starter` |
-| [loader](loader) | The code that finds, checks and applies themes |
+| [loader](loader) | The code that finds, checks, applies and lists themes |
 | [theme.schema.json](theme.schema.json) | The one list of what a theme can contain |
 | [reference.md](reference.md) | Every value, explained |
 | [tests](../../tests/README.md#modules-themes) | Checks the loader, and that the themes, the code and these pages agree |

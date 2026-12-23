@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folders, page, read, theme } from './page.mjs';
 
-const { tailor, isFile, bright, contrast, PLACES } = page();
+const { tailor, isFile, bright, contrast, PLACES, USUAL, changed, resumed, credited } = page();
 const LEAST = { name: 'A', settings: { background: 'theme', sounds: 'Normal' } };
 const CASES = JSON.parse(read('tests/modules/themes/unit/cases.json'));
 const seen = (given) => JSON.stringify(tailor('a', '1', given));
-function put(path, value) {
-  const given = structuredClone(LEAST),
+function put(path, value, more) {
+  const given = structuredClone({ ...LEAST, ...more }),
     keys = path.split('.'),
     last = keys.pop();
   keys.reduce((at, k) => (at[k] ??= {}), given)[last] = value;
@@ -17,9 +17,9 @@ function put(path, value) {
 const looks = (more) => tailor('a', '1', { ...LEAST, ...more });
 
 // The same cases as ThemeRulesTests.cs: what the server lists as a problem is what the page does not use.
-for (const { name, path, value, refused } of CASES)
+for (const { name, path, value, refused, with: more } of CASES)
   test(name, () => {
-    const given = put(path, value),
+    const given = put(path, value, more),
       without = structuredClone(given),
       keys = path.split('.');
     delete keys.slice(0, -1).reduce((at, k) => at[k], without)[keys.at(-1)];
@@ -198,6 +198,58 @@ test('the choices a theme starts with', () => {
   });
   // What a theme leaves out stays as the person had it.
   assert.deepEqual(Object.keys(looks({}).settings), ['back', 'sound']);
+});
+
+// What stays and what changes when someone moves from one theme to another.
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const film = looks({ settings: { background: 'theme', sounds: 'Normal' } }),
+  quiet = looks({ settings: { background: 'none', sounds: 'Off', view: 'Grid' } });
+
+test('another theme brings its own choices, and leaves the rest alone', () => {
+  const { now } = plain(changed(film, quiet, 'quiet', { ...USUAL, theme: 'film', looks: {}, clutter: 4, motion: 'Reduced', view: 'List' }));
+  assert.equal(now.back, 'none');
+  assert.equal(now.sound, 'Off');
+  assert.equal(now.view, 'Grid');
+  assert.equal(now.clutter, 4);
+  assert.equal(now.motion, 'Reduced');
+});
+
+test('what someone changed in a theme comes back with it', () => {
+  const first = plain(changed(film, quiet, 'quiet', { ...USUAL, theme: 'film', looks: {}, back: 'art', sound: 'Quiet' }));
+  const second = plain(changed(quiet, film, 'film', { ...first.now, theme: 'quiet', looks: first.looks }));
+  assert.equal(second.now.back, 'art');
+  assert.equal(second.now.sound, 'Quiet');
+  assert.deepEqual(Object.keys(second.looks).sort(), ['film', 'quiet']);
+});
+
+test('an account gets what it has kept, then what the theme says, then the usual', () => {
+  const { now, looks: kept } = plain(resumed(quiet, { sound: 'Normal', view: 'Nonsense' }));
+  assert.equal(now.sound, 'Normal');
+  assert.equal(now.back, 'none');
+  assert.equal(now.view, 'Grid');
+  assert.equal(now.clutter, USUAL.clutter);
+  assert.deepEqual(kept, {});
+});
+
+test('names who made a background, and nothing that is missing', () => {
+  const credit = (given, video) =>
+    credited(
+      looks({ categories: { films: { background: { [video ? 'video' : 'picture']: video ? 'a.webm' : 'a.jpg', credit: given } } } }).parts
+        .films.film,
+      true,
+    );
+  assert.equal(credit({ title: 'Reef', place: 'Lisbon', by: 'Ana', licence: 'CC BY 4.0' }, true), 'Reef. Lisbon. Video: Ana, CC BY 4.0. ');
+  assert.equal(credit({ by: 'Ana' }), 'Picture: Ana. ');
+  assert.equal(credit({ title: 5, by: ['x'] }), '');
+});
+
+test('a sound keeps its chance and whether it is a voice', () => {
+  const { tap, open, step } = looks({
+    sounds: { tap: { file: 'a.ogg', chance: 0.2, speech: true }, open: ['a.ogg', 'a.txt', [[1, 2, 0, 1, 0.1]], 7], step: { chance: 1 } },
+  }).sounds;
+  assert.deepEqual(plain(tap), { file: 'http://server/Lounge/Themes/a/a.ogg?1', chance: 0.2, speech: true });
+  assert.equal(open.length, 2);
+  assert.equal(step, undefined);
 });
 
 for (const id of folders('modules/themes/official'))

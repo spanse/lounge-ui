@@ -13,6 +13,6 @@ docker run --rm -v "$PWD:/src:ro" -v "$PWD/$out:/out" -v lounge-nuget:/root/.nug
   cp /work/plugin/bin/Release/net10.0/Jellyfin.Plugin.Lounge.dll /work/plugin/meta.json /out/'
 cp LICENSE "$out/"
 rm -rf "$out/themes"
-cp -r modules/themes/official "$out/themes"
-cp -r modules/themes/starter "$out/themes/_starter"
+mkdir "$out/themes"
+cp -r modules/themes/official modules/themes/starter "$out/themes/"
 echo "Built $out"

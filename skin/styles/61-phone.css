@@ -305,13 +305,6 @@
   margin: 0 0 0 8px;
 }
 
-#lounge .corners-soft.l-phone .pop {
-  border-radius: 10px 10px 0 0 !important;
-}
-#lounge .corners-square.l-phone .pop {
-  border-radius: 2px 2px 0 0 !important;
-}
-
 /* Flow */
 #lounge .l-phone .stage {
   padding: 18px 0 8px;
@@ -918,24 +911,6 @@
   padding: 0 12px;
   text-align: center;
 }
-#lounge .l-phone .l-themes {
-  margin: 0 -5px;
-}
-#lounge .l-phone .l-card {
-  width: calc(50% - 10px);
-  max-width: 252px;
-  height: 142px;
-  margin: 5px;
-  padding: 6px;
-}
-#lounge .l-phone .l-shot {
-  height: 90px;
-}
-#lounge .l-phone .l-called {
-  padding: 0 4px;
-  font-size: 16px;
-}
-
 /* Curator */
 #lounge .l-phone .curator {
   top: 0;

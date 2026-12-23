@@ -30,6 +30,7 @@ export default async function (config) {
     new globalThis.URL('../modules/themes/container/fixtures/', import.meta.url).pathname + '.',
     CONTAINER + ':/config/data/lounge-themes/',
   ]);
+  makeFiles();
   mkdirSync('.auth', { recursive: true });
   const browser = await chromium.launch(config.projects[0].use.launchOptions);
   for (const who of [ADMIN, VIEWER]) {
@@ -48,6 +49,32 @@ export default async function (config) {
     await page.close();
   }
   await browser.close();
+}
+
+// The files that the theme "full" names. They are made here, so that no film or sound has to be kept with the tests.
+function makeFiles() {
+  const made = '/config/data/lounge-themes/full/made';
+  if (inContainer('sh', '-c', `[ -f ${made}/done ] && echo yes || true`)) return;
+  const ffmpeg = `/usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -f lavfi -i`,
+    video = (name, colour, seconds) => `${ffmpeg} color=${colour}:s=320x180:d=${seconds} -c:v libvpx-vp9 -deadline realtime ${name}.webm`,
+    picture = (name, size, colour) => `${ffmpeg} color=${colour}:s=${size} -frames:v 1 ${name}.png`,
+    sound = (name, pitch) => `${ffmpeg} sine=frequency=${pitch}:duration=0.2 -ac 1 -c:a libvorbis ${name}.ogg`;
+  const jobs = [
+    video('films', 'red', 2),
+    video('intro', 'blue', 4),
+    video('play', 'green', 1),
+    video('change', 'yellow', 1),
+    picture('picture', '320x180', 'navy'),
+    picture('frame', '200x300', 'gold'),
+    picture('pointer', '32x32', 'white'),
+    picture('button', '32x32', 'aqua'),
+    sound('tap', 500),
+    sound('hello', 700),
+  ];
+  inContainer('sh', '-ec', `mkdir -p ${made}; cd ${made}; ${jobs.join('; ')}`);
+  const font = new globalThis.URL('../../skin/fonts/jost-latin-wght-normal.woff2', import.meta.url).pathname;
+  for (const name of ['headings', 'text']) execFileSync('docker', ['cp', '--quiet', font, `${CONTAINER}:${made}/${name}.woff2`]);
+  inContainer('touch', made + '/done');
 }
 
 async function prepare() {
@@ -79,7 +106,7 @@ async function prepare() {
       TypeOptions: types.map((Type) => ({ Type, MetadataFetchers: [], ImageFetchers: [] })),
     },
   });
-  await until('the films', async () => inContainer('sh', '-c', 'ls /media/Shows/*/*/*E02.mp4'));
+  await until('the films', async () => inContainer('sh', '-c', 'ls /media/Shows/*/*/*E02.webm'));
   const library = (name, kind) => `/Library/VirtualFolders?name=${name}&collectionType=${kind}&paths=/media/${name}`;
   await post(library('Films', 'movies') + '&refreshLibrary=false', offline(['Movie']), token);
   await post(library('Shows', 'tvshows') + '&refreshLibrary=true', offline(['Series', 'Season', 'Episode']), token);

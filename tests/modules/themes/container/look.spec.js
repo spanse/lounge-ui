@@ -58,6 +58,36 @@ test('leaves a non-standard theme as it is, and takes its stylesheet away with i
   expect(await lounge.css('.bar h1', 'color')).toBe(WHITE);
 });
 
+test('has every shape, corner and hover on the page', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.root.locator('.side .row', { hasText: 'Films' }).first().click();
+  await lounge.root.locator('.bar').getByText('Grid', { exact: true }).click();
+  await expect(lounge.root.locator('.tile .poster').first()).toBeVisible();
+  // The class is what the unit tests check. Here it is whether each one looks different.
+  const looks = (prefix, values, selector, property) =>
+    page.evaluate(
+      ([prefix, values, selector, property]) => {
+        const app = document.querySelector('#lounge .app'),
+          was = app.className;
+        const seen = values.map((v) => {
+          app.className = was.replace(new RegExp(prefix + '-\\w+'), prefix + '-' + v);
+          return property.map((p) => getComputedStyle(document.querySelector(selector)).getPropertyValue(p)).join();
+        });
+        app.className = was;
+        return new Set(seen).size;
+      },
+      [prefix, values, selector, property],
+    );
+  expect(await looks('shape', ['rounded', 'square', 'arch', 'cut', 'bell'], '#lounge .tile .poster', ['border-radius', 'clip-path'])).toBe(
+    5,
+  );
+  expect(await looks('corners', ['round', 'soft', 'square'], '#lounge .side', ['border-radius'])).toBe(3);
+  const tile = lounge.root.locator('.tile').first();
+  await tile.hover();
+  await page.addStyleTag({ content: '#lounge .tile { transition: none !important; }' });
+  expect(await looks('hover', ['lift', 'wobble', 'glow', 'none'], '#lounge .tile', ['transform', 'background-image'])).toBe(4);
+});
+
 test('takes scripts and outside links out of a drawing', async ({ lounge, page }) => {
   const asked = [];
   page.on('request', (r) => r.url().includes('example.com') && asked.push(r.url()));

@@ -28,10 +28,11 @@ public class ThemeRulesTests
     {
         var one = Read().First(c => c!["name"]!.GetValue<string>() == name)!;
         var path = one["path"]!.GetValue<string>();
-        var problems = ThemeRules.Check(With(path, one["value"]?.DeepClone()));
+        var problems = ThemeRules.Check(With(path, one["value"]?.DeepClone(), one["with"] as JsonObject));
         if (one["refused"]!.GetValue<bool>())
         {
-            Assert.StartsWith((one["at"]?.GetValue<string>() ?? path) + ":", Assert.Single(problems), StringComparison.Ordinal);
+            // A mistake in a list also says which one it is: "pointer.at, number 2: must be…".
+            Assert.Equal(one["at"]?.GetValue<string>() ?? path, Assert.Single(problems).Split(':', ',')[0]);
         }
         else
         {
@@ -77,6 +78,7 @@ public class ThemeRulesTests
     [InlineData("\"standard\"", false)]
     [InlineData("\"non-standard\"", true)]
     [InlineData("\"Non-Standard\"", false)]
+    [InlineData("\"official\"", false)]
     [InlineData("true", false)]
     [InlineData("null", false)]
     public void Only_the_exact_word_turns_the_checks_off(string type, bool free) =>
@@ -93,9 +95,14 @@ public class ThemeRulesTests
 
     private static JsonObject Parse(string text) => JsonNode.Parse(text)!.AsObject();
 
-    private static JsonObject With(string path, JsonNode? value)
+    private static JsonObject With(string path, JsonNode? value, JsonObject? more = null)
     {
         var theme = Parse(Least);
+        foreach (var (key, given) in more ?? [])
+        {
+            theme[key] = given?.DeepClone();
+        }
+
         var keys = path.Split('.');
         var at = theme;
         foreach (var key in keys[..^1])

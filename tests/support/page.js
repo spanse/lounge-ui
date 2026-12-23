@@ -3,11 +3,13 @@ import { expect, test as base } from '@playwright/test';
 import { ADMIN, VIEWER, call, signIn } from './server.js';
 
 export const test = base.extend({
+  // What the account has chosen before the test, on top of the usual.
+  choices: [{}, { option: true }],
   // Every test starts with the default theme, and fails if the page reports an error.
-  lounge: async ({ page }, use) => {
+  lounge: async ({ page, choices }, use) => {
     for (const who of [ADMIN, VIEWER]) {
       const { token, id } = await signIn(who);
-      const usual = { theme: 'default', looks: {}, view: 'Flow', back: 'film', sound: 'Off', motion: 'Reduced' };
+      const usual = { theme: 'default', looks: {}, view: 'Flow', back: 'film', sound: 'Off', motion: 'Reduced', clips: true, ...choices };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });
     }
     const errors = [];

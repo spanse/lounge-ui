@@ -23,7 +23,9 @@ const SHAPES = ['rounded', 'square', 'arch', 'cut', 'bell'],
   BUTTONS = ['plain', 'bubbles'],
   MOVEMENTS = ['plain', 'jelly'],
   LINES = ['single', 'double'],
-  TYPES = ['standard', 'non-standard'];
+  TYPES = ['standard', 'non-standard'],
+  SUBJECTS = ['jellyfish', 'aquarium', 'coast', 'land', 'wild', 'space', 'city', 'earth'],
+  VOICES = ['sine', 'triangle', 'square', 'sawtooth'];
 // How light a colour may be, from 0 to 1, so that text can always be read and what is selected always stands out.
 const DARK = 0.1,
   BACKDROP = 0.5,
@@ -86,16 +88,17 @@ function shades(given, fits, from = {}) {
   };
 }
 const number = (v, or, least = 0, most = 2) => (typeof v === 'number' && v >= least && v <= most ? v : or);
+const point = (v, least, most) => (Array.isArray(v) && v.length === 2 && v.every((n) => number(n, null, least, most) !== null) ? v : null);
 // The animated light behind the page, used wherever a theme has no picture or video.
 function lighting(given, c, fits) {
   const pick = (key, or, ok = fits.backdrop) => (ok(given[key]) ? given[key] : or),
-    at = Array.isArray(given.lampAt) ? given.lampAt : [];
+    at = point(given.lampAt, -1, 2) || [0.2, 1.1];
   return {
     top: pick('top', blend(c.deep, c.accent, 0.3)),
     mid: pick('middle', blend(c.deep, c.accent, 0.06)),
     low: pick('bottom', blend(c.deep, '#000000', 0.6)),
     lampColour: pick('lamp', blend(c.accent, '#ffffff', 0.25), isHex),
-    lamp: [number(at[0], 0.2, -1, 2), number(at[1], 1.1, -1, 2), number(given.lampPower, 0.5)],
+    lamp: [...at, number(given.lampPower, 0.5)],
     ray: number(given.rays, 0),
     snow: number(given.dust, 0),
     bloom: number(given.glow, 0.5),
@@ -117,22 +120,6 @@ function carpentry(given, fits) {
     '--shelf-foot': darker(0.6),
     '--shelf-back': hexes(fits.dark(given.back) ? given.back : '#100a09').join(','),
   };
-}
-
-/* ------------------------------------------------------------ its type */
-// Shown on each theme in the settings. A theme cannot replace these two.
-const SEALS = {
-  standard: ['Standard', 'M12 3l7 2.500v6c0 4.500-3 7.700-7 9.500-4-1.800-7-5-7-9.500v-6zM8.800 11.800l2.400 2.400 4.200-4.600'],
-  'non-standard': ['Non-standard', 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'],
-};
-function seal(type, size = 20) {
-  const [name, path] = SEALS[type];
-  return h(
-    'svg',
-    { width: size, height: size, viewBox: '0 0 24 24', class: 'l-seal', role: 'img', 'aria-label': name },
-    h('title', null, name),
-    h('path', { d: path }),
-  );
 }
 
 /* ----------------------------------------------------------------- icons */
@@ -254,7 +241,7 @@ function preset(given) {
     };
   const back = { theme: 'film', daily: 'daily', artwork: 'art', none: 'none' }[s.background];
   put('back', back, back);
-  put('themes', s.pictureOfTheDay, Array.isArray(s.pictureOfTheDay) && s.pictureOfTheDay.every((k) => typeof k === 'string'));
+  put('themes', s.pictureOfTheDay, Array.isArray(s.pictureOfTheDay) && s.pictureOfTheDay.every((k) => SUBJECTS.includes(k)));
   put('sound', s.sounds, sounds.names.includes(s.sounds));
   put('motion', s.animations, ['Full', 'Reduced'].includes(s.animations));
   put('posters', s.posters, ['Full', 'Simple'].includes(s.posters));
@@ -294,7 +281,7 @@ function tailor(id, version, given) {
       small: file(back.videoSmall, VIDEO) || file(back.video, VIDEO),
       picture: file(back.picture),
       shade: number(back.shade, 0, 0, 1),
-      credit: object(back.credit),
+      credit: ['title', 'detail', 'place', 'by', 'licence'].reduce((all, k) => ({ ...all, [k]: words(object(back.credit)[k]) }), {}),
     };
     parts[place] = {
       icon: file(c.icon || base.icon),
@@ -309,10 +296,20 @@ function tailor(id, version, given) {
     return { files: list(f.files), weight: /^\d{1,4}( \d{1,4})?$/.test(f.weight) ? f.weight : '100 900' };
   };
   // A sound is a file, notes or 'none', or a list of these, where each can say how often it is heard.
-  const heard = (v) => {
+  const isNote = (n) => Array.isArray(n) && n.length === 5 && n.every((v) => typeof v === 'number' && v >= 0);
+  const heard = (v, inList) => {
     if (isFile(v, AUDIO)) return file(v, AUDIO);
-    if (Array.isArray(v)) return v.map((one) => (typeof one === 'number' ? one : heard(one)));
-    return v && typeof v === 'object' ? { ...v, file: file(v.file, AUDIO) } : v;
+    if (v === 'none') return v;
+    if (Array.isArray(v)) {
+      if (v.length && v.every(isNote)) return v;
+      const some = inList ? [] : v.map((one) => heard(one, true)).filter(Boolean);
+      return some.length ? some : undefined;
+    }
+    if (!v || typeof v !== 'object') return undefined;
+    const { file: own, notes, chance, speech } = v,
+      it = heard(own, true) || heard(notes, true);
+    if (!it) return undefined;
+    return { [typeof it === 'string' ? 'file' : 'notes']: it, chance: number(chance, undefined, 0, 1), speech: speech === true };
   };
   const clip = (v) => {
     const c = object(v),
@@ -387,7 +384,10 @@ function tailor(id, version, given) {
       picture: file(pointer.clickPicture),
       colour: isHex(pointer.colour) ? pointer.colour : null,
     },
-    sounds: Object.keys(noises).reduce((all, k) => ({ ...all, [k]: heard(noises[k]) }), {}),
+    sounds: Object.keys(noises).reduce(
+      (all, k) => ({ ...all, [k]: k === 'voice' ? VOICES.find((v) => v === noises[k]) : heard(noises[k]) }),
+      {},
+    ),
     speaks: Object.values(noises).some((v) => [].concat(v).some((one) => object(one).speech === true)),
     clips: { intro: clip(short.intro), play: clip(short.play), change: clip(short.change) },
     loading: {
@@ -398,7 +398,7 @@ function tailor(id, version, given) {
   };
 }
 const hand = (url, at, otherwise) =>
-  url ? 'url("' + url + '") ' + [0, 1].map((i) => Math.round(number((at || [])[i], 0, 0, 127))).join(' ') + ', ' + otherwise : null;
+  url ? 'url("' + url + '") ' + (point(at, 0, 127) || [0, 0]).map(Math.round).join(' ') + ', ' + otherwise : null;
 
 /* ------------------------------------------------------------ putting it on */
 const soon = (work, ms) => Promise.race([work, new Promise((r) => setTimeout(r, ms))]);

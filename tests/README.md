@@ -3,7 +3,7 @@
 | Kind | What it tests | Needs | Time |
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
-| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker and Node 22 | About 2 minutes |
+| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker and Node 22 | About 3 minutes |
 
 ```sh
 tests/run.sh unit
@@ -43,8 +43,11 @@ The tests move here one module at a time. **Themes** is the first, and core has 
 | [unit/loader.test.mjs](modules/themes/unit/loader.test.mjs) | What the page makes of a theme, readable colours, and values that make no sense |
 | [unit/agreement.test.mjs](modules/themes/unit/agreement.test.mjs) | The schema, the code, the documentation and the example theme say the same |
 | [container/server.spec.js](modules/themes/container/server.spec.js) | What the server answers, and to whom |
-| [container/settings.spec.js](modules/themes/container/settings.spec.js) | Choosing a theme, its type, and remembering it |
+| [container/settings.spec.js](modules/themes/container/settings.spec.js) | Choosing a theme, its type, what is remembered, and choosing for someone else |
 | [container/look.spec.js](modules/themes/container/look.spec.js) | Official themes in every view, each option on the page, non-standard themes, and phones |
+| [container/files.spec.js](modules/themes/container/files.spec.js) | Fonts, frames, pointers, icons, backgrounds, sounds, clips and the loading screen |
+
+A new option has to come with tests: the unit tests fail until `cases.json` has a good and a bad value for it, it is in the documentation, and its styles are there.
 
 ## The demo server
 

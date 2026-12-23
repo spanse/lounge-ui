@@ -9,8 +9,8 @@ test.beforeAll(async () => {
 });
 
 test('lists the official themes first, then the server’s own', () => {
-  expect(Object.keys(themes)).toEqual(['aquarium', 'deep-space', 'default', 'bad', 'brass', 'broken', 'free', 'white']);
-  expect(Object.values(themes).map((t) => t.Own)).toEqual([false, false, false, true, true, true, true, true]);
+  expect(Object.keys(themes)).toEqual(['aquarium', 'deep-space', 'default', 'bad', 'brass', 'broken', 'free', 'full', 'white']);
+  expect(Object.values(themes).map((t) => t.Official)).toEqual([true, true, true, false, false, false, false, false, false]);
 });
 
 test('finds nothing wrong with the official themes', () => {

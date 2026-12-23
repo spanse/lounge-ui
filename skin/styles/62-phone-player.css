@@ -39,12 +39,6 @@
     padding: 0;
     border-radius: 24px;
   }
-  .lounge-touch.lounge-player.corners-soft .osdHeader button {
-    border-radius: 8px !important;
-  }
-  .lounge-touch.lounge-player.corners-square .osdHeader button {
-    border-radius: 2px !important;
-  }
   .lounge-touch.lounge-player .osdHeader .headerRight button,
   .lounge-touch.lounge-player .osdHeader .videoOsd-appBar > div > button {
     margin-left: 8px;
@@ -87,12 +81,6 @@
     margin: 0;
     padding: 6px 8px 8px;
     border-radius: 20px;
-  }
-  .lounge-touch.lounge-player.corners-soft .osdControls {
-    border-radius: 10px;
-  }
-  .lounge-touch.lounge-player.corners-square .osdControls {
-    border-radius: 2px;
   }
   .lounge-touch.lounge-player .osdPositionText,
   .lounge-touch.lounge-player .osdDurationText {
@@ -156,12 +144,6 @@
     margin: 0 auto !important;
     padding: 12px 12px calc(12px + var(--down));
     border-radius: 26px 26px 0 0 !important;
-  }
-  .lounge-touch.lounge-player.corners-soft .actionSheet {
-    border-radius: 10px 10px 0 0 !important;
-  }
-  .lounge-touch.lounge-player.corners-square .actionSheet {
-    border-radius: 2px 2px 0 0 !important;
   }
 
   /* Skip Intro and what plays next, just above the controls */

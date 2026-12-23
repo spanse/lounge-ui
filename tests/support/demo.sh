@@ -24,11 +24,11 @@ docker start "$name" >/dev/null
 docker exec "$name" sh -c '
   film() {
     mkdir -p "$(dirname "$1")"
-    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i "color=$2:s=320x180:d=5" -pix_fmt yuv420p "$1"
+    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i "color=$2:s=320x180:d=5" -c:v libvpx-vp9 -deadline realtime -pix_fmt yuv420p "$1"
   }
-  film "/media/Films/Amber (2020)/Amber (2020).mp4" orange
-  film "/media/Films/Cobalt (2021)/Cobalt (2021).mp4" blue
-  film "/media/Films/Moss (2022)/Moss (2022).mp4" green
-  film "/media/Shows/Slate (2023)/Season 01/Slate S01E01.mp4" gray
-  film "/media/Shows/Slate (2023)/Season 01/Slate S01E02.mp4" gray'
+  film "/media/Films/Amber (2020)/Amber (2020).webm" orange
+  film "/media/Films/Cobalt (2021)/Cobalt (2021).webm" blue
+  film "/media/Films/Moss (2022)/Moss (2022).webm" green
+  film "/media/Shows/Slate (2023)/Season 01/Slate S01E01.webm" gray
+  film "/media/Shows/Slate (2023)/Season 01/Slate S01E02.webm" gray'
 echo "The demo server is at http://localhost:${PORT:-8199}"

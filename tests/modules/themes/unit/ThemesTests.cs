@@ -24,7 +24,7 @@ public sealed class ThemesTests : IDisposable
         var all = _themes.All();
         Assert.Equal(["aquarium", "deep-space", "default"], all.Select(t => t.Id));
         Assert.All(all, t => Assert.Empty(t.Problems));
-        Assert.All(all, t => Assert.False(t.Own));
+        Assert.All(all, t => Assert.True(t.Official));
         Assert.All(all, t => Assert.Equal("standard", t.Theme!["type"]!.GetValue<string>()));
         Assert.Contains(Finder.First, all.Select(t => t.Id));
     }
@@ -69,8 +69,26 @@ public sealed class ThemesTests : IDisposable
     {
         Add("default", Least);
         var one = Assert.Single(_themes.All(), t => t.Id == "default");
-        Assert.True(one.Own);
+        Assert.False(one.Official);
         Assert.Equal("A", one.Theme!["name"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "official", "name": "A", "settings": { "background": "theme", "sounds": "Normal" } }""")]
+    [InlineData("""{ "Official": true, "name": "A", "settings": { "background": "theme", "sounds": "Normal" } }""")]
+    public void A_theme_cannot_call_itself_official(string theme)
+    {
+        Add("mine", theme);
+        var mine = _themes.Read("mine")!;
+        Assert.False(mine.Official);
+        Assert.Single(mine.Problems);
+    }
+
+    [Fact]
+    public void A_folder_named_official_changes_nothing()
+    {
+        Add("official", Least);
+        Assert.False(_themes.Read("official")!.Official);
     }
 
     [Fact]
