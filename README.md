@@ -46,7 +46,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 
 ![The controls over a film: a large Back button at the top, and labelled buttons along the bottom](docs/images/player.jpg)
 
-[Picture credits](docs/images/CREDITS.md)
+**[Install Lounge](#install)** · [Picture credits](docs/images/CREDITS.md)
 
 ## Accessibility and ease of use
 
@@ -70,8 +70,10 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 
 ![Opening the same title side by side. Default Jellyfin goes blank and loads a new page. In Lounge the poster slides to its place while the details fade in](docs/images/ease-animations.webp)
 
+## Make it yours
 
-**Making it yours**, for each account, under **Settings > Lounge**
+Each account has its own choices, under **Settings > Lounge**:
+
 - [Themes](docs/themes.md): Aquarium, a neutral Default, or your own with your icons, pictures, videos and sounds. [Deep Space](examples/deep-space) is an example to start from.
 - Background: the theme's own, a picture of the day, the title's own artwork, or a plain gradient.
 - Clutter: a slider that adds empty space and shows fewer titles at once.
@@ -79,7 +81,8 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 - Sounds and animations can be reduced, and sounds turned off.
 - The choices follow the account from one computer to the next, and an administrator can make them for someone else.
 
-**Looking after the library**
+## Looking after the library
+
 - [Curator](docs/curator.md) shows administrators what is missing or wrong: episodes, films, matches, artwork, languages, duplicates and more. It uses fixed rules and never changes anything in the library.
 
 ## Install
