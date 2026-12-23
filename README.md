@@ -8,7 +8,9 @@
 
 Jellyfin 12 · [GPL-3.0](LICENSE) · [Install](#install) · [Changelog](CHANGELOG.md)
 
-![The library in Flow view: a carousel of large posters in front of aquarium footage, with a menu on the left](docs/images/flow.jpg)
+[![A one-minute tour: the four views, sorting, the fixed menu, the question before Settings, the themes, standard Jellyfin beside Lounge, a browser and a phone, and Curator](docs/images/demo.webp)](docs/video/lounge-demo.mp4)
+
+[The same tour as a sharper video](docs/video/lounge-demo.mp4) (MP4, 9 MB, no sound)
 
 </div>
 
