@@ -201,7 +201,7 @@ html.lounge-on,
 }
 #lounge .glass {
   position: relative;
-  background: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)), rgba(var(--shade), 0.3);
+  background: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)), rgba(var(--shade), var(--fill, 0.3));
 }
 #lounge .hv:hover {
   background: rgba(255, 255, 255, 0.16);

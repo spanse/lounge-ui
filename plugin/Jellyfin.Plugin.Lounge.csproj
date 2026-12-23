@@ -20,6 +20,6 @@
     <EmbeddedResource Include="..\skin\*.js;..\skin\vendor\*;..\skin\fonts\*" LogicalName="skin/%(Filename)%(Extension)" />
     <!-- Joined into lounge.js and lounge.css, in the order of their names. See SkinFiles.cs. -->
     <EmbeddedResource Include="..\skin\app\*.js;..\modules\*\loader\*.js" LogicalName="skin/lounge.js/%(Filename)" />
-    <EmbeddedResource Include="..\skin\styles\*.css" LogicalName="skin/lounge.css/%(Filename)" />
+    <EmbeddedResource Include="..\skin\styles\*.css;..\modules\*\loader\*.css" LogicalName="skin/lounge.css/%(Filename)" />
   </ItemGroup>
 </Project>

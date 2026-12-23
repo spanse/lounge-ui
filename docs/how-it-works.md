@@ -41,7 +41,7 @@ I left out a JavaScript build step to keep the project simple. The files in `app
 
 ### `modules/`: features with a folder of their own
 
-A module keeps its code, its files and its documentation together. The plugin builds in whatever is in a module's `loader` folder: the C# as part of the plugin, and the JavaScript as part of the interface, in the order of the file names.
+A module keeps its code, its files and its documentation together. The plugin builds in whatever is in a module's `loader` folder: the C# as part of the plugin, and the JavaScript and CSS as part of the interface, in the order of the file names.
 
 **[Themes](../modules/themes/README.md)** is the first:
 
@@ -50,6 +50,7 @@ A module keeps its code, its files and its documentation together. The plugin bu
 | `loader/Themes.cs`, `ThemesController.cs` | Find the themes on the server and send their files |
 | `loader/ThemeRules.cs` | Checks each theme against `theme.schema.json` whenever it is read |
 | `loader/02-theme.js` | Fills in what a theme leaves out, and applies it. Nothing else reads a `theme.json` |
+| `loader/43-theme-options.css` | What `buttons` and `movement` look like |
 | `official/` | Installed beside the plugin, one folder for each theme |
 | `starter/` | Installed as `_starter`, and copied to the server's own themes folder the first time it is needed |
 | `check.py` | Checks that the schema, the code and the documentation list the same options |

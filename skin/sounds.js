@@ -58,6 +58,16 @@ window.LoungeSounds = (function () {
   // These are only heard in a theme that has them.
   const EXTRA = ['start', 'favourite', 'watched', 'nothing', 'error'];
   const LOUDEST = 0.12;
+  // A sound file is cut off after this many seconds, and turned down if it is louder on average than this.
+  const LONGEST = 10,
+    LOUD_FILE = 0.12;
+  function quieter(sound) {
+    const wave = sound.getChannelData(0);
+    let sum = 0,
+      n = 0;
+    for (let i = 0; i < wave.length; i += 16, n++) sum += wave[i] * wave[i];
+    return Math.min(1, LOUD_FILE / Math.max(0.001, Math.sqrt(sum / Math.max(1, n))));
+  }
   // What each sound can be: { notes } or { file }, with chance (from 0 to 1) and speech (a voice line) if the theme says so.
   let bank = {},
     voice = 'sine',
@@ -126,10 +136,12 @@ window.LoungeSounds = (function () {
         }
         const s = c.createBufferSource();
         s.buffer = sound;
+        file.gain = file.gain || quieter(sound);
+        g.gain.value = loud * file.gain;
         s.connect(g);
         s.onended = over;
-        s.start();
-        if (c === ctx) keep(sound.duration * 1000 + 300);
+        s.start(0, 0, LONGEST);
+        if (c === ctx) keep(Math.min(LONGEST, sound.duration) * 1000 + 300);
       },
       (e) => {
         over();

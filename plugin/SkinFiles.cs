@@ -5,7 +5,7 @@ namespace Jellyfin.Plugin.Lounge;
 
 /// <summary>
 /// The interface's files, built into the plugin. skin/app and skin/styles hold one script and one stylesheet in parts, and
-/// a module adds the scripts in its loader folder. They are joined here in the order of their names. The browser then has
+/// a module adds the ones in its loader folder. They are joined here in the order of their names. The browser then has
 /// two files to fetch, and no build tool is needed.
 /// </summary>
 internal static class SkinFiles

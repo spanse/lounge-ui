@@ -54,6 +54,20 @@ function mix(px) {
   return { dk: 'hsl(' + main * 30 + ',58%,12%)', hi: 'hsl(' + accent * 30 + ',95%,78%)' };
 }
 
+// How much of its light a theme's picture or video can keep, so that white words over it can be read. 1 for most.
+const BRIGHTEST = 0.52;
+function calmed(el) {
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 18;
+  const x = c.getContext('2d');
+  x.drawImage(el, 0, 0, 32, 18);
+  const { data } = x.getImageData(0, 0, 32, 18);
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4) sum += 0.21 * data[i] + 0.72 * data[i + 1] + 0.07 * data[i + 2];
+  return Math.min(1, BRIGHTEST / Math.max(0.01, sum / (32 * 18 * 255)));
+}
+
 // The same colours as numbers, for the WebGL background.
 function numbers(hsl) {
   const [a, b, c] = hsl.match(/[\d.]+/g).map(Number),

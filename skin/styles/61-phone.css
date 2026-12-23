@@ -935,11 +935,6 @@
   padding: 0 4px;
   font-size: 16px;
 }
-#lounge .l-phone .l-called b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* Curator */
 #lounge .l-phone .curator {

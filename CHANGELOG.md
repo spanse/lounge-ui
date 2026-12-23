@@ -4,6 +4,7 @@
 
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Every theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
+- **Themes can set how solid and how frosted the panels are.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 
 ## 1.11.0.0
 

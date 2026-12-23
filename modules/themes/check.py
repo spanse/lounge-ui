@@ -27,9 +27,31 @@ def read_theme(folder):
     return json.loads(text)
 
 
+def light(colour):
+    """How light a colour looks, from 0 to 1. The same sum as in ThemeRules.cs and 02-theme.js."""
+    r, g, b = ((int(colour[i : i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
+    return 0.21 * r + 0.72 * g + 0.07 * b
+
+
+def limit(fits, what):
+    def check(_, bound, value, rule):
+        if isinstance(value, str) and re.fullmatch("#[0-9a-fA-F]{6}", value) and not fits(light(value), bound):
+            yield jsonschema.ValidationError(f"{value} is too {what}")
+
+    return check
+
+
+Validator = jsonschema.validators.extend(
+    jsonschema.Draft7Validator, {"maxLight": limit(lambda v, b: v <= b, "light"), "minLight": limit(lambda v, b: v >= b, "dark")}
+)
+
+
 def check_theme(folder):
     theme = read_theme(folder)
-    for e in jsonschema.Draft7Validator(RULES).iter_errors(theme):
+    official = folder.parent.name == "official"
+    if official and "style" in theme:
+        problems.append(f"{folder.name}: an official theme must not need a stylesheet of its own")
+    for e in Validator(RULES).iter_errors(theme):
         problems.append(f"{folder.name}: {'.'.join(map(str, e.path)) or 'theme.json'}: {e.message}")
 
     def files(node):
@@ -87,12 +109,18 @@ def check_code():
         "TRAILS": "pointer.trail",
         "CLICKS": "pointer.click",
         "LOADERS": "loading.move",
+        "BUTTONS": "buttons",
+        "MOVEMENTS": "movement",
     }.items():
         same(name, listed(theme, name), rule(path)["enum"])
     same("VIEWS", listed(options, "VIEWS"), rule("settings.view")["enum"])
     same("ICONS", keys(script("app/01-icons.js"), "ICONS"), RULES["properties"]["icons"]["propertyNames"]["enum"])
     same("sounds", keys(sounds, "PLAIN") + listed(sounds, "EXTRA") + ["voice"], rule("sounds")["properties"])
     same("settings", re.findall(r"\bs\.(\w+)", re.search(r"function preset.*?\n}", theme, re.S)[0]), rule("settings")["properties"])
+    limits = {name: rule_["maxLight" if "maxLight" in rule_ else "minLight"] for name, rule_ in (
+        (n, RULES["definitions"][n.lower()]) for n in ("DARK", "BACKDROP", "VIVID"))}
+    for name, limit in limits.items():
+        same(name, re.findall(rf"\b{name} = ([\d.]+)", theme), [limit])
     room = int(re.search(r"const ROOM = (\d+)", memory)[1])
     same("clutter", range(room + 1), rule("settings.clutter")["enum"])
     subjects = (ROOT / "plugin/Daily/DailySources.cs").read_text(encoding="utf-8")

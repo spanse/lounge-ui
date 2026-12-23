@@ -33,7 +33,7 @@
     0 20px 50px rgba(var(--shadow), 0.32);
 }
 .lounge-tank #lounge .glass {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 40%), rgba(var(--shade), var(--fill-small, 0));
 }
 .lounge-tank #lounge .side,
 .lounge-tank #lounge .panel,
@@ -41,7 +41,7 @@
 .lounge-tank #lounge .kinds,
 .lounge-tank #lounge .sources,
 .lounge-tank #lounge .notes {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), 0.3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), var(--fill, 0.3));
 }
 #lounge .hv {
   transition:

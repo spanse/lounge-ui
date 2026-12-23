@@ -1,7 +1,7 @@
-/* Styles for the Aquarium theme only: water, bubbles and jellyfish. Loaded after Lounge's own stylesheet, so these take priority. */
+/* What the options "buttons" and "movement" of a theme look like. The others are in skin/styles. */
 
-/* The light behind the selected row narrows as it moves to the next. */
-#lounge .lurk > i {
+/* "movement": "jelly". The light behind the selected row narrows as it moves to the next. */
+#lounge .moves-jelly .lurk > i {
   transform-origin: 50% 50%;
   animation: l-squash 0.66s ease-out;
 }
@@ -20,9 +20,9 @@
   }
 }
 
-/* Round controls look like bubbles. */
-#lounge .acts .round,
-#lounge .placard .round {
+/* "buttons": "bubbles". Round controls look like bubbles, and the panel is rounder. */
+#lounge .buttons-bubbles .acts .round,
+#lounge .buttons-bubbles .placard .round {
   border-radius: 50%;
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.75) 0, rgba(255, 255, 255, 0.18) 13%, transparent 26%),
@@ -33,14 +33,14 @@
     0 8px 24px rgba(var(--shadow), 0.3);
 }
 
-#lounge .panel {
+#lounge .buttons-bubbles .panel {
   border-radius: 44px 44px 30px 30px;
 }
 /* Placeholders pulse like a jellyfish while the page loads. */
-#lounge .pulse {
+#lounge .moves-jelly .pulse {
   animation-name: l-swell;
 }
-#lounge .flow.ghosts .pulse {
+#lounge .moves-jelly .flow.ghosts .pulse {
   background: linear-gradient(180deg, rgba(210, 235, 255, 0.55), rgba(120, 170, 255, 0.22));
 }
 @keyframes l-swell {

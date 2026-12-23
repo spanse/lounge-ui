@@ -11,11 +11,15 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 | `name` | Shown in the settings |
 | `about`, `author` | One line each, shown in the settings |
 | `preview` | A picture for the settings, about 560 × 315. Without one, the theme's colours are shown |
+| `panels.opacity` | How solid the panels are, from `0` (clear) to `1` (solid). `0.3` if left out |
+| `panels.frost` | How blurred the background is behind the panels, from `0` (sharp) to `1` (very soft). `0.5` if left out |
+| `buttons` | `plain`, or `bubbles` for round buttons that look like bubbles |
+| `movement` | `plain`, or `jelly` for highlights and loading shapes that squash and swell |
 | `corners` | `round`, `soft` or `square` |
 | `colours.accent` | Selected things and the button to press. Any category can have its own |
-| `colours.shade` | See-through panels. Keep it dark, as the text is white |
-| `colours.shadow` | Shadows under words |
-| `colours.floor` | The page before anything has loaded |
+| `colours.shade` | The panels. It has to be dark, as the text is white |
+| `colours.shadow` | Shadows under words. It has to be dark |
+| `colours.floor` | The page before anything has loaded. It has to be dark |
 | `fonts.headings`, `fonts.text` | A font file, or several: `{ "files": ["a.woff2", "b.woff2"], "weight": "300 900" }` |
 | `style` | A stylesheet for anything not covered here. It may stop working when Lounge changes |
 
@@ -70,7 +74,7 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 
 `tap` (a button), `step` (moving through posters), `up` and `down` (another part of the library), `open`, `back` and `play`. Each is one of:
 
-- A file: `"tap": "sounds/tap.ogg"`. OGG, MP3 or WAV. Keep it short and quiet.
+- A file: `"tap": "sounds/tap.ogg"`. OGG, MP3 or WAV. Keep it short and quiet: it stops after 10 seconds, and a very loud one is turned down.
 - Notes: `"open": [[294, 440, 0, 0.3, 0.03]]`. Each note is a start and end pitch in hertz, when it starts and how long it lasts in seconds, and how loud it is. `0.03` is normal and `0.12` is the most.
 - `"none"`.
 - A list of these. One is chosen at random each time.

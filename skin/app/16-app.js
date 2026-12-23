@@ -514,10 +514,12 @@ class App extends Component {
   }
   // Puts the theme's video or picture for this part of the library behind the page.
   async film(name = tank.name) {
+    if (tank && this.state.back !== 'film') tank.tame(1);
     if (!tank || this.state.back !== 'film' || this.state.plain) return;
     const f = this.footage(name) || 'none';
     if (f === this.filmOn) return;
     this.filmOn = f;
+    tank.tame(1);
     if (f === 'none') {
       tank.backing(null);
       return;
@@ -530,8 +532,13 @@ class App extends Component {
     if (!f.video) {
       const img = await picture(f.picture);
       if (this.gone || this.filmOn !== f || this.state.back !== 'film') return;
-      if (img) tank.backing(this.still(img), true);
-      else lost();
+      if (!img) {
+        lost();
+        return;
+      }
+      const still = this.still(img);
+      tank.tame(calmed(still));
+      tank.backing(still, true);
       return;
     }
     const small = this.state.detail === 'Low' || (this.state.detail === 'Automatic' && !smooth);
@@ -539,6 +546,13 @@ class App extends Component {
     reel.addEventListener('error', () => {
       if (reel.getAttribute('src')) lost();
     });
+    reel.addEventListener(
+      'loadeddata',
+      () => {
+        if (this.filmOn === f) tank.tame(calmed(reel));
+      },
+      { once: true },
+    );
     tank.backing(reel);
   }
   // A picture as the tank takes it, no larger than a screen needs.
@@ -883,6 +897,10 @@ class App extends Component {
           .map((t) => tailor(t.Id, t.Version, t.Theme))
           .filter((its) => its.about)
           .map((its) => h('p', { key: 'about' }, its.about + (own && its.author ? ' By ' + its.author + '.' : ''))),
+      all &&
+        s.admin &&
+        !look.standard &&
+        h('p', { key: 'styled' }, 'This theme has a stylesheet of its own, so a new version of Lounge may change how it looks.'),
       all &&
         s.admin &&
         all

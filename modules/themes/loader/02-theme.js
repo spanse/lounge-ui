@@ -19,8 +19,15 @@ const SHAPES = ['rounded', 'square', 'arch', 'cut', 'bell'],
   CORNERS = ['round', 'soft', 'square'],
   TRAILS = ['none', 'sparks', 'embers'],
   CLICKS = ['ring', 'bubbles', 'sparks', 'none'],
-  LOADERS = ['bob', 'pulse', 'spin', 'none'];
-const GREY = '#8fb4e8';
+  LOADERS = ['bob', 'pulse', 'spin', 'none'],
+  BUTTONS = ['plain', 'bubbles'],
+  MOVEMENTS = ['plain', 'jelly'];
+// How light a colour may be, from 0 to 1, so that text can always be read and what is selected always stands out.
+const DARK = 0.1,
+  BACKDROP = 0.5,
+  VIVID = 0.2;
+const GREY = '#8fb4e8',
+  OPACITY = 0.3; // of the panels
 
 /* ---------------------------------------------------------------- colours */
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -42,20 +49,27 @@ const bright = (v) => {
   const [r, g, b] = hexes(v).map((c) => Math.pow(c / 255, 2.2));
   return 0.21 * r + 0.72 * g + 0.07 * b;
 };
+const isDark = (v) => isHex(v) && bright(v) <= DARK;
+const isVivid = (v) => isHex(v) && bright(v) >= VIVID;
+const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05);
 // One colour is enough: the others are worked out from it.
 function shades(given, from = {}) {
-  const pick = (key, make) => (isHex(given[key]) ? given[key] : make());
-  const accent = pick('accent', () => from.accent || GREY),
+  const pick = (key, make, fits = isHex) => (fits(given[key]) ? given[key] : make());
+  const accent = pick('accent', () => from.accent || GREY, isVivid),
     same = accent === from.accent;
-  const or = (key, make) => pick(key, () => (same && from[key]) || make());
+  const or = (key, make, fits) => pick(key, () => (same && from[key]) || make(), fits);
   const accent2 = or('accent2', () => blend(accent, '#000000', 0.2)),
     light = or('light', () => blend(accent, '#ffffff', 0.62));
   return {
     accent,
     accent2,
     light,
-    ink: or('ink', () => (bright(accent) > 0.18 ? blend(accent, '#000000', 0.88) : '#ffffff')),
-    deep: or('deep', () => blend(accent, '#080a12', 0.8)),
+    ink: or(
+      'ink',
+      () => blend(accent, '#000000', 0.88),
+      (v) => isHex(v) && contrast(v, accent) >= 4.5,
+    ),
+    deep: or('deep', () => blend(accent, '#080a12', 0.8), isDark),
     button:
       typeof given.button === 'string' && /^(linear|radial|conic)-gradient\([#\w\s.,%()-]+\)$/.test(given.button)
         ? given.button
@@ -65,13 +79,13 @@ function shades(given, from = {}) {
 const number = (v, or, least = 0, most = 2) => (typeof v === 'number' && isFinite(v) ? Math.max(least, Math.min(most, v)) : or);
 // The animated light behind the page, used wherever a theme has no picture or video.
 function lighting(given, c) {
-  const pick = (key, or) => (isHex(given[key]) ? given[key] : or),
+  const pick = (key, or, most = BACKDROP) => (isHex(given[key]) && bright(given[key]) <= most ? given[key] : or),
     at = Array.isArray(given.lampAt) ? given.lampAt : [];
   return {
     top: pick('top', blend(c.deep, c.accent, 0.3)),
     mid: pick('middle', blend(c.deep, c.accent, 0.06)),
     low: pick('bottom', blend(c.deep, '#000000', 0.6)),
-    lampColour: pick('lamp', blend(c.accent, '#ffffff', 0.25)),
+    lampColour: pick('lamp', blend(c.accent, '#ffffff', 0.25), 1),
     lamp: [number(at[0], 0.2, -1, 2), number(at[1], 1.1, -1, 2), number(given.lampPower, 0.5)],
     ray: number(given.rays, 0),
     snow: number(given.dust, 0),
@@ -258,8 +272,10 @@ function tailor(id, version, given) {
   const short = object(t.clips),
     noises = object(t.sounds);
   const icons = object(t.icons),
-    shade = isHex(colours.shade) ? colours.shade : '#0a0c16',
-    shadow = isHex(colours.shadow) ? colours.shadow : '#05060c';
+    shade = isDark(colours.shade) ? colours.shade : '#0a0c16',
+    shadow = isDark(colours.shadow) ? colours.shadow : '#05060c',
+    panels = object(t.panels),
+    opacity = number(panels.opacity, OPACITY, 0, 1);
   return {
     id,
     version,
@@ -279,11 +295,15 @@ function tailor(id, version, given) {
       headings: font(object(t.fonts).headings),
       text: font(object(t.fonts).text),
     },
+    frost: number(panels.frost, 0.5, 0, 1),
+    standard: !file(t.style),
     backdrop: words(object(t.background).name, "The theme's own"),
     classes: [
       'shape-' + one(posters.shape, SHAPES),
       'hover-' + one(posters.hover, HOVERS),
       'corners-' + one(t.corners, CORNERS),
+      'buttons-' + one(t.buttons, BUTTONS),
+      'moves-' + one(t.movement, MOVEMENTS),
       posters.float === false ? 'l-moored' : '',
       posters.shine === false && !file(posters.frame) ? 'l-matt' : '',
       file(posters.frame) ? 'l-framed' : '',
@@ -292,8 +312,11 @@ function tailor(id, version, given) {
       .join(' '),
     vars: {
       '--shade': hexes(shade).join(','),
+      '--fill': String(opacity),
+      // Small pieces of glass are clear until the panels are more solid than usual.
+      '--fill-small': String(Math.max(0, (opacity - OPACITY) / (1 - OPACITY))),
       '--shadow': hexes(shadow).join(','),
-      '--floor': isHex(colours.floor) ? colours.floor : blend(first.deep, first.accent, 0.1),
+      '--floor': isDark(colours.floor) ? colours.floor : blend(first.deep, first.accent, 0.1),
       '--frame': file(posters.frame) ? 'url("' + file(posters.frame) + '")' : 'none',
       '--thumb': file(slider.picture) ? 'url("' + file(slider.picture) + '")' : null,
       '--thumb-w': file(slider.picture) ? number(slider.width, 44, 28, 90) + 'px' : null,
@@ -412,6 +435,7 @@ function wear(t) {
   if (was && was !== t) was.faces.forEach((f) => document.fonts.delete(f));
   if (tank) {
     tank.scenes = PLACES.reduce((all, p) => ({ ...all, [p]: t.parts[p].light }), {});
+    tank.frost = t.frost;
     tank.trail = t.pointer.trail;
     tank.trailColour = t.pointer.colour;
     tank.bubbles = t.pointer.click === 'bubbles';

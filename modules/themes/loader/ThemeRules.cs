@@ -18,6 +18,7 @@ public static class ThemeRules
     {
         var problems = new List<string>();
         Walk(theme, _rules, string.Empty, problems);
+        Inks(theme, string.Empty, problems);
         return problems;
     }
 
@@ -114,8 +115,41 @@ public static class ThemeRules
             "number" => node?.GetValueKind() is JsonValueKind.Number && node.GetValue<double>() is var n
                         && n >= Limit("minimum", double.MinValue) && n <= Limit("maximum", double.MaxValue),
             "string" => node?.GetValueKind() is JsonValueKind.String
-                        && (rule["pattern"] is not { } p || Regex.IsMatch(node.GetValue<string>(), p.GetValue<string>(), RegexOptions.None, TimeSpan.FromSeconds(1))),
+                        && (rule["pattern"] is not { } p || Regex.IsMatch(node.GetValue<string>(), p.GetValue<string>(), RegexOptions.None, TimeSpan.FromSeconds(1)))
+                        && (rule["maxLight"] is null || Light(node.GetValue<string>()) <= Limit("maxLight", 1))
+                        && (rule["minLight"] is null || Light(node.GetValue<string>()) >= Limit("minLight", 0)),
             _ => true
         };
+    }
+
+    // Text on the coloured buttons has to be easy to read, wherever a theme sets both colours.
+    private static void Inks(JsonObject group, string where, List<string> problems)
+    {
+        if (Colour(group["accent"]) is { } accent && Colour(group["ink"]) is { } ink)
+        {
+            var (a, b) = (Light(accent), Light(ink));
+            if ((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05) < 4.5)
+            {
+                problems.Add($"{where}ink: is hard to read on the accent. Leave it out, or make one of them lighter or darker.");
+            }
+        }
+
+        foreach (var (key, value) in group)
+        {
+            if (value is JsonObject inner)
+            {
+                Inks(inner, $"{where}{key}.", problems);
+            }
+        }
+    }
+
+    private static string? Colour(JsonNode? node) =>
+        node?.GetValueKind() is JsonValueKind.String && Regex.IsMatch(node.GetValue<string>(), "^#[0-9a-fA-F]{6}$") ? node.GetValue<string>() : null;
+
+    // How light a colour looks, from 0 to 1. The same sum as bright() in 02-theme.js.
+    private static double Light(string colour)
+    {
+        double Part(int at) => Math.Pow(int.Parse(colour.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0, 2.2);
+        return (0.21 * Part(1)) + (0.72 * Part(3)) + (0.07 * Part(5));
     }
 }

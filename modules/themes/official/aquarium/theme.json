@@ -16,6 +16,8 @@
   },
   "colours": { "shade": "#020a26", "shadow": "#000a32", "floor": "#0a1f7a" },
   "corners": "round",
+  "buttons": "bubbles",
+  "movement": "jelly",
   "loading": {
     "picture": "loading.svg",
     "move": "bob",
@@ -48,7 +50,6 @@
       [740, 740, 0.18, 0.77, 0.013]
     ]
   },
-  "style": "theme.css",
   "categories": {
     "everything": {
       "icon": "icons/everything.svg",

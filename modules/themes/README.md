@@ -38,12 +38,14 @@ The following elements and assets can be customized. If not provided, the defaul
 | Colours | `colours` | Accent, panels, shadows and page, as `#` and six digits | Soft blue on dark |
 | Fonts | `fonts` | A font file for headings, and one for text | Jost |
 | Corners | `corners` | `round`, `soft` or `square` | `round` |
+| Panels | `panels` | `opacity` and `frost`, each from `0` to `1` | `0.3` and `0.5` |
+| Round buttons | `buttons` | `plain` or `bubbles` | `plain` |
+| Movement | `movement` | `plain` or `jelly` | `plain` |
 | Posters | `posters` | Shape, hover, floating, shine, or a PNG frame | Rounded, lifts, floats, shines |
 | Pointer | `pointer` | A picture, a trail, and what a click shows | The computer's own pointer, a ring on click |
 | Slider | `slider` | A picture for the handle | A plain handle |
 | Button icons | `icons` | SVG | Lounge's own icons |
 | Loading screen | `loading` | A picture, how it moves, and its colours | A spinning ring on dark blue |
-| Anything else | `style` | A CSS file. It may stop working when Lounge changes | None |
 
 ### Library sections
 
@@ -72,6 +74,24 @@ Each part of the library can have its own look: Everything, Continue watching, F
 | Name | `name` | **Required** | The folder's name |
 | Description | `about`, `author` | One line each | None |
 | Preview | `preview` | A picture, about 560 × 315 | The theme's colours |
+
+### Standard and styled themes
+
+A **standard** theme uses only the options on this page. Lounge checks each of them, and uses its default for anything that is missing, misspelled or out of range, so a standard theme can change the look and feel, but not the layout or what the buttons do. All official themes are standard.
+
+A theme can also name a CSS file as its `style`. That can change almost anything, and nothing in it is checked, so it may break when Lounge changes.
+
+### Built-in limits
+
+| What | Limit |
+|---|---|
+| Colours behind text | A light colour is not used, because the text is white |
+| Accent | A dark colour is not used, because it marks what is selected |
+| Text on the accent | A colour that is hard to read on it is not used |
+| Backgrounds | A very bright picture or video is darkened |
+| Sound files | Stopped after 10 seconds, and turned down if they are very loud |
+| Clips | Stopped after 10 seconds at most, and skipped with a click or a key |
+| Missing files | Left out. The rest of the theme still works |
 
 ## Theme Configuration
 

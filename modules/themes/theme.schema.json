@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Lounge theme",
-  "description": "What a theme.json can contain. The server checks every theme against this, and so do editors that know JSON Schema.",
+  "description": "What a theme.json can contain. The server checks every theme against this, and so do editors that know JSON Schema. maxLight and minLight are Lounge's own: how light a colour may be, from 0 (black) to 1 (white).",
   "type": "object",
   "required": ["name", "settings"],
   "additionalProperties": false,
@@ -37,15 +37,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "accent": { "$ref": "#/definitions/colour" },
+        "accent": { "$ref": "#/definitions/vivid" },
         "accent2": { "$ref": "#/definitions/colour" },
         "light": { "$ref": "#/definitions/colour" },
         "ink": { "$ref": "#/definitions/colour" },
-        "deep": { "$ref": "#/definitions/colour" },
+        "deep": { "$ref": "#/definitions/dark" },
         "button": { "$ref": "#/definitions/gradient" },
-        "shade": { "$ref": "#/definitions/colour" },
-        "shadow": { "$ref": "#/definitions/colour" },
-        "floor": { "$ref": "#/definitions/colour" }
+        "shade": { "$ref": "#/definitions/dark" },
+        "shadow": { "$ref": "#/definitions/dark" },
+        "floor": { "$ref": "#/definitions/dark" }
       }
     },
     "fonts": {
@@ -54,6 +54,17 @@
       "additionalProperties": false,
       "properties": { "headings": { "$ref": "#/definitions/font" }, "text": { "$ref": "#/definitions/font" } }
     },
+    "panels": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "opacity": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
+        "frost": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "buttons": { "enum": ["plain", "bubbles"] },
+    "movement": { "enum": ["plain", "jelly"] },
     "corners": { "enum": ["round", "soft", "square"] },
     "posters": {
       "description": "a group in { }",
@@ -211,6 +222,24 @@
     "words": { "description": "words in quotes", "type": "string" },
     "yes": { "description": "true or false, without quotes", "type": "boolean" },
     "colour": { "description": "a colour written as # and six digits", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "dark": {
+      "description": "a dark colour written as # and six digits, because the text on it is white",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "maxLight": 0.1
+    },
+    "backdrop": {
+      "description": "a colour that is not too light, written as # and six digits, because there is white text over it",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "maxLight": 0.5
+    },
+    "vivid": {
+      "description": "a light or bright colour written as # and six digits, because it has to stand out",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "minLight": 0.2
+    },
     "gradient": {
       "description": "a CSS gradient",
       "type": "string",
@@ -331,9 +360,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "top": { "$ref": "#/definitions/colour" },
-            "middle": { "$ref": "#/definitions/colour" },
-            "bottom": { "$ref": "#/definitions/colour" },
+            "top": { "$ref": "#/definitions/backdrop" },
+            "middle": { "$ref": "#/definitions/backdrop" },
+            "bottom": { "$ref": "#/definitions/backdrop" },
             "lamp": { "$ref": "#/definitions/colour" },
             "lampAt": {
               "description": "two numbers from -1 to 2, such as [0.2, 1.1]",
@@ -357,11 +386,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "accent": { "$ref": "#/definitions/colour" },
+        "accent": { "$ref": "#/definitions/vivid" },
         "accent2": { "$ref": "#/definitions/colour" },
         "light": { "$ref": "#/definitions/colour" },
         "ink": { "$ref": "#/definitions/colour" },
-        "deep": { "$ref": "#/definitions/colour" },
+        "deep": { "$ref": "#/definitions/dark" },
         "button": { "$ref": "#/definitions/gradient" }
       }
     }
