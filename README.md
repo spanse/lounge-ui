@@ -58,7 +58,7 @@ Small buttons, clickable words, and things that disappear and reload make it har
 
 ### Easy to follow, and hard to get lost
 
-![The menu stays in the same place on every page. The Back button is always at the top of it, and lights up when you can go back. Clicking Settings asks first, with Stay here as the main button](docs/images/ease-finding-the-way.jpg)
+![The menu, Back and Play are large, bright, and always in the same place. Back lights up when you can go back. Clicking Settings asks first, with Stay here as the main button](docs/images/ease-finding-the-way.jpg)
 
 ### Every action has a clear response
 
