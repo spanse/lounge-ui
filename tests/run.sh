@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the tests.
 #   tests/run.sh unit         needs Docker or .NET 10, and Node 22. Takes a few seconds
-#   tests/run.sh container    needs Docker and Node 22. Builds Lounge, starts a demo server, tests it and removes it
+#   tests/run.sh container    needs Docker, Node 22 and Python 3. Builds Lounge, starts a demo server, tests it and removes it
 #   tests/run.sh              both
 # DOCKER_ARGS passes extra options to docker run, for example a proxy. KEEP=1 leaves the demo server running.
 set -e

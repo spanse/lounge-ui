@@ -3,7 +3,7 @@
 | Kind | What it tests | Needs | Time |
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
-| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker and Node 22 | About 3 minutes |
+| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 4 minutes |
 
 ```sh
 tests/run.sh unit
@@ -32,6 +32,7 @@ The tests move here one module at a time. **Themes** is the first, and core has 
 | File | What it covers |
 |---|---|
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |
+| [container/install.spec.js](core/container/install.spec.js) | Installing from a plugin catalog, and updating the last release with someone's own themes and settings in place. Uses a second server, and downloads the last release |
 
 ## Modules: Themes
 
@@ -41,7 +42,7 @@ The tests move here one module at a time. **Themes** is the first, and core has 
 | [unit/ThemeRulesTests.cs](modules/themes/unit/ThemeRulesTests.cs) | What the server lists as a mistake, and theme types |
 | [unit/ThemesTests.cs](modules/themes/unit/ThemesTests.cs) | Finding themes in their folders, and never sending a file from outside them |
 | [unit/loader.test.mjs](modules/themes/unit/loader.test.mjs) | What the page makes of a theme, readable colours, and values that make no sense |
-| [unit/agreement.test.mjs](modules/themes/unit/agreement.test.mjs) | The schema, the code, the documentation and the example theme say the same |
+| [unit/agreement.test.mjs](modules/themes/unit/agreement.test.mjs) | The schema, the code, the documentation and the official themes say the same |
 | [container/server.spec.js](modules/themes/container/server.spec.js) | What the server answers, and to whom |
 | [container/settings.spec.js](modules/themes/container/settings.spec.js) | Choosing a theme, its type, what is remembered, and choosing for someone else |
 | [container/look.spec.js](modules/themes/container/look.spec.js) | Official themes in every view, each option on the page, non-standard themes, and phones |

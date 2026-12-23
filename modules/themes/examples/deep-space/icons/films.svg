@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <g data-move="pulse"><circle cx="16" cy="16" r="7" fill="#ff5a3c"/><circle cx="14" cy="13.5" r="2.5" fill="#ffc7a8"/></g>
-  <g data-move="spin"><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.1 6.100l2.8 2.800M23.1 23.100l2.8 2.800M6.1 25.900l2.8-2.800M23.1 8.900l2.8-2.8" stroke="#ff9a6b" stroke-width="2"/></g>
-</svg>

@@ -14,5 +14,5 @@ docker run --rm -v "$PWD:/src:ro" -v "$PWD/$out:/out" -v lounge-nuget:/root/.nug
 cp LICENSE "$out/"
 rm -rf "$out/themes"
 mkdir "$out/themes"
-cp -r modules/themes/official modules/themes/starter "$out/themes/"
+cp -r modules/themes/official modules/themes/examples/starter "$out/themes/"
 echo "Built $out"

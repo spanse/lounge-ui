@@ -2,13 +2,14 @@
 import { execFileSync } from 'node:child_process';
 
 export const URL = process.env.LOUNGE_URL || 'http://localhost:' + (process.env.PORT || 8199);
+export const PLUGIN = '13288c0c-e04d-4fd3-b412-9c322320db18';
 export const CONTAINER = 'lounge-tests';
 export const ADMIN = { name: 'admin', password: 'lounge-tests' };
 export const VIEWER = { name: 'viewer', password: 'lounge-tests' };
 
-export async function call(path, { token, method = 'GET', body } = {}) {
+export async function call(path, { token, method = 'GET', body, at = URL } = {}) {
   const who = 'MediaBrowser Client="Lounge tests", Device="tests", DeviceId="tests", Version="1"' + (token ? `, Token="${token}"` : '');
-  const answer = await fetch(URL + path, {
+  const answer = await fetch(at + path, {
     method,
     headers: { Authorization: who, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -23,10 +24,51 @@ export async function call(path, { token, method = 'GET', body } = {}) {
   return { status: answer.status, headers: answer.headers, data };
 }
 
-export async function signIn({ name, password }) {
-  const { status, data } = await call('/Users/AuthenticateByName', { method: 'POST', body: { Username: name, Pw: password } });
+export async function signIn({ name, password }, at = URL) {
+  const { status, data } = await call('/Users/AuthenticateByName', { method: 'POST', body: { Username: name, Pw: password }, at });
   if (status !== 200) throw new Error('Could not sign in as ' + name + ': ' + status);
   return { token: data.AccessToken, id: data.User.Id };
+}
+
+export async function until(what, ready, seconds = 90) {
+  for (let i = 0; i < seconds; i++) {
+    if (await ready().catch(() => false)) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('Waited too long for ' + what + '.');
+}
+export async function must(path, options) {
+  const answer = await call(path, options);
+  if (answer.status >= 300) throw new Error((options?.method || 'GET') + ' ' + path + ': ' + answer.status);
+  return answer.data;
+}
+
+/** Goes through Jellyfin's first questions, with ADMIN as the first account. */
+export async function firstStart(at = URL) {
+  const post = (path, body) => must(path, { method: 'POST', body, at });
+  await until('the first account', async () => (await call('/Startup/User', { at })).status === 200);
+  await post('/Startup/Configuration', {
+    ServerName: 'Lounge tests',
+    UICulture: 'en-US',
+    MetadataCountryCode: 'US',
+    PreferredMetadataLanguage: 'en',
+  });
+  await post('/Startup/User', { Name: ADMIN.name, Password: ADMIN.password });
+  await post('/Startup/Complete');
+}
+
+/** Signs in on Jellyfin's own page, and waits for Lounge. */
+export async function signInPage(page, who, at = URL) {
+  await page.goto(at + '/web/');
+  const byHand = page.locator('.btnManual'),
+    name = page.locator('#txtManualName');
+  await byHand.or(name).first().waitFor({ state: 'attached' });
+  await page.waitForTimeout(1000);
+  if (await byHand.isVisible()) await byHand.click();
+  await name.fill(who.name);
+  await page.locator('#txtManualPassword').fill(who.password);
+  await page.keyboard.press('Enter');
+  await page.locator('#lounge .bar').waitFor({ timeout: 60000 });
 }
 
 export const inContainer = (...command) => execFileSync('docker', ['exec', CONTAINER, ...command], { encoding: 'utf8' });

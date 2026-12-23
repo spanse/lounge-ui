@@ -16,14 +16,25 @@ Default, Aquarium and Deep Space come with Lounge, are supported, and are update
 
 | Step | Action |
 |:---:|---|
-| 1 | Open the themes folder on the server. Dashboard > Plugins > Lounge > Settings shows where it is |
-| 2 | Copy `_starter` in it, or [examples/deep-space](examples/deep-space) for a full example, and give the copy its own name |
+| 1 | Open the [themes folder](#themes-folder) on the server |
+| 2 | Copy `_starter` in it, and give the copy its own name. For a full example, copy [official/deep-space](official/deep-space) instead |
 | 3 | Change `theme.json` and the files it names |
 | 4 | Lounge Settings > choose the theme |
 | 5 | Correct anything that Lounge lists under the themes |
 
 - To import a theme, put its folder in the same place.
 - The server does not need a restart. After changing a theme, choose it again.
+
+### Themes folder
+
+| Jellyfin | Folder |
+|---|---|
+| Docker | `/config/data/lounge-themes` |
+| Linux package | `/var/lib/jellyfin/data/lounge-themes` |
+| Windows | `C:\ProgramData\Jellyfin\Server\data\lounge-themes` |
+
+- Lounge makes this folder the first time that it lists the themes. Dashboard > Plugins > Lounge > Settings shows where it is on your server.
+- Each theme is a folder in it. Updates to Lounge never change them.
 
 ## Theme Assets
 
@@ -174,8 +185,7 @@ The files of a theme can be fetched from the server without signing in, so put n
 | Folder or file | What it is |
 |---|---|
 | [official](official) | The themes that are installed with Lounge |
-| [examples](examples) | Complete themes to copy from |
-| [starter](starter) | The template, installed as `_starter` |
+| [examples/starter](examples/starter) | The template, installed as `_starter` |
 | [loader](loader) | The code that finds, checks, applies and lists themes |
 | [theme.schema.json](theme.schema.json) | The one list of what a theme can contain |
 | [reference.md](reference.md) | Every value, explained |

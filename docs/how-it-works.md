@@ -54,7 +54,7 @@ A module keeps its code, its files and its documentation together. The plugin bu
 | `loader/14-theme-picker.js`, `21-theme-picker.css` | The themes in Lounge's settings, and what happens to someone's choices when they change theme |
 | `loader/20-theme-options.css` | What each option looks like: poster shapes, corners, edges, buttons, and how icons move |
 | `official/` | The official themes, installed in the plugin's own `themes/official`. Only themes there are marked as official |
-| `starter/` | Copied to the server's own themes folder as `_starter` when that folder is made |
+| `examples/starter/` | Copied to the server's own themes folder as `_starter` when that folder is made |
 
 These parts of Lounge use what a theme sets, and are not part of the module: `sounds.js` plays sounds, `tank.js` draws backgrounds and pointer trails, `start.js` shows the loading screen, and `settings.html` has the server's choice of theme.
 

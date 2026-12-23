@@ -21,6 +21,6 @@
     <None Include="../modules/themes/unit/cases.json" Link="cases.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Where scripts/build.sh puts them beside the plugin. -->
     <None Include="../../modules/themes/official/**" LinkBase="themes/official" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../modules/themes/starter/**" LinkBase="themes/starter" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../modules/themes/examples/starter/**" LinkBase="themes/starter" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 // theme.schema.json is the one list of what a theme can contain. The code, the documentation and the themes have to agree with it.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { ROOT, page, read } from './page.mjs';
 
@@ -129,15 +129,4 @@ test('every option is in the documentation', () => {
     [...all].filter((name) => !known.has(name)),
     [],
   );
-});
-
-test('the example is the same as the official theme', () => {
-  const files = (path) => {
-    const base = new URL(HERE + path + '/', ROOT);
-    return readdirSync(base, { recursive: true })
-      .filter((f) => statSync(new URL(f, base)).isFile())
-      .sort()
-      .map((f) => [f, readFileSync(new URL(f, base)).toString('base64')]);
-  };
-  assert.deepEqual(files('examples/deep-space'), files('official/deep-space'));
 });
