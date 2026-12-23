@@ -3,6 +3,12 @@ import { execFileSync } from 'node:child_process';
 
 export const URL = process.env.LOUNGE_URL || 'http://localhost:' + (process.env.PORT || 8199);
 export const PLUGIN = '13288c0c-e04d-4fd3-b412-9c322320db18';
+// Curator looks nothing up, so that no test depends on another site.
+export const NO_SOURCES = {
+  ShowSources: '-TMDb,-TVmaze,-AniList,-Kitsu,-MyAnimeList,-AniDB,-TheTVDB,-OMDb,-Trakt',
+  FilmSources: '-TMDb,-Wikidata,-AniList',
+  CompareAllSources: false,
+};
 export const CONTAINER = 'lounge-tests';
 export const ADMIN = { name: 'admin', password: 'lounge-tests' };
 export const VIEWER = { name: 'viewer', password: 'lounge-tests' };

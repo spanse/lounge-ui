@@ -27,7 +27,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | Themes | For information on tweaking or creating new Themes: [Themes Documentation](modules/themes/README.md) |
 | Design | For more details on design rules and project goals: [Design Guidelines](docs/design-rules.md) |
 | Testing | For supported devices and test requirements: [Testing Documentation](docs/testing.md) |
-| Curator | For details on the Curator feature: [Curator Documentation](docs/curator.md) |
+| Curator | For details on the Curator feature: [Curator Documentation](modules/curator/README.md) |
 
 Also: [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -97,7 +97,7 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 
 Lounge has no tracking and no server of its own. Your Jellyfin server contacts other sites for two things only:
 
-- **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](docs/curator.md#sources) can be turned off.
+- **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off.
 - **Picture of the day** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
 
 Keys you enter stay in the plugin's settings on your server.
@@ -120,4 +120,4 @@ Lounge is an independent project. It is not made or endorsed by the Jellyfin pro
 
 ## P.S. Curator
 
-[Curator](docs/curator.md) is an extra page for administrators. It lists what is missing or wrong in the library: episodes, films, matches, artwork, languages, duplicates and more. It uses fixed rules and never changes anything in the library.
+[Curator](modules/curator/README.md) is an extra page for administrators. It lists what is missing or wrong in the library: episodes, films, matches, artwork, languages, duplicates and more. It uses fixed rules and never changes anything in the library.

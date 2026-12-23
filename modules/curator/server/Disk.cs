@@ -14,7 +14,7 @@ public partial class Disk
     [GeneratedRegex(@"\.(rar|r\d{2,3}|7z|zip|001)$", RegexOptions.IgnoreCase)]
     private static partial Regex Volume();
 
-    [GeneratedRegex(@"\.part0*([2-9]|\d{2,})\.rar$|\.r\d{2,3}$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\.part0*([2-9]|[1-9]\d+)\.rar$|\.r\d{2,3}$", RegexOptions.IgnoreCase)]
     private static partial Regex LaterVolume();
 
     [GeneratedRegex(@"(^|[ ._-])(sample|trailer|teaser|featurette|behindthescenes|deleted|deletedscene|interview|scene|short|other|extra|clip)\d*$", RegexOptions.IgnoreCase)]

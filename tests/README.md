@@ -3,7 +3,7 @@
 | Kind | What it tests | Needs | Time |
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
-| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 4 minutes |
+| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 5 minutes |
 
 ```sh
 tests/run.sh unit
@@ -19,13 +19,14 @@ tests/
 ├── core/            What every part of Lounge depends on: accounts, settings, starting
 │   └── container/
 ├── modules/         One folder for each module, named as in the main modules folder
-│   └── themes/
-│       ├── unit/
-│       └── container/
+│   ├── themes/
+│   │   ├── unit/
+│   │   └── container/
+│   └── curator/
 └── support/         The demo server, and what the tests share
 ```
 
-The tests move here one module at a time. **Themes** is the first, and core has only just begun.
+The tests move here one module at a time. Themes and Curator are done, and core has only just begun.
 
 ## Core
 
@@ -49,6 +50,22 @@ The tests move here one module at a time. **Themes** is the first, and core has 
 | [container/files.spec.js](modules/themes/container/files.spec.js) | Fonts, frames, pointers, icons, backgrounds, sounds, clips and the loading screen |
 
 A new option has to come with tests: the unit tests fail until `cases.json` has a good and a bad value for it, it is in the documentation, and its styles are there.
+
+## Modules: Curator
+
+| File | What it covers |
+|---|---|
+| [unit/problems.json](modules/curator/unit/problems.json) | Every kind of problem. The server has a library for each, and the page has words for each |
+| [unit/ChecksTests.cs](modules/curator/unit/ChecksTests.cs) | Each problem is found, and nothing else is reported. A library in order gives no findings |
+| [unit/RulesTests.cs](modules/curator/unit/RulesTests.cs) | Reading names, numbers and languages |
+| [unit/DiskTests.cs](modules/curator/unit/DiskTests.cs) | Reading folders, and the Windows folders behind a container |
+| [unit/SourcesTests.cs](modules/curator/unit/SourcesTests.cs) | Every source, with made-up answers: no other site is contacted |
+| [unit/CuratorServiceTests.cs](modules/curator/unit/CuratorServiceTests.cs) | What is kept over a restart, what counts as new, and that keys are never sent back |
+| [unit/page.test.mjs](modules/curator/unit/page.test.mjs) | What the page says about each finding, and the order of the sources |
+| [container/server.spec.js](modules/curator/container/server.spec.js) | What is found in a real library, for administrators only, and Jellyfin's own TMDb client |
+| [container/page.spec.js](modules/curator/container/page.spec.js) | Using the page: lists, files, Hide, search, sources, themes and phones |
+
+A new kind of problem has to come with tests: they fail until it is in `problems.json`, with a library that has it and words on the page.
 
 ## The demo server
 

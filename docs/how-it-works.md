@@ -21,7 +21,7 @@ If any step fails, standard Jellyfin is shown.
 | `PageInjector.cs` | Adds the script tag to Jellyfin's page |
 | `SkinFiles.cs`, `LoungeController.cs` | Hold the interface's files and send them |
 | `settings.html` | The settings page in the dashboard |
-| `Curator/` | The library checks. `Checks.cs` reads the library, `Rules.cs` holds the rules, `Disk.cs` lists the folders, and `Guide.cs` with the `*Sources.cs` files looks up what exists |
+| `Web.cs` | Reads other sites, no faster than each allows |
 | `People.cs`, `PeopleController.cs` | Keep each account's theme and options |
 | `Daily/` | The picture of the day |
 
@@ -41,9 +41,9 @@ I left out a JavaScript build step to keep the project simple. The files in `app
 
 ### `modules/`: features with a folder of their own
 
-A module keeps its code, its files and its documentation together. The plugin builds in whatever is in a module's `loader` folder: the C# as part of the plugin, and the JavaScript and CSS as part of the interface, in the order of the file names.
+A module keeps its code, its files and its documentation together. The plugin builds in the C# of each module, and the JavaScript and CSS as part of the interface, in the order of the file names. They are in `loader` for Themes, and in `server` and `page` for other modules.
 
-**[Themes](../modules/themes/README.md)** is the first:
+**[Themes](../modules/themes/README.md)**
 
 | | |
 |---|---|
@@ -57,6 +57,8 @@ A module keeps its code, its files and its documentation together. The plugin bu
 | `examples/starter/` | Copied to the server's own themes folder as `_starter` when that folder is made |
 
 These parts of Lounge use what a theme sets, and are not part of the module: `sounds.js` plays sounds, `tank.js` draws backgrounds and pointer trails, `start.js` shows the loading screen, and `settings.html` has the server's choice of theme.
+
+**[Curator](../modules/curator/README.md#in-this-folder)** has the library checks in `server/`, and its page in `page/`. The button that opens it is in `16-app.js`, and its folder setting is in `settings.html`.
 
 ### `tests/`: unit tests and container tests
 

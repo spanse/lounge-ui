@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
-import { ADMIN, CONTAINER, PLUGIN, VIEWER, call, firstStart, inContainer, must, signIn, signInPage, until } from './server.js';
+import { ADMIN, CONTAINER, NO_SOURCES, PLUGIN, VIEWER, call, firstStart, inContainer, must, signIn, signInPage, until } from './server.js';
 
 export default async function (config) {
   await until('the demo server. Is it running? See demo.sh', async () => (await call('/System/Info/Public')).data.Version);
@@ -60,11 +60,7 @@ async function prepare() {
   const viewer = await post('/Users/New', { Name: VIEWER.name, Password: VIEWER.password }, token);
 
   const settings = await must(`/Plugins/${PLUGIN}/Configuration`, { token });
-  await post(
-    `/Plugins/${PLUGIN}/Configuration`,
-    { ...settings, UserIds: [id, viewer.Id], Theme: 'default', ShowSources: '', FilmSources: '' },
-    token,
-  );
+  await post(`/Plugins/${PLUGIN}/Configuration`, { ...settings, UserIds: [id, viewer.Id], Theme: 'default', ...NO_SOURCES }, token);
   // Asked for once before anything is copied there, as Lounge only fills a themes folder that it makes itself.
   await must('/Lounge/Themes', { token });
 
