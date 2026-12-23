@@ -321,6 +321,18 @@
 #lounge .l-shot i {
   flex: 1;
 }
+#lounge .l-seal {
+  flex: none;
+  opacity: 0.85;
+}
+#lounge .l-types > span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 26px;
+}
+#lounge .l-types .l-seal {
+  margin-right: 8px;
+}
 #lounge .l-called {
   display: flex;
   align-items: center;
@@ -330,6 +342,9 @@
   font-size: 18px;
 }
 #lounge .l-called b {
+  flex: 1;
+  margin: 0 8px;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

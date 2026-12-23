@@ -14,7 +14,8 @@
 /* The bookcase: dark wood, with the background showing faintly through its back. */
 #lounge .l-bookcase {
   position: relative;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 9%, transparent 91%, rgba(0, 0, 0, 0.55)), rgba(16, 10, 9, 0.72);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 9%, transparent 91%, rgba(0, 0, 0, 0.55)), rgba(var(--shelf-back), 0.72);
   overflow: hidden;
   border-radius: 6px;
 }
@@ -26,7 +27,7 @@
   top: 0;
   bottom: 0;
   width: 18px;
-  background: linear-gradient(90deg, #6d452b, #55331f 30%, #3f2415);
+  background: linear-gradient(90deg, var(--shelf), var(--shelf-side) 30%, var(--shelf-end));
   box-shadow: 0 0 14px rgba(0, 0, 0, 0.7);
 }
 #lounge .l-bookcase::before {
@@ -40,7 +41,7 @@
   z-index: 2;
   left: 0;
   right: 0;
-  background: linear-gradient(#94623f, #6d452b 18%, #4d2d1a 80%, #2c180d);
+  background: linear-gradient(var(--shelf-trim), var(--shelf) 18%, var(--shelf-low) 80%, var(--shelf-foot));
   box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55);
 }
 /* A case seen from its side. */
@@ -56,7 +57,7 @@
   z-index: 1;
   width: 16px;
   border-radius: 3px 3px 0 0;
-  background: linear-gradient(90deg, #94623f, #6d452b 25%, #4d2d1a);
+  background: linear-gradient(90deg, var(--shelf-trim), var(--shelf) 25%, var(--shelf-low));
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.5);
 }
 #lounge .l-body {

@@ -49,8 +49,12 @@ Validator = jsonschema.validators.extend(
 def check_theme(folder):
     theme = read_theme(folder)
     official = folder.parent.name == "official"
-    if official and "style" in theme:
-        problems.append(f"{folder.name}: an official theme must not need a stylesheet of its own")
+    if theme.get("type") == "non-standard":
+        if official:
+            problems.append(f"{folder.name}: an official theme has to be standard")
+        return
+    if "style" in theme:
+        problems.append(f"{folder.name}: style: is only used when the type is non-standard")
     for e in Validator(RULES).iter_errors(theme):
         problems.append(f"{folder.name}: {'.'.join(map(str, e.path)) or 'theme.json'}: {e.message}")
 
@@ -111,6 +115,8 @@ def check_code():
         "LOADERS": "loading.move",
         "BUTTONS": "buttons",
         "MOVEMENTS": "movement",
+        "LINES": "panels.edgeLine",
+        "TYPES": "type",
     }.items():
         same(name, listed(theme, name), rule(path)["enum"])
     same("VIEWS", listed(options, "VIEWS"), rule("settings.view")["enum"])
@@ -118,7 +124,7 @@ def check_code():
     same("sounds", keys(sounds, "PLAIN") + listed(sounds, "EXTRA") + ["voice"], rule("sounds")["properties"])
     same("settings", re.findall(r"\bs\.(\w+)", re.search(r"function preset.*?\n}", theme, re.S)[0]), rule("settings")["properties"])
     limits = {name: rule_["maxLight" if "maxLight" in rule_ else "minLight"] for name, rule_ in (
-        (n, RULES["definitions"][n.lower()]) for n in ("DARK", "BACKDROP", "VIVID"))}
+        (n, RULES["definitions"][n.lower()]) for n in ("DARK", "BACKDROP", "VIVID", "PALE"))}
     for name, limit in limits.items():
         same(name, re.findall(rf"\b{name} = ([\d.]+)", theme), [limit])
     room = int(re.search(r"const ROOM = (\d+)", memory)[1])

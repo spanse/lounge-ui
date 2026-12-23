@@ -35,10 +35,11 @@ The following elements and assets can be customized. If not provided, the defaul
 
 | Element | In `theme.json` | What to provide | Default |
 |---|---|---|---|
-| Colours | `colours` | Accent, panels, shadows and page, as `#` and six digits | Soft blue on dark |
+| Colours | `colours` | Accent, titles, headings, panels, shadows and page, as `#` and six digits | Soft blue on dark, with white titles |
 | Fonts | `fonts` | A font file for headings, and one for text | Jost |
 | Corners | `corners` | `round`, `soft` or `square` | `round` |
-| Panels | `panels` | `opacity` and `frost`, each from `0` to `1` | `0.3` and `0.5` |
+| Panels | `panels` | `opacity` and `frost`, each from `0` to `1`, and the colour of an `edge` | `0.3`, `0.5` and no edge |
+| Bookcase | `bookcase` | Colours for the shelves, their trim and the back | Brown wood |
 | Round buttons | `buttons` | `plain` or `bubbles` | `plain` |
 | Movement | `movement` | `plain` or `jelly` | `plain` |
 | Posters | `posters` | Shape, hover, floating, shine, or a PNG frame | Rounded, lifts, floats, shines |
@@ -71,21 +72,30 @@ Each part of the library can have its own look: Everything, Continue watching, F
 
 | Element | In `theme.json` | What to provide | Default |
 |---|---|---|---|
+| Type | `type` | `standard` or `non-standard` | `standard` |
 | Name | `name` | **Required** | The folder's name |
 | Description | `about`, `author` | One line each | None |
 | Preview | `preview` | A picture, about 560 × 315 | The theme's colours |
 
-### Standard and styled themes
+### Theme type
 
-A **standard** theme uses only the options on this page. Lounge checks each of them, and uses its default for anything that is missing, misspelled or out of range, so a standard theme can change the look and feel, but not the layout or what the buttons do. All official themes are standard.
+Set `type` in `theme.json`. Lounge Settings shows an icon for it on every theme.
 
-A theme can also name a CSS file as its `style`. That can change almost anything, and nothing in it is checked, so it may break when Lounge changes.
+| Type | Checks | Own CSS | What it can change |
+|---|---|---|---|
+| `standard` | Every value is checked. Lounge uses its default for anything missing, misspelled or out of range | Not used | The look and feel, but not the layout or what the buttons do |
+| `non-standard` | None. Mistakes are not listed, and the limits below are off | A CSS file, named as `style` | Almost anything, so it may break when Lounge changes |
+
+A theme without a `type` is standard. All official themes are standard.
 
 ### Built-in limits
+
+These apply to standard themes. The last three apply to every theme.
 
 | What | Limit |
 |---|---|
 | Colours behind text | A light colour is not used, because the text is white |
+| Titles and headings | A dark colour is not used, because what is behind them is dark |
 | Accent | A dark colour is not used, because it marks what is selected |
 | Text on the accent | A colour that is hard to read on it is not used |
 | Backgrounds | A very bright picture or video is darkened |
@@ -152,7 +162,7 @@ my-theme/
 
 - `theme.json` names each file by its path in the folder, such as `icons/films.svg`. **Capital letters count.**
 - Folders whose names begin with `_` or `.` are not listed.
-- Lounge checks every theme in the same way, the official ones too. Anything misspelled, missing or out of range is listed for administrators under the themes, and its default is used.
+- Lounge checks every standard theme in the same way, the official ones too. Anything misspelled, missing or out of range is listed for administrators under the themes, and its default is used.
 
 ## Sharing a Theme
 

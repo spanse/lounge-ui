@@ -21,13 +21,17 @@ const SHAPES = ['rounded', 'square', 'arch', 'cut', 'bell'],
   CLICKS = ['ring', 'bubbles', 'sparks', 'none'],
   LOADERS = ['bob', 'pulse', 'spin', 'none'],
   BUTTONS = ['plain', 'bubbles'],
-  MOVEMENTS = ['plain', 'jelly'];
+  MOVEMENTS = ['plain', 'jelly'],
+  LINES = ['single', 'double'],
+  TYPES = ['standard', 'non-standard'];
 // How light a colour may be, from 0 to 1, so that text can always be read and what is selected always stands out.
 const DARK = 0.1,
   BACKDROP = 0.5,
-  VIVID = 0.2;
+  VIVID = 0.2,
+  PALE = 0.45;
 const GREY = '#8fb4e8',
-  OPACITY = 0.3; // of the panels
+  OPACITY = 0.3, // of the panels
+  WOOD = '#6d452b';
 
 /* ---------------------------------------------------------------- colours */
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -49,15 +53,22 @@ const bright = (v) => {
   const [r, g, b] = hexes(v).map((c) => Math.pow(c / 255, 2.2));
   return 0.21 * r + 0.72 * g + 0.07 * b;
 };
-const isDark = (v) => isHex(v) && bright(v) <= DARK;
-const isVivid = (v) => isHex(v) && bright(v) >= VIVID;
 const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05);
+// Which colours a theme may use for what. A non-standard theme may use any colour for anything.
+const CHECKED = {
+  dark: (v) => isHex(v) && bright(v) <= DARK,
+  backdrop: (v) => isHex(v) && bright(v) <= BACKDROP,
+  vivid: (v) => isHex(v) && bright(v) >= VIVID,
+  pale: (v) => isHex(v) && bright(v) >= PALE,
+  ink: (v, on) => isHex(v) && contrast(v, on) >= 4.5,
+};
+const UNCHECKED = { dark: isHex, backdrop: isHex, vivid: isHex, pale: isHex, ink: isHex };
 // One colour is enough: the others are worked out from it.
-function shades(given, from = {}) {
-  const pick = (key, make, fits = isHex) => (fits(given[key]) ? given[key] : make());
-  const accent = pick('accent', () => from.accent || GREY, isVivid),
+function shades(given, fits, from = {}) {
+  const pick = (key, make, ok = isHex) => (ok(given[key]) ? given[key] : make());
+  const accent = pick('accent', () => from.accent || GREY, fits.vivid),
     same = accent === from.accent;
-  const or = (key, make, fits) => pick(key, () => (same && from[key]) || make(), fits);
+  const or = (key, make, ok) => pick(key, () => (same && from[key]) || make(), ok);
   const accent2 = or('accent2', () => blend(accent, '#000000', 0.2)),
     light = or('light', () => blend(accent, '#ffffff', 0.62));
   return {
@@ -67,9 +78,9 @@ function shades(given, from = {}) {
     ink: or(
       'ink',
       () => blend(accent, '#000000', 0.88),
-      (v) => isHex(v) && contrast(v, accent) >= 4.5,
+      (v) => fits.ink(v, accent),
     ),
-    deep: or('deep', () => blend(accent, '#080a12', 0.8), isDark),
+    deep: or('deep', () => blend(accent, '#080a12', 0.8), fits.dark),
     button:
       typeof given.button === 'string' && /^(linear|radial|conic)-gradient\([#\w\s.,%()-]+\)$/.test(given.button)
         ? given.button
@@ -78,14 +89,14 @@ function shades(given, from = {}) {
 }
 const number = (v, or, least = 0, most = 2) => (typeof v === 'number' && isFinite(v) ? Math.max(least, Math.min(most, v)) : or);
 // The animated light behind the page, used wherever a theme has no picture or video.
-function lighting(given, c) {
-  const pick = (key, or, most = BACKDROP) => (isHex(given[key]) && bright(given[key]) <= most ? given[key] : or),
+function lighting(given, c, fits) {
+  const pick = (key, or, ok = fits.backdrop) => (ok(given[key]) ? given[key] : or),
     at = Array.isArray(given.lampAt) ? given.lampAt : [];
   return {
     top: pick('top', blend(c.deep, c.accent, 0.3)),
     mid: pick('middle', blend(c.deep, c.accent, 0.06)),
     low: pick('bottom', blend(c.deep, '#000000', 0.6)),
-    lampColour: pick('lamp', blend(c.accent, '#ffffff', 0.25), 1),
+    lampColour: pick('lamp', blend(c.accent, '#ffffff', 0.25), isHex),
     lamp: [number(at[0], 0.2, -1, 2), number(at[1], 1.1, -1, 2), number(given.lampPower, 0.5)],
     ray: number(given.rays, 0),
     snow: number(given.dust, 0),
@@ -93,6 +104,37 @@ function lighting(given, c) {
     spots: number(given.spots, 0),
     waves: number(given.waves, 0),
   };
+}
+
+// The bookcase of the Bookshelf view. Its boards and sides are one colour, lit from above, and the trim is their front edge.
+function carpentry(given, fits) {
+  const shelves = isHex(given.shelves) ? given.shelves : WOOD,
+    darker = (k) => blend(shelves, '#000000', k);
+  return {
+    '--shelf': shelves,
+    '--shelf-trim': isHex(given.trim) ? given.trim : blend(shelves, '#ffffff', 0.2),
+    '--shelf-side': darker(0.22),
+    '--shelf-low': darker(0.3),
+    '--shelf-end': darker(0.43),
+    '--shelf-foot': darker(0.6),
+    '--shelf-back': hexes(fits.dark(given.back) ? given.back : '#100a09').join(','),
+  };
+}
+
+/* ------------------------------------------------------------ its type */
+// Shown on each theme in the settings. A theme cannot replace these two.
+const SEALS = {
+  standard: ['Standard', 'M12 3l7 2.500v6c0 4.500-3 7.700-7 9.500-4-1.800-7-5-7-9.500v-6zM8.800 11.800l2.400 2.400 4.200-4.600'],
+  'non-standard': ['Non-standard', 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'],
+};
+function seal(type, size = 20) {
+  const [name, path] = SEALS[type];
+  return h(
+    'svg',
+    { width: size, height: size, viewBox: '0 0 24 24', class: 'l-seal', role: 'img', 'aria-label': name },
+    h('title', null, name),
+    h('path', { d: path }),
+  );
 }
 
 /* ----------------------------------------------------------------- icons */
@@ -226,6 +268,9 @@ function tailor(id, version, given) {
         ? api().getUrl('Lounge/Themes/' + encodeURIComponent(id) + '/' + name.split('/').map(encodeURIComponent).join('/')) + '?' + version
         : null,
     list = (v) => (Array.isArray(v) ? v : [v]).map(file).filter(Boolean);
+  const type = one(t.type, TYPES),
+    standard = type === 'standard',
+    fits = standard ? CHECKED : UNCHECKED;
   const colours = object(t.colours),
     posters = object(t.posters),
     pointer = object(t.pointer),
@@ -233,12 +278,12 @@ function tailor(id, version, given) {
     loading = object(t.loading),
     cats = object(t.categories),
     base = object(cats.shared),
-    first = shades({ ...colours, ...object(base.colours) });
+    first = shades({ ...colours, ...object(base.colours) }, fits);
   const parts = {};
   PLACES.forEach((place) => {
     const c = object(cats[place]),
       back = { ...object(base.background), ...object(c.background) },
-      own = shades(object(c.colours), first);
+      own = shades(object(c.colours), fits, first);
     const film = {
       video: file(back.video),
       small: file(back.videoSmall) || file(back.video),
@@ -249,9 +294,9 @@ function tailor(id, version, given) {
     parts[place] = {
       icon: file(c.icon || base.icon),
       colours: own,
-      onFilm: back.colours ? shades(object(back.colours), own) : own,
+      onFilm: back.colours ? shades(object(back.colours), fits, own) : own,
       film: film.video || film.picture ? film : null,
-      light: lighting({ ...object(base.light), ...object(c.light) }, own),
+      light: lighting({ ...object(base.light), ...object(c.light) }, own, fits),
     };
   });
   const font = (v) => {
@@ -272,8 +317,9 @@ function tailor(id, version, given) {
   const short = object(t.clips),
     noises = object(t.sounds);
   const icons = object(t.icons),
-    shade = isDark(colours.shade) ? colours.shade : '#0a0c16',
-    shadow = isDark(colours.shadow) ? colours.shadow : '#05060c',
+    shade = fits.dark(colours.shade) ? colours.shade : '#0a0c16',
+    shadow = fits.dark(colours.shadow) ? colours.shadow : '#05060c',
+    titles = fits.pale(colours.titles) ? colours.titles : null,
     panels = object(t.panels),
     opacity = number(panels.opacity, OPACITY, 0, 1);
   return {
@@ -288,7 +334,7 @@ function tailor(id, version, given) {
     buttons: {},
     icons: {},
     files: {
-      style: file(t.style),
+      style: standard ? null : file(t.style),
       buttons: Object.keys(ICONS)
         .filter((k) => isFile(icons[k]))
         .map((k) => [k, file(icons[k])]),
@@ -296,7 +342,8 @@ function tailor(id, version, given) {
       text: font(object(t.fonts).text),
     },
     frost: number(panels.frost, 0.5, 0, 1),
-    standard: !file(t.style),
+    type,
+    standard,
     backdrop: words(object(t.background).name, "The theme's own"),
     classes: [
       'shape-' + one(posters.shape, SHAPES),
@@ -304,6 +351,7 @@ function tailor(id, version, given) {
       'corners-' + one(t.corners, CORNERS),
       'buttons-' + one(t.buttons, BUTTONS),
       'moves-' + one(t.movement, MOVEMENTS),
+      isHex(panels.edge) ? 'edge-' + one(panels.edgeLine, LINES) : '',
       posters.float === false ? 'l-moored' : '',
       posters.shine === false && !file(posters.frame) ? 'l-matt' : '',
       file(posters.frame) ? 'l-framed' : '',
@@ -316,7 +364,11 @@ function tailor(id, version, given) {
       // Small pieces of glass are clear until the panels are more solid than usual.
       '--fill-small': String(Math.max(0, (opacity - OPACITY) / (1 - OPACITY))),
       '--shadow': hexes(shadow).join(','),
-      '--floor': isDark(colours.floor) ? colours.floor : blend(first.deep, first.accent, 0.1),
+      '--titles': titles,
+      '--headings': fits.pale(colours.headings) ? colours.headings : titles,
+      '--edge': isHex(panels.edge) ? hexes(panels.edge).join(',') : null,
+      ...carpentry(object(t.bookcase), fits),
+      '--floor': fits.dark(colours.floor) ? colours.floor : blend(first.deep, first.accent, 0.1),
       '--frame': file(posters.frame) ? 'url("' + file(posters.frame) + '")' : 'none',
       '--thumb': file(slider.picture) ? 'url("' + file(slider.picture) + '")' : null,
       '--thumb-w': file(slider.picture) ? number(slider.width, 44, 28, 90) + 'px' : null,

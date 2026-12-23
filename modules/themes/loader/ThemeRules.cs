@@ -13,12 +13,21 @@ public static class ThemeRules
 {
     private static readonly JsonObject _rules = Load();
 
-    /// <summary>Lists everything in a theme that Lounge would ignore or replace with its default, in plain words.</summary>
+    /// <summary>Whether a theme asks to be left as it is: nothing in it is checked, and it can have a stylesheet of its own.</summary>
+    public static bool Free(JsonObject theme) =>
+        theme["type"]?.GetValueKind() is JsonValueKind.String && theme["type"]!.GetValue<string>() == "non-standard";
+
+    /// <summary>Lists everything in a standard theme that Lounge would ignore or replace with its default, in plain words.</summary>
     public static IReadOnlyList<string> Check(JsonObject theme)
     {
         var problems = new List<string>();
         Walk(theme, _rules, string.Empty, problems);
         Inks(theme, string.Empty, problems);
+        if (theme.ContainsKey("style"))
+        {
+            problems.Add("style: is only used when the type is \"non-standard\".");
+        }
+
         return problems;
     }
 

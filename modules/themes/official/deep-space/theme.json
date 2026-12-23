@@ -1,5 +1,6 @@
 {
   // An example that uses most of the theme format: pictures, icons, pointer, slider, font, sounds and poster shape.
+  "type": "standard",
   "name": "Deep Space",
   "about": "Photographs from NASA's telescopes and spacecraft, with planets and satellites in the menu.",
   "author": "Lounge",

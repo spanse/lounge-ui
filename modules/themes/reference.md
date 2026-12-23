@@ -8,11 +8,14 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 
 | Setting | Meaning |
 |---|---|
+| `type` | `standard`, or `non-standard` to turn the checks off and use a `style`. `standard` if left out |
 | `name` | Shown in the settings |
 | `about`, `author` | One line each, shown in the settings |
 | `preview` | A picture for the settings, about 560 × 315. Without one, the theme's colours are shown |
 | `panels.opacity` | How solid the panels are, from `0` (clear) to `1` (solid). `0.3` if left out |
 | `panels.frost` | How blurred the background is behind the panels, from `0` (sharp) to `1` (very soft). `0.5` if left out |
+| `panels.edge` | The colour of a line around the panels. No line if left out |
+| `panels.edgeLine` | `single`, or `double` for a thicker line with dark edges |
 | `buttons` | `plain`, or `bubbles` for round buttons that look like bubbles |
 | `movement` | `plain`, or `jelly` for highlights and loading shapes that squash and swell |
 | `corners` | `round`, `soft` or `square` |
@@ -20,8 +23,13 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 | `colours.shade` | The panels. It has to be dark, as the text is white |
 | `colours.shadow` | Shadows under words. It has to be dark |
 | `colours.floor` | The page before anything has loaded. It has to be dark |
+| `colours.titles` | The name of the page, and of a film or series. It has to be light. White if left out |
+| `colours.headings` | The headings of sections. It has to be light. The same as `titles` if left out |
+| `bookcase.shelves` | The boards and sides of the bookcase in Bookshelf. Brown wood if left out |
+| `bookcase.trim` | The front edge of the boards. A lighter shade of `shelves` if left out |
+| `bookcase.back` | The back of the bookcase. It has to be dark |
 | `fonts.headings`, `fonts.text` | A font file, or several: `{ "files": ["a.woff2", "b.woff2"], "weight": "300 900" }` |
-| `style` | A stylesheet for anything not covered here. It may stop working when Lounge changes |
+| `style` | A stylesheet for anything not covered here, for a `non-standard` theme only. It may stop working when Lounge changes |
 
 ## Categories
 

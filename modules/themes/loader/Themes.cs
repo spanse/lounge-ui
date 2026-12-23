@@ -76,8 +76,12 @@ public class Themes
                 return new ThemeInfo(id, own, Stamp(folder), null, ["theme.json must start with { and end with }."]);
             }
 
-            problems.AddRange(ThemeRules.Check(theme));
-            Check(folder, theme, string.Empty, problems);
+            if (!ThemeRules.Free(theme))
+            {
+                problems.AddRange(ThemeRules.Check(theme));
+                Check(folder, theme, string.Empty, problems);
+            }
+
             return new ThemeInfo(id, own, Stamp(folder), theme, problems);
         }
         catch (JsonException e)

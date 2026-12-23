@@ -3,8 +3,10 @@
 ## 1.12.0.0
 
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
-- **Every theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
-- **Themes can set how solid and how frosted the panels are.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
+- **Themes are standard or non-standard**, with an icon for it in the settings. Only a non-standard theme can have a stylesheet of its own, and it is not checked.
+- **Every standard theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
+- **More for themes to change without a stylesheet:** how solid and how frosted the panels are, a line around them, the colour of titles and headings, and the bookcase.
+- **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 
 ## 1.11.0.0
 

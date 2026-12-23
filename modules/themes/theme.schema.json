@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "$ref": "#/definitions/words" },
+    "type": { "enum": ["standard", "non-standard"] },
     "name": { "$ref": "#/definitions/words" },
     "about": { "$ref": "#/definitions/words" },
     "author": { "$ref": "#/definitions/words" },
@@ -45,7 +46,9 @@
         "button": { "$ref": "#/definitions/gradient" },
         "shade": { "$ref": "#/definitions/dark" },
         "shadow": { "$ref": "#/definitions/dark" },
-        "floor": { "$ref": "#/definitions/dark" }
+        "floor": { "$ref": "#/definitions/dark" },
+        "titles": { "$ref": "#/definitions/pale" },
+        "headings": { "$ref": "#/definitions/pale" }
       }
     },
     "fonts": {
@@ -60,7 +63,19 @@
       "additionalProperties": false,
       "properties": {
         "opacity": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
-        "frost": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 }
+        "frost": { "description": "a number from 0 to 1", "type": "number", "minimum": 0, "maximum": 1 },
+        "edge": { "$ref": "#/definitions/colour" },
+        "edgeLine": { "enum": ["single", "double"] }
+      }
+    },
+    "bookcase": {
+      "description": "a group in { }",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shelves": { "$ref": "#/definitions/colour" },
+        "trim": { "$ref": "#/definitions/colour" },
+        "back": { "$ref": "#/definitions/dark" }
       }
     },
     "buttons": { "enum": ["plain", "bubbles"] },
@@ -239,6 +254,12 @@
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$",
       "minLight": 0.2
+    },
+    "pale": {
+      "description": "a light colour written as # and six digits, because what is behind it is dark",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "minLight": 0.45
     },
     "gradient": {
       "description": "a CSS gradient",

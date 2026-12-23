@@ -537,7 +537,7 @@ class App extends Component {
         return;
       }
       const still = this.still(img);
-      tank.tame(calmed(still));
+      tank.tame(look.standard ? calmed(still) : 1);
       tank.backing(still, true);
       return;
     }
@@ -549,7 +549,7 @@ class App extends Component {
     reel.addEventListener(
       'loadeddata',
       () => {
-        if (this.filmOn === f) tank.tame(calmed(reel));
+        if (this.filmOn === f) tank.tame(look.standard ? calmed(reel) : 1);
       },
       { once: true },
     );
@@ -887,7 +887,7 @@ class App extends Component {
                     ? h('img', { src: its.preview, alt: '', draggable: false })
                     : PLACES.map((p) => h('i', { key: p, style: { background: its.parts[p].colours.button } })),
                 ),
-                h('span', { class: 'l-called' }, h('b', null, its.name), on && icon('check', 20)),
+                h('span', { class: 'l-called' }, seal(its.type), h('b', null, its.name), on && icon('check', 20)),
               );
             }),
       ),
@@ -898,9 +898,12 @@ class App extends Component {
           .filter((its) => its.about)
           .map((its) => h('p', { key: 'about' }, its.about + (own && its.author ? ' By ' + its.author + '.' : ''))),
       all &&
-        s.admin &&
-        !look.standard &&
-        h('p', { key: 'styled' }, 'This theme has a stylesheet of its own, so a new version of Lounge may change how it looks.'),
+        h(
+          'p',
+          { key: 'types', class: 'l-types' },
+          h('span', null, seal('standard'), 'Standard: checked by Lounge'),
+          h('span', null, seal('non-standard'), 'Non-standard: has its own styling, not checked'),
+        ),
       all &&
         s.admin &&
         all
