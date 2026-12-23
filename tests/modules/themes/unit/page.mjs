@@ -1,13 +1,8 @@
-// Runs the theme loader's own script without a browser. Only what it needs before a page is drawn is given to it.
-import { readFileSync, readdirSync } from 'node:fs';
-import vm from 'node:vm';
+// The theme loader's own script, without a browser.
+import { names, read, run } from '../../../support/scripts.mjs';
 
-export const ROOT = new URL('../../../../', import.meta.url);
-export const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
-export const folders = (path) =>
-  readdirSync(new URL(path, ROOT), { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
+export { ROOT, read } from '../../../support/scripts.mjs';
+export const folders = (path) => names(path, 'isDirectory');
 // Notes that begin with // and a comma after the last value are allowed, as on the server.
 export const theme = (path) =>
   JSON.parse(
@@ -29,21 +24,4 @@ const SCRIPTS = [
 const NAMES =
   'tailor shades lighting bright contrast isFile PLACES SHAPES HOVERS CORNERS TRAILS CLICKS LOADERS BUTTONS MOVEMENTS LINES TYPES VOICES SUBJECTS SEALS DARK BACKDROP VIVID PALE ICONS VIEWS ROOM BACKS USUAL MOVES account changed resumed credited';
 
-export function page() {
-  const nothing = () => {};
-  const window = {
-    preact: { h: nothing, render: nothing, Component: class {}, createRef: nothing },
-    ApiClient: { getUrl: (path) => 'http://server/' + path },
-    addEventListener: nothing,
-    matchMedia: () => ({ matches: false, addEventListener: nothing }),
-  };
-  const document = {
-    currentScript: { src: 'http://server/Lounge/files/lounge.js' },
-    documentElement: { classList: { contains: () => false, add: nothing, remove: nothing, toggle: nothing } },
-    addEventListener: nothing,
-  };
-  const storage = { getItem: () => null, setItem: nothing, removeItem: nothing };
-  const context = vm.createContext({ window, document, localStorage: storage, sessionStorage: storage, console, setTimeout, clearTimeout });
-  const all = SCRIPTS.map(read).join('\n') + `\n;({ ${NAMES.split(' ').join(', ')} })`;
-  return vm.runInContext(all, context, { filename: 'lounge.js' });
-}
+export const page = () => run(SCRIPTS, NAMES);

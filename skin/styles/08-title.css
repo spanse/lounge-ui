@@ -157,11 +157,3 @@
 #lounge .info > .pulse {
   grid-column: 1/3;
 }
-#lounge .curator {
-  position: absolute;
-  top: 88px;
-  left: 32px;
-  right: 0;
-  bottom: 0;
-  display: flex;
-}

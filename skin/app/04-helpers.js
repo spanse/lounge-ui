@@ -5,7 +5,7 @@ const length = (ticks) => {
   const m = minutes(ticks);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 };
-const plural = (n, word) => n.toLocaleString() + ' ' + (n === 1 ? word : word.endsWith('y') ? word.slice(0, -1) + 'ies' : word + 's');
+const plural = (n, word) => n.toLocaleString() + ' ' + (n === 1 ? word : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' : word + 's');
 const joined = (parts) => parts.filter(Boolean).join('  ·  ');
 // The same, where a new line can start between two parts but not within one.
 const whole = (text) =>
@@ -32,3 +32,20 @@ const go = (path) => {
 };
 const epCode = (e) =>
   'S' + (e.ParentIndexNumber != null ? e.ParentIndexNumber : '?') + ' E' + (e.IndexNumber != null ? e.IndexNumber : '?');
+// A link to another site, opened outside the app.
+const web = (name, url) =>
+  h(
+    'a',
+    {
+      class: 'link',
+      href: url,
+      target: '_blank',
+      rel: 'noopener',
+      title: url,
+      onClick: (e) => {
+        e.preventDefault();
+        outside(url);
+      },
+    },
+    name,
+  );

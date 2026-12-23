@@ -718,7 +718,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         => show.Episodes.Where(e => e.IndexNumber is not null && !IsCredits(e.Path, e.RunTimeTicks)).GroupBy(e => Number(e)!.Value);
 
     // Four or more files with one number were most likely misread, not copies.
-    private static bool AreCopies(IEnumerable<Episode> l) => l.ToList() is var all && all.Count < 4 && all.Skip(1).All(e => SameEpisode(all[0].Path, e.Path));
+    private static bool AreCopies(IEnumerable<Episode> l) => l.ToList() is var all && all.Count < 4 && all.All(a => all.All(b => a == b || SameEpisode(a.Path, b.Path)));
 
     private static bool AreHalves(IEnumerable<Episode> l) => l.Select(e => HalfInFile(e.Path)).ToList() is var halves && halves.All(h => h is not null) && halves.Distinct().Count() == halves.Count && l.Select(e => CodeInFile(Path.GetFileName(e.Path))).Distinct().Count() == 1;
 

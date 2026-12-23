@@ -213,3 +213,19 @@ html.lounge-on,
 #lounge .link:hover {
   text-decoration-color: #fff;
 }
+@keyframes l-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes l-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes l-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}

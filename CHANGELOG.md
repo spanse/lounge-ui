@@ -8,6 +8,10 @@
 - **More for themes to change without a stylesheet:** how solid and how frosted the panels are, a line around them, the colour of titles and headings, and the bookcase.
 - A button gradient in the main `colours` of a theme now works. It was ignored before.
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
+- **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
+- **Curator** no longer takes files with the same number for copies when the titles in their names are different.
+- On a phone, Curator's bars for how much of a series is there stay within the screen.
+- "3 daies ago" is now "3 days ago".
 
 ## 1.11.0.0
 

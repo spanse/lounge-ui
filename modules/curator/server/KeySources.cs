@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using static Jellyfin.Plugin.Lounge.Curator.Web;
+using static Jellyfin.Plugin.Lounge.Web;
 
 namespace Jellyfin.Plugin.Lounge.Curator;
 
