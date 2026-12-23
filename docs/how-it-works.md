@@ -50,10 +50,13 @@ A module keeps its code, its files and its documentation together. The plugin bu
 | `loader/Themes.cs`, `ThemesController.cs` | Find the themes on the server and send their files |
 | `loader/ThemeRules.cs` | Checks each theme against `theme.schema.json` whenever it is read |
 | `loader/02-theme.js` | Fills in what a theme leaves out, and applies it. Nothing else reads a `theme.json` |
-| `loader/43-theme-options.css` | What `buttons` and `movement` look like |
+| `loader/43-theme-options.css` | What `buttons`, `movement`, `panels.edge` and the colours of titles and headings do |
 | `official/` | Installed beside the plugin, one folder for each theme |
 | `starter/` | Installed as `_starter`, and copied to the server's own themes folder the first time it is needed |
-| `check.py` | Checks that the schema, the code and the documentation list the same options |
+
+### `tests/`: unit tests and container tests
+
+One folder of each kind for every module that has tests. [Tests](../tests/README.md) says what they cover and how to run them.
 
 ### What each account has chosen
 

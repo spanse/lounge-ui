@@ -35,6 +35,7 @@ const GREY = '#8fb4e8',
 
 /* ---------------------------------------------------------------- colours */
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const isGradient = (v) => typeof v === 'string' && /^(linear|radial|conic)-gradient\([#\w\s.,%()-]+\)$/.test(v);
 const hexes = (v) => [1, 3, 5].map((i) => parseInt(v.substr(i, 2), 16));
 const blend = (a, b, k) => {
   const to = hexes(b);
@@ -81,13 +82,10 @@ function shades(given, fits, from = {}) {
       (v) => fits.ink(v, accent),
     ),
     deep: or('deep', () => blend(accent, '#080a12', 0.8), fits.dark),
-    button:
-      typeof given.button === 'string' && /^(linear|radial|conic)-gradient\([#\w\s.,%()-]+\)$/.test(given.button)
-        ? given.button
-        : 'linear-gradient(180deg, ' + light + ', ' + accent + ' 46%, ' + accent2 + ')',
+    button: or('button', () => 'linear-gradient(180deg, ' + light + ', ' + accent + ' 46%, ' + accent2 + ')', isGradient),
   };
 }
-const number = (v, or, least = 0, most = 2) => (typeof v === 'number' && isFinite(v) ? Math.max(least, Math.min(most, v)) : or);
+const number = (v, or, least = 0, most = 2) => (typeof v === 'number' && v >= least && v <= most ? v : or);
 // The animated light behind the page, used wherever a theme has no picture or video.
 function lighting(given, c, fits) {
   const pick = (key, or, ok = fits.backdrop) => (ok(given[key]) ? given[key] : or),
@@ -238,7 +236,14 @@ function mark(place, size = 28) {
 const object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const words = (v, or = '') => (typeof v === 'string' ? v.slice(0, 200) : or);
 const one = (v, list) => (list.includes(v) ? v : list[0]);
-const isFile = (v) => typeof v === 'string' && /^[^:?#\\]+\.\w+$/.test(v) && v[0] !== '/' && !v.split('/').includes('..');
+// A file in the theme's folder, of a kind that fits where it is used.
+const PICTURE = /\.(svg|png|jpe?g|webp|gif|avif)$/i,
+  DRAWING = /\.svg$/i,
+  VIDEO = /\.(webm|mp4)$/i,
+  AUDIO = /\.(ogg|mp3|wav)$/i,
+  FONT = /\.(woff2?|ttf|otf)$/i,
+  STYLE = /\.css$/i;
+const isFile = (v, kind) => typeof v === 'string' && /^[^:?#\\]+$/.test(v) && kind.test(v) && v[0] !== '/' && !v.split('/').includes('..');
 
 // Reads the settings a theme starts with into the names that the settings page uses.
 function preset(given) {
@@ -263,11 +268,11 @@ function preset(given) {
 // Turns a theme.json into a theme with nothing missing. It loads no files yet.
 function tailor(id, version, given) {
   const t = object(given),
-    file = (name) =>
-      isFile(name)
+    file = (name, kind = PICTURE) =>
+      isFile(name, kind)
         ? api().getUrl('Lounge/Themes/' + encodeURIComponent(id) + '/' + name.split('/').map(encodeURIComponent).join('/')) + '?' + version
         : null,
-    list = (v) => (Array.isArray(v) ? v : [v]).map(file).filter(Boolean);
+    list = (v) => (Array.isArray(v) ? v : [v]).map((one) => file(one, FONT)).filter(Boolean);
   const type = one(t.type, TYPES),
     standard = type === 'standard',
     fits = standard ? CHECKED : UNCHECKED;
@@ -285,8 +290,8 @@ function tailor(id, version, given) {
       back = { ...object(base.background), ...object(c.background) },
       own = shades(object(c.colours), fits, first);
     const film = {
-      video: file(back.video),
-      small: file(back.videoSmall) || file(back.video),
+      video: file(back.video, VIDEO),
+      small: file(back.videoSmall, VIDEO) || file(back.video, VIDEO),
       picture: file(back.picture),
       shade: number(back.shade, 0, 0, 1),
       credit: object(back.credit),
@@ -305,14 +310,14 @@ function tailor(id, version, given) {
   };
   // A sound is a file, notes or 'none', or a list of these, where each can say how often it is heard.
   const heard = (v) => {
-    if (isFile(v)) return file(v);
+    if (isFile(v, AUDIO)) return file(v, AUDIO);
     if (Array.isArray(v)) return v.map((one) => (typeof one === 'number' ? one : heard(one)));
-    return v && typeof v === 'object' ? { ...v, file: file(v.file) } : v;
+    return v && typeof v === 'object' ? { ...v, file: file(v.file, AUDIO) } : v;
   };
   const clip = (v) => {
     const c = object(v),
-      video = file(c.video);
-    return video ? { video, small: file(c.videoSmall) || video, sound: file(c.sound), daily: c.every === 'day' } : null;
+      video = file(c.video, VIDEO);
+    return video ? { video, small: file(c.videoSmall, VIDEO) || video, sound: file(c.sound, AUDIO), daily: c.every === 'day' } : null;
   };
   const short = object(t.clips),
     noises = object(t.sounds);
@@ -334,10 +339,10 @@ function tailor(id, version, given) {
     buttons: {},
     icons: {},
     files: {
-      style: standard ? null : file(t.style),
+      style: standard ? null : file(t.style, STYLE),
       buttons: Object.keys(ICONS)
-        .filter((k) => isFile(icons[k]))
-        .map((k) => [k, file(icons[k])]),
+        .filter((k) => isFile(icons[k], DRAWING))
+        .map((k) => [k, file(icons[k], DRAWING)]),
       headings: font(object(t.fonts).headings),
       text: font(object(t.fonts).text),
     },

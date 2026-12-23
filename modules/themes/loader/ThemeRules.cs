@@ -11,6 +11,9 @@ namespace Jellyfin.Plugin.Lounge;
 /// </summary>
 public static class ThemeRules
 {
+    // The accent of a theme that gives none, as GREY in 02-theme.js.
+    private const string Usual = "#8fb4e8";
+
     private static readonly JsonObject _rules = Load();
 
     /// <summary>Whether a theme asks to be left as it is: nothing in it is checked, and it can have a stylesheet of its own.</summary>
@@ -22,7 +25,7 @@ public static class ThemeRules
     {
         var problems = new List<string>();
         Walk(theme, _rules, string.Empty, problems);
-        Inks(theme, string.Empty, problems);
+        Inks(theme, problems);
         if (theme.ContainsKey("style"))
         {
             problems.Add("style: is only used when the type is \"non-standard\".");
@@ -131,25 +134,36 @@ public static class ThemeRules
         };
     }
 
-    // Text on the coloured buttons has to be easy to read, wherever a theme sets both colours.
-    private static void Inks(JsonObject group, string where, List<string> problems)
+    // Text on the coloured buttons has to be easy to read. A group without an accent uses the one it would get from the theme.
+    private static void Inks(JsonObject theme, List<string> problems)
     {
-        if (Colour(group["accent"]) is { } accent && Colour(group["ink"]) is { } ink)
+        var parts = theme["categories"] as JsonObject;
+        var first = Ink(theme, Usual, "colours", problems);
+        var shared = parts?["shared"] as JsonObject;
+        first = Ink(shared, first, "categories.shared.colours", problems);
+        foreach (var (name, part) in parts ?? [])
+        {
+            var own = name == "shared" ? first : Ink(part as JsonObject, first, $"categories.{name}.colours", problems);
+            Ink((part as JsonObject)?["background"] as JsonObject, own, $"categories.{name}.background.colours", problems);
+        }
+    }
+
+    // Checks one group of colours, and returns its accent.
+    private static string Ink(JsonObject? holder, string inherited, string where, List<string> problems)
+    {
+        var group = holder?["colours"] as JsonObject;
+        var least = _rules["definitions"]!["vivid"]!["minLight"]!.GetValue<double>();
+        var accent = Colour(group?["accent"]) is { } given && Light(given) >= least ? given : inherited;
+        if (Colour(group?["ink"]) is { } ink)
         {
             var (a, b) = (Light(accent), Light(ink));
             if ((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05) < 4.5)
             {
-                problems.Add($"{where}ink: is hard to read on the accent. Leave it out, or make one of them lighter or darker.");
+                problems.Add($"{where}.ink: is hard to read on the accent. Leave it out, or make one of them lighter or darker.");
             }
         }
 
-        foreach (var (key, value) in group)
-        {
-            if (value is JsonObject inner)
-            {
-                Inks(inner, $"{where}{key}.", problems);
-            }
-        }
+        return accent;
     }
 
     private static string? Colour(JsonNode? node) =>

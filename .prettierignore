@@ -1,2 +1,8 @@
 skin/vendor/
 dist/
+# A theme that cannot be read, on purpose.
+tests/container/fixtures/broken/
+tests/container/node_modules/
+tests/container/.auth/
+tests/container/test-results/
+tests/container/playwright-report/

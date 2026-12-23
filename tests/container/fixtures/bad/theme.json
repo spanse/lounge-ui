@@ -1,0 +1,12 @@
+{
+  // A standard theme in which every value is wrong.
+  "type": "standard",
+  "name": "Bad values",
+  "settings": { "background": "video", "sounds": "Loud" },
+  "colours": { "accent": "#101010", "shade": "#ffffff", "titles": "#200000", "headings": "#333333" },
+  "panels": { "opacity": 7, "edge": "gold" },
+  "bookcase": { "shelves": "wood", "back": "#ffffff" },
+  "corners": "pointy",
+  "preview": "gone.png",
+  "style": "style.css"
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" onload="window.pwned = 1">
+  <script>window.pwned = 1</script>
+  <circle id="dot" cx="12" cy="12" r="8" fill="#e2b04a" onclick="window.pwned = 1"/>
+  <image href="https://example.com/a.png" width="4" height="4"/>
+</svg>

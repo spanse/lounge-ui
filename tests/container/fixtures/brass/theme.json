@@ -1,0 +1,13 @@
+{
+  // Every option that only a few themes use, each with a good value.
+  "type": "standard",
+  "name": "Brass",
+  "settings": { "background": "theme", "sounds": "Off" },
+  "colours": { "accent": "#e2b04a", "titles": "#fff3d6", "headings": "#ecd296" },
+  "panels": { "opacity": 0.8, "frost": 1, "edge": "#c8963a", "edgeLine": "double" },
+  "bookcase": { "shelves": "#4a4f56", "trim": "#e2b04a", "back": "#0c0a08" },
+  "corners": "square",
+  "buttons": "bubbles",
+  "movement": "jelly",
+  "categories": { "films": { "icon": "films.svg" } }
+}

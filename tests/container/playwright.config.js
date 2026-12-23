@@ -1,0 +1,28 @@
+import { defineConfig } from '@playwright/test';
+import { URL } from './server.js';
+
+export default defineConfig({
+  testDir: '.',
+  globalSetup: './setup.js',
+  // An account's theme is kept on the server, so two tests at once would change it for each other.
+  workers: 1,
+  timeout: 60000,
+  expect: { timeout: 15000 },
+  forbidOnly: !!process.env.CI,
+  // A test that only passes the second time is reported as flaky, and has to be looked at.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: URL,
+    storageState: '.auth/admin.json',
+    viewport: { width: 1280, height: 760 },
+    screenshot: 'only-on-failure',
+    trace: 'on-first-retry',
+    launchOptions: {
+      // Another Chromium than Playwright's own, if there is one.
+      executablePath: process.env.CHROMIUM || undefined,
+      // Draws WebGL without a graphics card.
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
+  },
+});
