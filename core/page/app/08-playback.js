@@ -1,9 +1,13 @@
 // Playing something.
 // Jellyfin's own player does the playing: the server is asked to send this app a play command.
+async function ownSession() {
+  const c = api(),
+    sessions = await c.getSessions({ deviceId: c.deviceId() });
+  return sessions.find((s) => s.UserId === c.getCurrentUserId()) || sessions[0];
+}
 async function play(item) {
   const c = api();
-  const sessions = await c.getSessions({ deviceId: c.deviceId() });
-  const mine = sessions.find((s) => s.UserId === c.getCurrentUserId()) || sessions[0];
+  const mine = await ownSession();
   if (!mine) throw new Error('This app has no session on the server.');
   const { id, at, shuffle, ...picked } = item;
   await c.sendPlayCommand(mine.Id, {
@@ -12,6 +16,12 @@ async function play(item) {
     StartPositionTicks: at || 0,
     ...picked,
   });
+}
+
+// When any of these was last started, by the server's clock.
+async function lastStarted(ids, userId) {
+  const { Items } = await get('Items', { userId, Ids: ids, EnableImages: false, EnableTotalRecordCount: false });
+  return Items.map((i) => (i.UserData || {}).LastPlayedDate || '').join();
 }
 
 async function whatToPlay(t, userId) {

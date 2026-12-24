@@ -74,7 +74,10 @@ window.Lounge = {
     sounds.hush();
     if (tank) tank.stop();
     if (app && app.state.watching) app.watch(false);
-    if (app) clearTimeout(app.playTimer);
+    if (app) {
+      clearTimeout(app.playTimer);
+      app.playTimer = 0;
+    }
   },
   reset() {
     player.hide();

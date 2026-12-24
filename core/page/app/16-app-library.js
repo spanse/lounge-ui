@@ -284,21 +284,47 @@ extend(
           t && t.t,
         );
       try {
-        const [item] = await Promise.all([getItem(), clips.play()]);
+        const ready = async () => {
+          const item = await getItem();
+          return [item, await lastStarted(item.id, this.props.userId).catch(() => null)];
+        };
+        const [[item, before]] = await Promise.all([ready(), clips.play()]);
         await play(item);
-        clearTimeout(this.playTimer);
-        // If the app never picked the command up, hand over to Jellyfin's own page for it.
-        this.playTimer = setTimeout(() => {
-          const showing = document.documentElement.classList.contains('lounge-on');
-          this.setState({ busy: false });
-          if (showing) go('#/details?id=' + item.id + '&serverId=' + api().serverId());
-        }, 8000);
+        this.follow(item, before, 4);
       } catch (e) {
         this.setState({ busy: false });
         this.say('Could not start playback. ' + (e.message || ''), e);
       } finally {
         this.starting = false;
       }
+    }
+    // Lounge is paused as soon as the player shows. Until then, look every two seconds at what became of it.
+    follow(item, before, left) {
+      clearTimeout(this.playTimer);
+      const turn = (this.playTimer = setTimeout(async () => {
+        let stopped = false;
+        try {
+          stopped =
+            before !== null && (await lastStarted(item.id, this.props.userId)) !== before && !((await ownSession()) || {}).NowPlayingItem;
+        } catch (e) {
+          console.warn('Lounge could not ask what is playing.', e);
+        }
+        if (this.gone || this.playTimer !== turn || !document.documentElement.classList.contains('lounge-on')) return;
+        if (stopped) {
+          // A file can say that it is longer than it is, and then a saved position lies past its end.
+          this.setState({ busy: false });
+          this.say(
+            'This stopped as soon as it started.' +
+              (item.at ? (this.state.phone ? ' Choose Restart' : ' Choose Restart under More...') + ' to play it from the beginning.' : ''),
+          );
+          this.refresh();
+        } else if (left > 1) this.follow(item, before, left - 1);
+        else {
+          // The app never picked the command up, so hand over to Jellyfin's own page for it.
+          this.setState({ busy: false });
+          go('#/details?id=' + item.id + '&serverId=' + api().serverId());
+        }
+      }, 2000));
     }
     playTitle(t, picked) {
       this.start(async () => ({ ...(await whatToPlay(t, this.props.userId)), ...picked }));

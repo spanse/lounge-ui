@@ -50,3 +50,37 @@ test('says when a film cannot be started', async ({ lounge, page }) => {
   await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
   lounge.errors.splice(0);
 });
+
+// What the app does with the command to play: it starts and stops again without ever showing the player, or nothing at all.
+const instead = (page, reports) =>
+  page.route('**/Sessions/*/Playing?*', async (route) => {
+    const request = route.request(),
+      headers = { ...(await request.allHeaders()), 'content-type': 'application/json' },
+      ItemId = new URL(request.url()).searchParams.get('ItemIds');
+    for (const what of reports)
+      await page.request.post('/Sessions/Playing' + what, { headers, data: { ItemId, PlaySessionId: 'short', PositionTicks: 300e7 } });
+    await route.fulfill({ status: 204 });
+  });
+
+test('stays on the page when a film stops as soon as it starts', async ({ lounge, page }) => {
+  await change((await library()).find('Moss'), { PlaybackPositionTicks: 300e7 });
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await instead(page, ['', '/Stopped']);
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(lounge.root.locator('.note')).toHaveText(
+    'This stopped as soon as it started. Choose Restart under More... to play it from the beginning.',
+  );
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
+  await lounge.root.getByRole('button', { name: 'More...' }).first().click();
+  await expect(lounge.root.getByRole('button', { name: /Restart|Play from the start/ }).first()).toBeVisible();
+  expect(new URL(page.url()).hash).toMatch(/^#\/home/);
+});
+
+test('opens Jellyfin’s own page when the app does not react', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await instead(page, []);
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(page).toHaveURL(/#\/details\?id=/);
+});
