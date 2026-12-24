@@ -11,7 +11,7 @@ extend(
       if (!this.visible() || clips.skip || e.altKey || e.metaKey) return;
       // Focus rings show while the keyboard is in use, not after a mouse click.
       document.documentElement.classList.add('lounge-keys');
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
       if (this.state.watching) {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.another(e.key === 'ArrowLeft' ? -1 : 1);
         else if (!e.ctrlKey && e.key !== 'Shift') this.watch(false);

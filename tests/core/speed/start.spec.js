@@ -87,6 +87,28 @@ test('finds out about hardware acceleration without holding up the page', async 
   expect(await page.evaluate(() => window.contexts), 'WebGL contexts made on the page').toBe(0);
 });
 
+test('finds out only once nobody does anything', async ({ meter, page }) => {
+  let told = 0;
+  page.on('request', (r) => r.url().endsWith('/Lounge/Settings/Device') && told++);
+  await page.addInitScript(() => {
+    const real = window.Worker;
+    window.workers = 0;
+    window.Worker = function (...all) {
+      if (/^blob:/.test(all[0])) window.workers++;
+      return new real(...all);
+    };
+  });
+  await meter.open();
+  await page.reload();
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.move(600 + i * 10, 300);
+    await meter.wait(500);
+  }
+  expect(await page.evaluate(() => window.workers)).toBe(0);
+  told = 0;
+  await expect.poll(() => told, { timeout: 15000 }).toBe(1);
+});
+
 test('nor when the settings are opened before that', async ({ lounge, page }) => {
   await countContexts(page);
   await lounge.openSettings();

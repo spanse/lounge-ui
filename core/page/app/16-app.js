@@ -96,7 +96,7 @@ class App extends Component {
     this.way = 1;
     this.onPress = (e) => {
       document.documentElement.classList.remove('lounge-keys');
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
       this.pressed = { x: e.clientX, y: e.clientY };
       if (!this.visible() || clips.skip) return;
       if (this.state.watching) {
@@ -126,10 +126,10 @@ class App extends Component {
         sounds.tap();
     };
     this.onTouch = () => {
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
     };
     this.onStir = (e) => {
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
       if (live()) tank.pointer(e.clientX, e.clientY);
       if (this.state.watching && Date.now() - this.since > 900) this.watch(false);
     };
@@ -145,7 +145,7 @@ class App extends Component {
     addEventListener('wheel', this.onStir, { passive: true });
     addEventListener('touchmove', this.onTouch, { passive: true });
     moves.mount(this.wings.current);
-    this.stirred = Date.now();
+    this.stirred = this.used = Date.now(); // used: the last input. stirred also counts what keeps the page from fading.
     // After a few minutes without input, the page fades and only the background is shown.
     this.idleTimer = setInterval(() => {
       if (!this.visible() || !live() || this.state.back === 'art') {

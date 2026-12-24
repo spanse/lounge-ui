@@ -72,8 +72,13 @@ extend(
     // account knows what its last connected device can show.
     connected() {
       clearTimeout(this.connectedTimer);
-      // Finding out can take a WebGL context, so it waits until the page is there, and does not hold it up.
+      // Finding out can take a WebGL context. Making the first one keeps some browsers from drawing for a moment, so this waits
+      // until the page is there and nobody has done anything for three seconds.
       this.connectedTimer = setTimeout(async () => {
+        if (!acceleration() && Date.now() - this.used < 2900) {
+          this.connected();
+          return;
+        }
         const { accelerated, renderer } = tank ? await tank.learn() : NO_WEBGL;
         if (this.gone) return;
         try {
