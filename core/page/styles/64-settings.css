@@ -60,7 +60,6 @@
   min-height: 42px;
   padding: 8px 14px;
   border-radius: 14px;
-  white-space: normal;
   transition: transform 0.2s;
 }
 #lounge .l-brief .l-choice {
@@ -82,6 +81,7 @@
   flex: 1;
   min-width: 0;
   font-weight: 700;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 #lounge .l-name svg {
