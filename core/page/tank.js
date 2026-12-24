@@ -109,6 +109,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     on = false,
     raf = 0,
     last = 0,
+    looked = 0,
     T = 40 + Math.random() * 200,
     P = {},
     buf = {},
@@ -481,12 +482,17 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     if (detail === 'Still') return glassOnly;
     if (!back.now) return since > SLOW() ? 'all' : glassOnly;
     if (back.on < 1 || back.was || !back.now.ready) return 'all';
-    return (art.mix > 0 || back.now.drift) && since > 15 ? 'all' : glassOnly;
+    // A picture drifts about a pixel a second, so it needs no more than the drawn scene, unless something else moves too.
+    return (art.mix > 0 || back.now.drift) && since > (art.mix > 0 || now - stirred < 1200 ? 15 : SLOW()) ? 'all' : glassOnly;
   }
-  // Looking for changes takes time as well. While only the drawn scene moves and nobody does anything, nothing else can change
+  // Looking for changes takes time as well. While only the background moves and nobody does anything, nothing else can change
   // from one picture to the next.
   const quiet = (now) =>
-    !back.now && !back.was && !motes.length && now - stirred > 1200 && !(window.LoungeMoves && window.LoungeMoves.running);
+    !motes.length &&
+    now - stirred > 1200 &&
+    !(window.LoungeMoves && window.LoungeMoves.running) &&
+    (!back.now ? !back.was : back.now.ready && back.on === 1 && !back.was && !art.mix);
+  const filming = () => detail !== 'Still' && !!back.now && isFilm(back.now);
   function wake() {
     stirred = performance.now();
     if (!nap) return;
@@ -667,13 +673,20 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
   function frame(now) {
     raf = 0;
     if (!on) return;
-    const gap = last ? now - last : 16;
-    last = now;
+    const gap = last ? now - last : 16,
+      since = looked ? now - looked : 16; // the time between two pictures on the screen
+    looked = now;
     try {
       if (detail !== 'Still') {
         keepAwake(back.now);
         keepAwake(back.was);
       }
+      // A screen can show more pictures than the video has.
+      if (filming() && quiet(now) && (!waiting(back.now) || (detail === 'Low' && now - drawn < 30))) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      last = now;
       step(Math.min(napped ? 0.2 : 0.05, gap / 1000) * (api.calm ? 0.12 : 1));
       const what = due(now);
       if (what) {
@@ -682,7 +695,10 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
           stale = false;
         }
         draw(what);
-        if (detail === 'Still') films(false);
+        if (detail === 'Still') {
+          films(false);
+          stirred = now; // something is still fading
+        }
       }
     } catch (e) {
       api.stop();
@@ -690,7 +706,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       return;
     }
     // The time slept says nothing about how fast this computer is.
-    if (!api.fixed && !napped) pace(gap);
+    if (!api.fixed && !napped) pace(since);
     napped = 0;
     if (!on) return;
     // With no graphics card at all the tank only moves now and then, and leaves the time to the page.
@@ -698,7 +714,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       timer = setTimeout(() => {
         if (on) raf = requestAnimationFrame(frame);
       }, rest);
-    else if (quiet(now)) {
+    else if (quiet(now) && !filming()) {
       napped = detail === 'Still' ? 145 : Math.max(4, SLOW() - (performance.now() - drawn) - 4);
       nap = setTimeout(() => {
         nap = 0;
@@ -815,7 +831,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     resume() {
       if (gl && !on) {
         on = true;
-        last = 0;
+        last = looked = 0;
         films(true);
         stale = true;
         raf = requestAnimationFrame(frame);
