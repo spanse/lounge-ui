@@ -1,0 +1,126 @@
+// The keyboard, the mouse, and where the list is.
+extend(
+  App,
+  class {
+    visible() {
+      return (
+        document.documentElement.classList.contains('lounge-on') && !document.querySelector('.dialogContainer .opened, .dialog.opened')
+      );
+    }
+    onKey(e) {
+      if (!this.visible() || clips.skip || e.altKey || e.metaKey) return;
+      // Focus rings show while the keyboard is in use, not after a mouse click.
+      document.documentElement.classList.add('lounge-keys');
+      this.stirred = Date.now();
+      if (this.state.watching) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.another(e.key === 'ArrowLeft' ? -1 : 1);
+        else if (!e.ctrlKey && e.key !== 'Shift') this.watch(false);
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      // While something is starting to play, the page stays as it is.
+      if (this.state.busy && !e.ctrlKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (this.state.asking) {
+        if (/^(Escape|Backspace|BrowserBack)$/.test(e.key)) {
+          this.setState({ asking: false });
+          e.preventDefault();
+        }
+        if (e.key !== 'Tab') e.stopPropagation();
+        return;
+      }
+      const s = this.state,
+        typing = e.target.tagName === 'INPUT' && e.target.type !== 'range';
+      if (e.ctrlKey && e.key.toLowerCase() === 'f') {
+        this.search.current.focus();
+        this.search.current.select();
+        e.preventDefault();
+      } else if (e.ctrlKey) return;
+      else if (e.key === 'Escape' || (e.key === 'Backspace' && !typing) || e.key === 'BrowserBack') {
+        if (!this.back()) {
+          if (typing) e.target.blur();
+          else return;
+        }
+        e.preventDefault();
+      } else if (
+        !typing &&
+        !s.open &&
+        !s.curator &&
+        !s.prefs &&
+        (s.view === 'Flow' || (s.view === 'Bookshelf' && !e.target.closest('.menu,.bar'))) &&
+        e.target.type !== 'range' &&
+        (s.view === 'Flow' ? /^(ArrowLeft|ArrowRight|PageUp|PageDown|Home|End)$/ : /^(Arrow.*|PageUp|PageDown|Home|End)$/).test(e.key)
+      ) {
+        if (/^Arrow(Up|Down)$/.test(e.key)) {
+          if (this.row.current) this.row.current.line(e.key === 'ArrowUp' ? -1 : 1);
+        } else this.step({ ArrowLeft: -1, ArrowRight: 1, PageUp: -8, PageDown: 8, Home: -1e6, End: 1e6 }[e.key]);
+        e.preventDefault();
+      } else if (!typing && e.target.type !== 'range' && !/^(Enter| |Tab|Arrow.*)$/.test(e.key)) return;
+      // Keep Jellyfin's own shortcuts from also acting on the hidden page.
+      e.stopPropagation();
+    }
+    onMouse(e) {
+      if (e.button === 3 && this.visible() && (this.state.busy || this.back())) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    step(n) {
+      if (this.row.current) this.row.current.nudge(n);
+    }
+    // While the row spins only the slider follows. The rest of the page waits until it slows down.
+    onPass(at) {
+      if (this.passed !== undefined && this.passed !== at) sounds.step();
+      this.passed = at;
+      const bar = this.slider.current;
+      if (bar && !this.sliding) bar.value = at;
+      if (this.count.current && !this.sliding) this.count.current.firstChild.data = at + 1;
+      if (this.letters.current) this.letters.current.mark(at);
+    }
+    here() {
+      const s = this.state,
+        box = this.pane.current;
+      if (s.view === 'Flow' || s.view === 'Bookshelf') return this.row.current ? this.row.current.near() : 0;
+      if (!box) return 0;
+      // Just after a jump it is the title jumped to, which may sit partway along the top row.
+      if (this.jumped && Math.abs(this.jumped.top - box.scrollTop) < 2) return this.jumped.at;
+      // Otherwise the first one not scrolled past.
+      const l = box.querySelectorAll('.tile,.line'),
+        top = box.getBoundingClientRect().top + 30 + this.heads();
+      let a = 0,
+        b = l.length - 1;
+      while (a < b) {
+        const m = (a + b) >> 1;
+        if (l[m].getBoundingClientRect().bottom > top) b = m;
+        else a = m + 1;
+      }
+      return a;
+    }
+    // The names over the list's columns stay at the top while it scrolls, and cover this much of it.
+    heads() {
+      const el = this.pane.current && this.pane.current.querySelector('.l-heads');
+      return el ? el.offsetHeight : 0;
+    }
+    jump(at) {
+      if (at < 0) return;
+      if (this.state.view === 'Flow' || this.state.view === 'Bookshelf') {
+        this.row.current.go(at);
+        return;
+      }
+      this.setState(
+        (s) => ({ shown: Math.max(s.shown, at + PAGE) }),
+        () => {
+          const box = this.pane.current,
+            el = box.querySelectorAll('.tile,.line')[at];
+          box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 14 - this.heads();
+          this.jumped = { at, top: box.scrollTop };
+          if (this.letters.current) this.letters.current.mark(at);
+        },
+      );
+    }
+  },
+);
