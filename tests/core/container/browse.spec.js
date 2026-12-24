@@ -270,6 +270,7 @@ const watch = (page) =>
   });
 // Once everything is still, every title is where it belongs.
 async function settled(lounge) {
+  await expect(lounge.root.locator('.main .ghost')).toHaveCount(0);
   await expect
     .poll(() =>
       lounge.root.evaluate((el) =>
@@ -360,6 +361,20 @@ for (const [name, where, shows] of [
         await expect(lounge.root.locator('.title')).toHaveCount(0);
         await expect(heading(lounge)).toHaveText('Series');
         await expect(lounge.root.locator('.bar .n')).toHaveText('600 titles');
+      });
+
+      test('sorts at once while the pictures are still loading', async ({ lounge, page }) => {
+        await page.route(/\/Images\//, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.fallback();
+        });
+        await lounge.open();
+        await expect(lounge.root.locator('.main .ghost')).toHaveCount(1);
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await settled(lounge);
+        expect(await page.evaluate(() => window.moved.filter((m) => m.leaves).length)).toBe(0);
+        await expect(lounge.root.locator(where).first()).toContainText(shows);
       });
 
       test('ends in the right order after quick changes of mind', async ({ lounge }) => {

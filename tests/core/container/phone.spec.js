@@ -23,6 +23,17 @@ test('has the library along the bottom, and Back, Search and Options at the top'
   await expect(lounge.titles()).toHaveCount(3);
 });
 
+test('keeps what is chosen before the library is there', async ({ lounge, page }) => {
+  await page.route(/\/Items\?/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fallback();
+  });
+  await page.goto('/web/#/home');
+  await tab(lounge, 'Films').tap();
+  await expect(lounge.root.locator('.scroll .tile')).toHaveCount(3);
+  await expect(heading(lounge)).toHaveText('Films');
+});
+
 test('keeps the menu open while libraries are chosen, and closes it for another page', async ({ lounge }) => {
   await lounge.open();
   await tab(lounge, 'Menu').tap();

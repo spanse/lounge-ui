@@ -14,7 +14,8 @@ extend(
         // Libraries can be removed between visits, so drop filters that no longer exist.
         const picks = this.state.picks.filter((id) => data.libs.some((l) => l.Id === id));
         this.setState({ data, admin: !!can.IsAdministrator, curate: !!(can.IsAdministrator || can.EnableCollectionManagement) }, () =>
-          this.settle({ picks, kind: waiting ? 'resume' : 'all' }),
+          // On a phone, a part of the library can be chosen before it is here.
+          this.settle({ picks, kind: this.early ? this.state.kind : waiting ? 'resume' : 'all' }),
         );
         this.loadSets(data);
         this.countEpisodes(data);
@@ -173,6 +174,7 @@ extend(
     // Change what is listed. back: this returns to a list, which is then where it was left.
     filter(change, stay, back) {
       this.leaving = !!back;
+      if (!this.state.data) this.early = true;
       // Typing changes the list with every letter, so nothing flies about then.
       if (stay || Object.keys(change).join() === 'q' || !this.shuffles()) this.settle(change, stay);
       else this.shift(change);
@@ -185,10 +187,20 @@ extend(
       }
       this.setState((s) => this.after(s, change, stay));
     }
-    // Only from one list to another, and only where things move.
+    // Only from one list to another, and only where things move. While the pictures of a list are still loading, there is
+    // nothing in sight that could leave.
     shuffles() {
-      const s = this.state;
-      return !!(s.data && this.mainBox.current && this.page(s)[0] === 'list' && !s.watching && this.lively() && this.visible());
+      const s = this.state,
+        main = this.mainBox.current;
+      return !!(
+        s.data &&
+        main &&
+        !main.querySelector('.ghost') &&
+        this.page(s)[0] === 'list' &&
+        !s.watching &&
+        this.lively() &&
+        this.visible()
+      );
     }
     // The page keeps the old titles until those that leave are gone.
     shift(change) {
