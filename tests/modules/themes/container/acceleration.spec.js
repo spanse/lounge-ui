@@ -32,7 +32,7 @@ test.describe('with a theme that has videos', () => {
   test('shows its still picture without hardware acceleration, and fetches no video', async ({ lounge, page }) => {
     const asked = videos(page);
     await lounge.openSettings();
-    await expect(lounge.root.locator('.app.l-still .scene canvas.l-whole')).toBeVisible();
+    await expect(lounge.root.locator('.app.l-still .scene canvas.l-whole').last()).toBeVisible();
     const back = lounge.root.getByRole('group', { name: 'Background', exact: true });
     await expect(back.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
     await expect(back.getByRole('button').first()).toBeEnabled();
@@ -40,7 +40,7 @@ test.describe('with a theme that has videos', () => {
     await back.getByRole('button', { name: 'Artwork from the title' }).click();
     await expect(lounge.root.locator('.app.back-art')).toBeVisible();
     await back.getByRole('button').first().click();
-    await expect(lounge.root.locator('.app.l-still .scene canvas.l-whole')).toBeVisible();
+    await expect(lounge.root.locator('.app.l-still .scene canvas.l-whole').last()).toBeVisible();
     expect(asked).toEqual([]);
   });
   test.describe('and hardware acceleration', () => {
@@ -48,7 +48,11 @@ test.describe('with a theme that has videos', () => {
     test('fetches the video that the chosen detail needs', async ({ lounge, page }) => {
       const { id } = await signIn(ADMIN),
         asked = videos(page);
-      await page.addInitScript((key) => localStorage.getItem(key) || localStorage.setItem(key, '{"detail":"Still"}'), 'lounge-' + id);
+      await page.addInitScript((key) => {
+        if (sessionStorage.getItem('chosen')) return;
+        sessionStorage.setItem('chosen', '1');
+        localStorage.setItem(key, '{"detail":"Still"}');
+      }, 'lounge-' + id);
       const still = page.waitForRequest(/aquarium\/pictures\/everything\.jpg/);
       await lounge.openSettings();
       await still;

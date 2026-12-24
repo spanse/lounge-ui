@@ -52,6 +52,25 @@ const MARKS = { yes: 'M5 12.5l4.5 4.5L19 7.5', no: 'M6.5 6.5l11 11M17.5 6.5l-11 
 const availability = (name) =>
   h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: MARKS[name] }));
 
+// The page's panel. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
+// page that gets shorter.
+class Panel extends Component {
+  constructor(props) {
+    super(props);
+    this.el = createRef();
+  }
+  getSnapshotBeforeUpdate() {
+    const el = this.el.current,
+      { top, bottom } = el.getBoundingClientRect();
+    el.style.minHeight = Math.max(0, Math.min(bottom, el.parentNode.getBoundingClientRect().bottom) - top) + 'px';
+    return null;
+  }
+  componentDidUpdate() {}
+  render({ children }) {
+    return h('div', { class: 'list glass', ref: this.el }, children);
+  }
+}
+
 extend(
   App,
   class {
@@ -64,8 +83,8 @@ extend(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
-            'div',
-            { class: 'list glass' },
+            Panel,
+            null,
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
             this.viewSettings(),

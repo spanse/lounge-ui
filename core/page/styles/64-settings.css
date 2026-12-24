@@ -1,6 +1,7 @@
 /* Lounge's own settings */
 #lounge .tuning .list {
-  max-width: 1200px;
+  box-sizing: border-box;
+  max-width: 1256px;
   padding: 4px 28px 16px;
 }
 #lounge .tuning section {

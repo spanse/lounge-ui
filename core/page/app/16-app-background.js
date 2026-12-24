@@ -146,6 +146,7 @@ extend(
       tank.art(img);
     }
     async tint(title) {
+      const { back } = this.state;
       const t = title.collage && title.collage[0] && !title.poster ? title.collage[0] : title;
       if (this.state.back === 'none') {
         const colours = await palette(t.id, posterUrl(t, 90));
@@ -185,7 +186,8 @@ extend(
         palette(t.id, posterUrl(t, 90)),
         picture(t.backdrop ? image(t.id, 'Backdrop/0', t.backdrop, { maxWidth: 480 }) : posterUrl(t, 480)),
       ]);
-      if (!this.gone && this.tinting === title.id) this.setState({ colours, scene: paint(art, colours.dk) });
+      // The theme's own picture may have been chosen in the meantime.
+      if (!this.gone && this.tinting === title.id && this.state.back === back) this.setState({ colours, scene: paint(art, colours.dk) });
     }
     // Shows the background on its own, or returns from it.
     watch(on) {
