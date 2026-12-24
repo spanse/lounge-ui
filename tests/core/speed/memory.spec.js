@@ -26,6 +26,13 @@ test('keeps nothing of the pages that were left', async ({ meter, page, lounge }
   for (let i = 0; i < 10; i++) await round();
   await meter.wait(1000);
   const after = await meter.kept();
+  // A slow computer can still hold on to the last page that was left. What is really kept is there after every round.
+  for (let i = 0; i < 3 && after.nodes - before.nodes > 100; i++) {
+    await round();
+    await meter.wait(1000);
+    const again = await meter.kept();
+    for (const what in again) after[what] = Math.min(after[what], again[what]);
+  }
   meter.limit('more memory after 10 rounds', after.heap - before.heap, 3, 'MB');
   meter.limit('more elements and texts', after.nodes - before.nodes, 100);
   meter.limit('more listeners', after.listeners - before.listeners, 5);

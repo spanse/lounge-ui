@@ -8,6 +8,8 @@ const share = (lounge) => canvas(lounge).evaluate((el) => el.width / el.clientWi
 test('asks little of the graphics card for each picture', async ({ meter, lounge }) => {
   await meter.open();
   await expect(canvas(lounge)).toBeVisible();
+  // A slow computer is still loading posters when the page is there. That is not what is measured here.
+  await expect.poll(async () => (await meter.during(() => meter.wait(1000))).uploads, { timeout: 30000 }).toBe(0);
   const did = await meter.during(() => meter.wait(3000));
   expect(did.draws, 'the background moves').toBeGreaterThan(50);
   // It moves slowly, so 30 pictures a second are enough whatever the screen shows.
