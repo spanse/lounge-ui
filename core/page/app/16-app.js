@@ -366,6 +366,8 @@ class App extends Component {
       sign = s.watching,
       shown = s.watching && s.back === 'film' && this.footage(s.on),
       day = this.daily.item(),
+      // Without hardware acceleration, the artwork of the title takes the place of a moving background, with its colours.
+      behind = s.plain && s.back !== 'none' ? 'art' : s.back,
       tone = (s.back === 'daily' && s.tone) || s.colours,
       air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px';
     return h(
@@ -377,7 +379,7 @@ class App extends Component {
           (s.phone ? ' l-phone' + (s.wide > s.high ? ' l-flat' : this.space() < 500 ? ' l-short' : '') : '') +
           (touched() ? ' l-touch' : '') +
           ' back-' +
-          s.back +
+          behind +
           (s.busy ? ' busy' : '') +
           (this.lively() ? '' : ' calm') +
           (s.watching ? ' watching' : '') +
@@ -385,8 +387,7 @@ class App extends Component {
         'data-part': name,
         style: {
           ...look.vars,
-          // Without hardware acceleration, the artwork of the title takes the place of a moving background.
-          ...colouring(name, s.plain && s.back !== 'none' ? 'art' : s.back),
+          ...colouring(name, behind),
           '--dk': tone.dk,
           '--glow': tone.hi,
           '--air': air(s.wide, 1000, 700),

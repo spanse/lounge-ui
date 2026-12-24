@@ -26,6 +26,8 @@ test.use({ moving: false });
 test('says that this device has none, and offers only backgrounds that do not move', async ({ lounge }) => {
   await lounge.openSettings();
   await expect(label(lounge)).toContainText('Not available on this device');
+  // The artwork of the title takes the place of the theme's background, and its colours those of the theme's.
+  await expect(lounge.root.locator('.app.back-art')).toBeVisible();
   const back = lounge.root.getByRole('group', { name: 'Background', exact: true });
   await expect(back.getByRole('button', { name: 'Picture of the day' })).toBeDisabled();
   await expect(back.getByRole('button', { name: 'No background' })).toBeEnabled();
