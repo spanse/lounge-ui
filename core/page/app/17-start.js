@@ -33,6 +33,7 @@ window.Lounge = {
       app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: false } : {}) });
       app.catchUpLibrary();
       app.catchUp();
+      app.connected();
       return;
     }
     host = element;
@@ -80,6 +81,7 @@ window.Lounge = {
     if (clips.skip) clips.skip();
     sounds.hush();
     if (tank) tank.stop();
+    if (app) clearTimeout(app.connectedTimer);
     if (app && app.state.watching) app.watch(false);
     if (app) {
       clearTimeout(app.playTimer);

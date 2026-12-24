@@ -19,7 +19,7 @@ There is no JavaScript build step. The files in `page/app/` are one script in pa
 | [Plugin.cs](server/Plugin.cs), [Registration.cs](server/Registration.cs) | The plugin itself, its settings, and what it starts |
 | [PageInjector.cs](server/PageInjector.cs) | Adds the script tag to Jellyfin's page |
 | [PageFiles.cs](server/PageFiles.cs), [LoungeController.cs](server/LoungeController.cs) | Hold the interface's files and send them |
-| [People.cs](server/People.cs), [PeopleController.cs](server/PeopleController.cs) | Keep each account's theme and options |
+| [People.cs](server/People.cs), [PeopleController.cs](server/PeopleController.cs) | Keep each account's theme and options, and its last connected device |
 | [Web.cs](server/Web.cs) | Reads other sites, no faster than each allows |
 | [settings.html](server/settings.html) | The settings page in the dashboard |
 

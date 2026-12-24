@@ -115,7 +115,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     tex = {},
     size = { w: 1, h: 1 },
     targets = null,
-    weak = null; // whether WebGL would run without hardware acceleration
+    hardware = null; // whether WebGL 2 is hardware-accelerated, and what renders it, once that is known
   let scale = 1,
     uploads = 0;
   const water = {
@@ -195,24 +195,27 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     gl.bindVertexArray(null);
     return { vao, n: g.n, data };
   };
-  // Without hardware acceleration the browser works out every pixel on the processor, which keeps a whole core busy for as long as
-  // the page is open. Lounge then shows its painted background. A browser may refuse WebGL there or only tell its name.
-  function connect(el) {
-    const kind = { alpha: false, antialias: false, powerPreference: 'high-performance' };
-    // The tests have no graphics card, and ask for the moving background all the same.
-    if (window.LoungeTankAnyway) return el.getContext('webgl2', kind);
-    const found = weak ? null : el.getContext('webgl2', { ...kind, failIfMajorPerformanceCaveat: true });
-    if (!found) {
-      weak = true;
-      return null;
+  // Without hardware acceleration the browser renders WebGL 2 in software, which keeps a whole processor core or more busy for as
+  // long as the page is open. Lounge then shows its painted background. A browser may refuse WebGL there or only tell its name.
+  const KIND = { alpha: false, antialias: false, powerPreference: 'high-performance' };
+  // The tests have no GPU, and ask for the moving background all the same.
+  const connect = (el) => (window.LoungeTankAnyway ? el.getContext('webgl2', KIND) : accelerated(el));
+  function accelerated(el) {
+    if (hardware && !hardware.accelerated) return null;
+    const found = el.getContext('webgl2', { ...KIND, failIfMajorPerformanceCaveat: true });
+    let renderer = '';
+    if (found) {
+      const info = found.getExtension('WEBGL_debug_renderer_info');
+      renderer = String(found.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : found.RENDERER) || '');
     }
-    const info = found.getExtension('WEBGL_debug_renderer_info'),
-      name = String(found.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : found.RENDERER));
-    weak = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-    if (!weak) return found;
-    const end = found.getExtension('WEBGL_lose_context');
-    if (end) end.loseContext();
+    hardware = { accelerated: !!found && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer), renderer };
+    if (hardware.accelerated) return found;
+    if (found) release(found);
     return null;
+  }
+  function release(context) {
+    const end = context.getExtension('WEBGL_lose_context');
+    if (end) end.loseContext();
   }
   function build() {
     P = { water: program(WATER), mote: program(MOTE), down: program(DOWN), up: program(UP), finish: program(FINISH), pane: program(PANE) };
@@ -769,7 +772,16 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       stale = true;
       if (on) films(!document.hidden);
     },
-    // Returns false when this computer has no WebGL 2, or no hardware acceleration for it, and the page then keeps its painted background.
+    // Whether this device has hardware-accelerated WebGL 2, and what renders it. Without a background nothing has asked for WebGL
+    // yet, so a context is made to find out, and given back at once.
+    get acceleration() {
+      if (!hardware) {
+        const found = accelerated(document.createElement('canvas'));
+        if (found) release(found);
+      }
+      return hardware;
+    },
+    // Returns false when this device has no hardware-accelerated WebGL 2, and the page then keeps its painted background.
     start(el, onFail) {
       failed = onFail;
       if (canvas !== el || !gl) {

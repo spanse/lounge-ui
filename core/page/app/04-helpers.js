@@ -12,6 +12,16 @@ const joined = (parts) => parts.filter(Boolean).join('  ·  ');
 // The same, where a new line can start between two parts but not within one.
 const whole = (text) =>
   text.split('  ·  ').map((part, i, all) => h('span', { key: i, class: 'l-part' }, part + (i < all.length - 1 ? '  ·  ' : '')));
+// The name of the GPU in what a browser calls its WebGL renderer, such as "ANGLE (AMD, AMD Radeon RX 9070 XT (0x7550) Direct3D11 ...)".
+const gpuName = (renderer) => {
+  if (/swiftshader/i.test(renderer)) return 'SwiftShader';
+  const inner = /^ANGLE \((.*)\)/.exec(renderer || '');
+  return (inner ? inner[1].split(', ')[1] || inner[1] : renderer || '')
+    .replace(/^ANGLE \w+ Renderer: /, '')
+    .replace(/ (\(0x|Direct3D|OpenGL|vs_|or similar).*$/, '')
+    .replace(/,$/, '')
+    .trim();
+};
 const image = (id, type, tag, size) => api().getUrl('Items/' + id + '/Images/' + type, { ...size, quality: 90, tag });
 const get = (path, query) => api().getJSON(api().getUrl(path, query));
 // Follows a mouse button that is held down, or a finger, until it is let go. After a tap, browsers also send

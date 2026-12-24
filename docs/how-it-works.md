@@ -48,6 +48,12 @@ These parts of Lounge use what a theme sets, and are not part of the module: `so
 
 `People.cs` keeps a small file for each account in `lounge-settings`, in Jellyfin's data folder. A page reads it as it starts and when it comes back into view, and sends only what was changed. Everyone can read and change their own, and administrators everyone's. `SHARED` in `core/page/app/15-memory.js` lists what is kept there. The rest is remembered by each browser.
 
+The same file has the account's last connected device: its name and app, as Jellyfin has them, whether it has hardware-accelerated WebGL 2, and what renders WebGL there. A page reports this a few seconds after Lounge comes into view (`connected` in `16-app-accounts.js`), and the settings show it to the account itself and to administrators. The file is only written when the device or its answer changes, or after an hour.
+
+### Hardware acceleration
+
+`tank.js` asks the browser for a WebGL 2 context with `failIfMajorPerformanceCaveat`, and looks at the name of its renderer (`UNMASKED_RENDERER_WEBGL`). A software renderer, such as SwiftShader or llvmpipe, does not count. Without hardware acceleration there is no moving background: `06-background.js` paints a still one from the artwork of the chosen title. This says nothing about the decoding of films, which the browser and the player decide on their own.
+
 ## Phones and tablets
 
 `start.js` marks a phone or tablet with `lounge-touch` on the page, and `03-options.js` tells two cases apart:

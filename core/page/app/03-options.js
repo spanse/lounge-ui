@@ -18,6 +18,7 @@ const tank = window.LoungeTank,
   froth = window.LoungeFroth,
   sounds = window.LoungeSounds,
   moves = window.LoungeMoves;
+const acceleration = () => (tank ? tank.acceleration : { accelerated: false, renderer: '' });
 const live = () => !!(tank && tank.running);
 let calm = false; // true when animations are set to Reduced in Lounge's settings
 const settle = (motion) => {

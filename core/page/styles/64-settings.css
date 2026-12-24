@@ -123,6 +123,20 @@
 #lounge .tuning .l-undo p {
   margin: 0;
 }
+/* whether there is hardware acceleration */
+#lounge .l-gpu {
+  display: flex;
+}
+#lounge .l-gpu svg {
+  flex: none;
+  margin: 0 12px 0 0;
+}
+#lounge .l-gpu.l-has svg {
+  color: var(--acc);
+}
+#lounge .tuning .l-gpu p + p {
+  margin-top: 4px;
+}
 /* the subjects of the picture of the day */
 #lounge .tuning .themes {
   display: flex;

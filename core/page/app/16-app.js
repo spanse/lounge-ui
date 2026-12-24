@@ -162,6 +162,7 @@ class App extends Component {
     this.daily.ask();
     this.load();
     this.measure();
+    this.connected();
   }
   componentWillUnmount() {
     this.gone = true;
@@ -182,6 +183,7 @@ class App extends Component {
     clearTimeout(this.peopleTimer);
     clearTimeout(this.hollowTimer);
     clearTimeout(this.heardTimer);
+    clearTimeout(this.connectedTimer);
     if (this.deaf) this.deaf();
   }
   componentDidCatch(error) {
@@ -383,7 +385,8 @@ class App extends Component {
         'data-part': name,
         style: {
           ...look.vars,
-          ...colouring(name, s.back),
+          // Without hardware acceleration, the artwork of the title takes the place of a moving background.
+          ...colouring(name, s.plain && s.back !== 'none' ? 'art' : s.back),
           '--dk': tone.dk,
           '--glow': tone.hi,
           '--air': air(s.wide, 1000, 700),
