@@ -66,7 +66,7 @@ Each part of the library can have its own look: Everything, Continue watching, F
 |---|---|---|---|
 | Menu icon | `icon` | SVG, PNG or WebP | Lounge's own icon |
 | Colour | `colours` | An accent. The other shades are worked out from it | The theme's accent |
-| Background | `background` | A WebM or MP4 video, or a picture, with its credit | Moving light |
+| Background | `background` | A WebM or MP4 video with a smaller copy and a still picture, or only a picture, with its credit. [Which is shown when](#backgrounds-and-performance) | Moving light |
 | Moving light | `light` | Colours, and amounts of waves, rays and dust | Made from the section's colour |
 
 ### Sounds and clips
@@ -114,6 +114,45 @@ These apply to official and standard themes. The last three apply to every theme
 | Clips | Stopped after 10 seconds at most, and skipped with a click or a key |
 | Missing files | Left out. The rest of the theme still works |
 
+## Backgrounds and Performance
+
+A moving background is the most expensive part of a theme, because it is drawn again and again for as long as Lounge is open. Not every device can do that, and not everyone wants it. **A theme should therefore look right with a moving background, a still one and none at all, and provide the files for each.**
+
+### What to provide
+
+For every section with a background of its own:
+
+| File | In `background` | Shown when | Without it |
+|---|---|---|---|
+| Video, 1920 × 1080, up to 60 frames per second | `video` | Background Detail is **Detailed** | The `picture`, drifting slowly, or the moving light |
+| Smaller video, such as 1280 × 720 at 30 frames per second | `videoSmall` | Background Detail is **Simple**, or the device cannot decode the full video smoothly. Phones start with it | The full video, also on slow devices |
+| Still picture | `picture` | Background Detail is **Fast**, or the device has no hardware acceleration | One frame of the video on Fast. Artwork from the title without hardware acceleration |
+
+- A theme with only a `picture` needs nothing else: the same file is used for every detail.
+- A theme with only the moving light needs no files. On Fast it stands still. Without hardware acceleration, artwork from the title takes its place.
+- With `background` set to `none`, no file is used: the page is a gradient in the section's `colours.deep`.
+
+### What people can choose
+
+| Setting | Choices |
+|---|---|
+| Background | The theme's own, the picture of the day, artwork from the title, or none |
+| Background Detail | **Detailed**: full resolution and frame rate, reduced only if the GPU cannot keep up. **Simple**: a lower resolution, with at most 30 frames per second. **Fast**: a still background, drawn again only when the page changes |
+
+A theme sets where Background starts, under [`settings`](#required). Background Detail belongs to each device, so a theme cannot set it.
+
+### Hardware acceleration
+
+Moving backgrounds need hardware-accelerated WebGL 2: a GPU, and a browser or app that uses it. Without it, the CPU would have to render every frame, which keeps one or more of its cores busy. Lounge then shows only still backgrounds, whatever the theme says. **Lounge Settings > Hardware Acceleration** shows whether a device has it.
+
+### Checklist
+
+- The theme can be read and looks right with all four choices of Background, and with all three of Background Detail.
+- It also does with hardware acceleration turned off in the browser. The panels then cannot blur what is behind them.
+- Colours that only suit the video or picture are in `background.colours`. The section's own `colours` are for the moving light and for no background.
+- `posters.float` and icons that never stop moving are used sparingly. The browser draws those again for every frame of the screen, whatever the background is, until Animations is set to Reduced.
+- A theme for slow devices starts with `none` or `artwork`, as Accessible (Minimal) does with `none`.
+
 ## Theme Configuration
 
 These are the options on the Lounge Settings page. A theme gives its starting defaults under `settings`. Whoever uses the theme can change them, and Lounge remembers their changes for each theme.
@@ -122,7 +161,7 @@ These are the options on the Lounge Settings page. A theme gives its starting de
 
 | Option | In `settings` | Values |
 |---|---|---|
-| Background | `background` | `theme`, `daily` (picture of the day), `artwork` (from the title), `none` |
+| Background | `background` | `theme`, `daily` (picture of the day), `artwork` (from the title), `none`. [What each one needs](#backgrounds-and-performance) |
 | Sounds | `sounds` | `Off`, `Quiet`, `Normal` |
 
 ### If the theme uses them

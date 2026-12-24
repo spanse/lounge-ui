@@ -34,6 +34,16 @@
 - "3 daies ago" is now "3 days ago".
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.
 - After another Pexels key is entered, the settings no longer say that it was not accepted.
+- **Lounge is much lighter while nobody touches it.** An unseen loading animation kept every page being drawn at full speed, also Jellyfin's own. The moving light of a theme takes less than half the work and looks the same.
+- A theme's picture, which drifts about a pixel a second, is drawn 20 times a second instead of 60 or more. With still backgrounds, Lounge no longer looks for changes in every frame of the screen.
+- **Without hardware acceleration in the browser, the background does not move.** It is a still picture from the theme, or if the theme has none, one made from the chosen title. The moving one was rendered in software there, which kept one or more processor cores busy.
+- **Lounge's settings show whether this device has hardware acceleration** for WebGL 2, which moving backgrounds need, in a badge at the top, and the name of its GPU further down. When an administrator changes the settings of someone else, they show the same for the last connected device of that person.
+- When that is the artwork of the title, the buttons take their colours from it. They had those that a theme chose for its own background.
+- An administrator whose own device cannot show a moving background can now still choose one for someone else.
+- Lounge no longer reads the whole library again when it comes back into view, unless something in it has changed.
+- **A theme can have a still picture beside each video.** It is shown when Background Detail is on Fast, which fetched the whole video before to show one frame of it, and on devices without hardware acceleration. Aquarium has them.
+- **With hardware acceleration, the browser's compositor turns Flow** on its own, instead of a script in every frame. It moves as before, with less work for the CPU.
+- Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
 
 ## 1.11.0.0
 

@@ -40,8 +40,8 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 | `icon` | Its icon in the side menu |
 | `colours.accent` | Its colour. `accent2`, `light`, `ink` (text on the colour), `deep` (the darkest shade) and `button` (a CSS gradient) are worked out from it if left out |
 | `background.video` | A WebM or MP4 that loops, without sound. 1080p is enough |
-| `background.videoSmall` | A smaller copy for slower computers |
-| `background.picture` | A picture in place of a video, 2560 × 1440 or less. It drifts slowly |
+| `background.videoSmall` | A smaller copy, such as 1280 × 720 at 30 frames a second, for phones and for devices that cannot decode the full one smoothly |
+| `background.picture` | A picture, 2560 × 1440 or less. Without a video it is the background, and drifts slowly. Beside a video it is the still version of it, for the detail Fast and for devices without hardware acceleration. [Which file is shown when](README.md#backgrounds-and-performance) |
 | `background.shade` | `0` to `1`: how much bright parts are darkened, so that text can be read |
 | `background.colours` | Colours to use only while the video or picture is showing |
 | `background.credit` | `title`, `detail`, `place`, `by` and `licence`, shown in the settings and with the background |

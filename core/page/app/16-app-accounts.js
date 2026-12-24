@@ -57,9 +57,9 @@ extend(
       if (who)
         try {
           await account.sending;
-          const { Settings } = await get('Lounge/Settings/' + who.id);
+          const { Settings, Device } = await get('Lounge/Settings/' + who.id);
           kept = local(Settings || {});
-          who = { ...who, fresh: !kept.theme }; // no theme has been set for them on the server yet
+          who = { ...who, device: Device, fresh: !kept.theme }; // no theme has been set for them on the server yet
         } catch (e) {
           if (!this.gone) this.setState({ changing: null });
           this.say('Could not open the settings of ' + who.name + '.', e);
@@ -67,6 +67,31 @@ extend(
         }
       if (this.gone) return;
       await this.dress(kept.theme || account.first, kept, { guest: who });
+    }
+    // Tells the server whether this device has hardware acceleration, so that an administrator who sets a background for this
+    // account knows what its last connected device can show.
+    connected() {
+      clearTimeout(this.connectedTimer);
+      // Finding out can take a WebGL context. Making the first one keeps some browsers from drawing for a moment, so this waits
+      // until the page is there and nobody has done anything for three seconds.
+      this.connectedTimer = setTimeout(async () => {
+        if (!acceleration() && Date.now() - this.used < 2900) {
+          this.connected();
+          return;
+        }
+        const { accelerated, renderer } = tank ? await tank.learn() : NO_WEBGL;
+        if (this.gone) return;
+        try {
+          await api().ajax({
+            type: 'POST',
+            url: api().getUrl('Lounge/Settings/Device'),
+            data: JSON.stringify({ Accelerated: accelerated, Renderer: renderer }),
+            contentType: 'application/json',
+          });
+        } catch (e) {
+          // Nothing here depends on it, and it is told again the next time.
+        }
+      }, 3000);
     }
     // On return, picks up any changes an administrator has made in the meantime.
     async catchUp() {

@@ -58,6 +58,7 @@
       "background": {
         "video": "videos/everything.webm",
         "videoSmall": "videos/everything-small.webm",
+        "picture": "pictures/everything.jpg",
         "credit": {
           "title": "Pacific sea nettle",
           "detail": "Chrysaora fuscescens",
@@ -84,6 +85,7 @@
       "background": {
         "video": "videos/continue.webm",
         "videoSmall": "videos/continue-small.webm",
+        "picture": "pictures/continue.jpg",
         "credit": {
           "title": "Moon jelly",
           "detail": "Aurelia",
@@ -116,6 +118,7 @@
       "background": {
         "video": "videos/films.webm",
         "videoSmall": "videos/films-small.webm",
+        "picture": "pictures/films.jpg",
         "credit": {
           "title": "Bloody-belly comb jelly",
           "detail": "Lampocteis cruentiventer",
@@ -143,6 +146,7 @@
       "background": {
         "video": "videos/series.webm",
         "videoSmall": "videos/series-small.webm",
+        "picture": "pictures/series.jpg",
         "credit": {
           "title": "Pacific sardine",
           "detail": "Sardinops sagax",
@@ -170,6 +174,7 @@
       "background": {
         "video": "videos/favourites.webm",
         "videoSmall": "videos/favourites-small.webm",
+        "picture": "pictures/favourites.jpg",
         "shade": 0.85,
         "credit": {
           "title": "Black ocellaris clownfish",
@@ -198,6 +203,7 @@
       "background": {
         "video": "videos/collections.webm",
         "videoSmall": "videos/collections-small.webm",
+        "picture": "pictures/collections.jpg",
         "shade": 1,
         "credit": {
           "title": "Spotted jelly",
@@ -225,6 +231,7 @@
       "background": {
         "video": "videos/curator.webm",
         "videoSmall": "videos/curator-small.webm",
+        "picture": "pictures/curator.jpg",
         "shade": 0.75,
         "credit": {
           "title": "Northern sea nettle",

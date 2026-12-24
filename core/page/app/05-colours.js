@@ -75,6 +75,24 @@ const picture = (url) =>
     img.onerror = () => resolve(null);
     img.src = url;
   });
+// A picture of the theme's as a still background, darkened for the words over it as the moving one is.
+function painted(img, shade) {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = Math.min(1920, img.naturalWidth);
+  c.height = Math.round((c.width * img.naturalHeight) / img.naturalWidth);
+  c.className = 'l-whole';
+  x.drawImage(img, 0, 0, c.width, c.height);
+  const kept = (look.standard ? calmed(c) : 1) * (1 - 0.4 * Math.max(0.3, shade)),
+    edge = x.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.42, c.width / 2, c.height / 2, c.width * 0.6);
+  x.fillStyle = 'rgba(0,0,0,' + (1 - kept) + ')';
+  x.fillRect(0, 0, c.width, c.height);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(1, 'rgba(0,0,0,0.55)');
+  x.fillStyle = edge;
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 // With WebGL the text sits on glass panels, so the artwork can be larger, sharper and brighter.
 function paint(img, dk, large) {
   const c = document.createElement('canvas'),

@@ -5,6 +5,7 @@ extend(
     async load() {
       const { userId } = this.props;
       this.setState({ error: null });
+      this.listen();
       try {
         const [data, me] = await Promise.all([loadLibrary(userId), api().getCurrentUser()]);
         await loadProgress(userId, data.titles);
@@ -26,6 +27,32 @@ extend(
         sounds.say('error');
         this.setState({ error: 'Could not reach your library.' });
       }
+    }
+    // Hears from the server when the library, or what has been watched, changes. Called before the library is read, so that
+    // anything after that is known about. Without an open line nothing can be heard, and the library then always counts as old.
+    listen() {
+      const l = line(),
+        open = !!l && l.socketStatus === WebSocket.OPEN;
+      if (open && !this.deaf && l.onStatusChange && api().subscribe) {
+        const aged = () => (this.aged = true),
+          heard = ({ MessageType } = {}) => {
+            aged();
+            // The server waits a little before it tells, so what was done just before coming back is heard only now.
+            const soon = MessageType === 'LibraryChanged' ? 90000 : 3000;
+            if (!this.visible() || performance.now() - this.came > soon) return;
+            clearTimeout(this.heardTimer);
+            this.heardTimer = setTimeout(() => this.visible() && this.refresh(), 300);
+          },
+          stops = [api().subscribe(['LibraryChanged', 'UserDataChanged', 'UserUpdated'], heard), l.onStatusChange(aged)];
+        this.deaf = () => stops.forEach((stop) => stop && stop());
+      }
+      this.aged = !open || !this.deaf;
+      this.read = Date.now();
+    }
+    // When Lounge comes back into view. Most often nothing has changed, and then there is nothing to read again.
+    catchUpLibrary() {
+      const l = line();
+      if (this.aged || !l || l.socketStatus !== WebSocket.OPEN || Date.now() - this.read > 1800000) this.refresh();
     }
     async countEpisodes(data) {
       try {
@@ -51,13 +78,14 @@ extend(
     touch() {
       this.setState((s) => ({ marks: (s.marks || 0) + 1 }));
     }
-    // Called when Lounge comes back into view, usually after watching something.
+    // Reads the library again and puts it in place of what is here.
     async refresh() {
       const { data } = this.state;
       if (!data) {
         if (this.state.error) this.load();
         return;
       }
+      this.listen();
       try {
         const fresh = await loadLibrary(this.props.userId);
         await loadProgress(this.props.userId, fresh.titles);
@@ -85,6 +113,7 @@ extend(
         this.loadSets(fresh);
         this.countEpisodes(fresh);
       } catch (e) {
+        this.aged = true;
         console.warn('Lounge could not refresh.', e);
       }
     }

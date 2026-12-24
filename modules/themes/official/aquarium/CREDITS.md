@@ -16,6 +16,6 @@ Every clip is from Wikimedia Commons and is used under the licence its author ch
 
 Each clip was cut to between 13 and 17 seconds, its end was faded into its beginning so that it loops, the sound was removed, pictures were worked out in between the original ones to make 60 a second, and it was encoded again as 1080p VP9 WebM. `favourites.webm` also has stronger colour and contrast. Lounge darkens and tints the picture while it is on screen.
 
-Each clip also has a smaller copy whose name ends in `-small.webm`, at 720p and 30 pictures a second, for slower computers.
+Each clip also has a smaller copy whose name ends in `-small.webm`, at 720p and 30 pictures a second, for slower computers. The still picture of the same name in `pictures` is one frame of it, for devices that show no moving background.
 
 The changed versions of the CC BY-SA clips are shared under the same licence as their originals. The rest of this repository is separate work and is not covered by these licences.

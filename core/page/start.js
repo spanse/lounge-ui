@@ -132,10 +132,14 @@
     }
   };
   let coverTimer = null;
+  let turning = null;
   function cover(on) {
     let sheet = document.getElementById('lounge-cover');
     clearTimeout(coverTimer);
     if (!on) {
+      // A movement without an end goes on after its element is gone, and the browser then draws the page again for every frame.
+      if (turning) turning.cancel();
+      turning = null;
       if (sheet) sheet.remove();
       return;
     }
@@ -165,7 +169,7 @@
       spin: ['rotate(0)', 'rotate(162deg)', 'rotate(360deg)'],
     }[picture ? move : 'spin'];
     if (steps)
-      sign.animate([{ transform: steps[0] }, { transform: steps[1], offset: 0.35 }, { transform: steps[2] }], {
+      turning = sign.animate([{ transform: steps[0] }, { transform: steps[1], offset: 0.35 }, { transform: steps[2] }], {
         duration: 1500,
         iterations: Infinity,
         easing: picture && move !== 'spin' ? 'ease-in-out' : 'linear',
@@ -312,5 +316,9 @@
   });
   addEventListener('popstate', look);
   addEventListener('hashchange', look);
-  setInterval(look, 200);
+  // Often while nobody has signed in yet, and seldom afterwards.
+  (function again() {
+    look();
+    setTimeout(again, user && me ? 1000 : 200);
+  })();
 })();

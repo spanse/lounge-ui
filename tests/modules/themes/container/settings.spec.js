@@ -45,7 +45,7 @@ test.describe('for someone who is not an administrator', () => {
 
 test('remembers the theme on another visit', async ({ lounge, page }) => {
   await lounge.openSettings();
-  const kept = page.waitForResponse((r) => r.url().includes('/Lounge/Settings/') && r.request().method() === 'POST');
+  const kept = page.waitForResponse((r) => /\/Lounge\/Settings\/(?!Device)/.test(r.url()) && r.request().method() === 'POST');
   await lounge.choose('Brass');
   await kept;
   await page.reload();
@@ -198,7 +198,8 @@ test('says what every choice does, on buttons that are large enough', async ({ l
         .map((el) => el.textContent),
     );
   expect(small).toEqual([]);
-  await expect(lounge.root.getByRole('button', { name: 'Fast', exact: true })).toHaveAccessibleDescription(/slow devices/);
+  await expect(lounge.root.getByText('Reduce background video resolution or set to a still picture')).toBeVisible();
+  await expect(lounge.root.getByRole('button', { name: 'Reduced', exact: true })).toHaveAccessibleDescription(/fast responses/);
 });
 
 test('starts with the choices a theme makes', async ({ lounge }) => {

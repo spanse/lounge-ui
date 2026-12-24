@@ -6,8 +6,12 @@ import { ADMIN, VIEWER, call, signIn } from './server.js';
 export const test = base.extend({
   // What the account has chosen before the test, on top of the usual.
   choices: [{}, { option: true }],
+  // Whether the moving background is shown.
+  moving: [true, { option: true }],
+  // Whether the browser says that a GPU renders WebGL 2.
+  gpu: [false, { option: true }],
   // Every test starts with the default theme and nothing watched, and fails if the page reports an error.
-  lounge: async ({ page, choices }, use) => {
+  lounge: async ({ page, choices, moving, gpu }, use) => {
     for (const who of [ADMIN, VIEWER]) {
       const { token, id } = await signIn(who);
       const usual = {
@@ -24,6 +28,9 @@ export const test = base.extend({
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });
     }
     await unwatched();
+    // There is no graphics card here, and Lounge would leave its moving background out.
+    if (moving) await page.addInitScript(() => (window.LoungeTankAnyway = true));
+    if (gpu) await withGpu(page);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));
@@ -32,6 +39,22 @@ export const test = base.extend({
   },
 });
 export { expect };
+
+// There is no GPU here, so the browser is made to say that it has one.
+export const GPU = 'ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+export const withGpu = (page) =>
+  page.addInitScript((name) => {
+    const { getContext } = HTMLCanvasElement.prototype,
+      { getParameter } = WebGL2RenderingContext.prototype;
+    // A worker would still get the real name, so Lounge is left to ask on the page.
+    delete window.OffscreenCanvas;
+    HTMLCanvasElement.prototype.getContext = function (kind, options) {
+      return getContext.call(this, kind, options && { ...options, failIfMajorPerformanceCaveat: false });
+    };
+    WebGL2RenderingContext.prototype.getParameter = function (what) {
+      return what === 0x9246 ? name : getParameter.call(this, what);
+    };
+  }, GPU);
 
 class Lounge {
   constructor(page, errors) {
@@ -62,6 +85,8 @@ class Lounge {
       .last()
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
+    // The answer is longer than what stands there until it is known, and moves what is below it once.
+    await expect(this.root.getByRole('status', { name: 'Hardware Acceleration' })).not.toContainText('Checking', { timeout: 30000 });
   }
   // Four minutes without input, after which only the background is shown.
   async leaveAlone() {

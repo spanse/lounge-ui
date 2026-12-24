@@ -109,12 +109,15 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     on = false,
     raf = 0,
     last = 0,
+    looked = 0,
     T = 40 + Math.random() * 200,
     P = {},
     buf = {},
     tex = {},
     size = { w: 1, h: 1 },
-    targets = null;
+    targets = null,
+    hardware = null, // whether WebGL 2 is hardware-accelerated, and what renders it, once that is known
+    learning = null; // the answer to that, while it is being found out and after
   let scale = 1,
     uploads = 0;
   const water = {
@@ -194,6 +197,57 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     gl.bindVertexArray(null);
     return { vao, n: g.n, data };
   };
+  // Without hardware acceleration the browser renders WebGL 2 in software, which keeps a whole processor core or more busy for as
+  // long as the page is open. Lounge then shows its painted background. A browser may refuse WebGL there or only tell its name.
+  const KIND = { alpha: false, antialias: false, powerPreference: 'high-performance' };
+  // The tests have no GPU, and ask for the moving background all the same.
+  const connect = (el) => (window.LoungeTankAnyway ? el.getContext('webgl2', KIND) : accelerated(el));
+  function accelerated(el) {
+    if (hardware && !hardware.accelerated) return null;
+    const found = el.getContext('webgl2', { ...KIND, failIfMajorPerformanceCaveat: true });
+    hardware = judged(rendererOf(found));
+    if (hardware.accelerated) return found;
+    if (found) release(found);
+    return null;
+  }
+  // Null without a context. Also runs in a worker, so it uses nothing from outside.
+  function rendererOf(context) {
+    if (!context) return null;
+    const info = context.getExtension('WEBGL_debug_renderer_info');
+    return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER) || '');
+  }
+  function judged(renderer) {
+    return {
+      accelerated: renderer !== null && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer),
+      renderer: renderer || '',
+    };
+  }
+  // The renderer's name, found out in a worker. A browser can take seconds to make its first context, and the page would stand
+  // still for as long. Fails where a worker cannot use WebGL.
+  function asked() {
+    return new Promise((done, fail) => {
+      const url = URL.createObjectURL(
+          new Blob([
+            rendererOf +
+              ';postMessage(rendererOf(new OffscreenCanvas(1, 1).getContext("webgl2", ' +
+              JSON.stringify({ ...KIND, failIfMajorPerformanceCaveat: true }) +
+              ')))',
+          ]),
+        ),
+        worker = new Worker(url),
+        end = (then) => (e) => {
+          worker.terminate();
+          URL.revokeObjectURL(url);
+          then(e.data);
+        };
+      worker.onmessage = end(done);
+      worker.onerror = end(fail);
+    });
+  }
+  function release(context) {
+    const end = context.getExtension('WEBGL_lose_context');
+    if (end) end.loseContext();
+  }
   function build() {
     P = { water: program(WATER), mote: program(MOTE), down: program(DOWN), up: program(UP), finish: program(FINISH), pane: program(PANE) };
     buf = { quad: mesh({ n: 4 }), mote: mesh({ n: 4, inst: [4, 4] }), pane: mesh({ n: 4, inst: [4, 2] }) };
@@ -234,7 +288,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
         all.push(t);
         return t;
       };
-    targets = { W, H, all, scene: target(W, H), down: [], up: [] };
+    // Everything in the drawn scene is soft, so half as wide and half as high looks the same for a quarter of the work.
+    targets = { W, H, all, scene: target(W, H), soft: target(W >> 1, H >> 1), down: [], up: [] };
     for (let i = 1; i <= 5; i++) targets.down.push(target(W >> i, H >> i));
     // The blur is never read any larger than a quarter of the screen, so it is not worked out larger.
     for (let i = 2; i <= 4; i++) targets.up.push(target(W >> i, H >> i));
@@ -404,7 +459,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
   // Each is x, y, width, height, radius, and how it looks. The ones from `from` on scroll with a page, and end at its top.
   const glass = { n: 0, from: 0, top: 0, all: new Float32Array(GLASS * 6) };
   let shown = '',
-    drawn = 0;
+    drawn = 0, // when the scene was last drawn
+    stale = true; // whether the scene differs from what is drawn of it
   function look() {
     const all = panels().slice(0, GLASS),
       still = all.filter((b) => !b.top),
@@ -434,36 +490,67 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       ...(art.mix ? water.lampColour.map(near) : []),
     ].join();
   }
-  // Whether the picture would differ from the one on the screen. What only moves slowly by itself is drawn 60 times a second.
-  let boxes = '';
-  function changed(now) {
+  // What has to be drawn again: 'all', only the 'glass', or nothing. The scene costs much more than the glass in front of it.
+  let boxes = '',
+    stirred = 0, // when anything last happened on the page
+    nap = 0,
+    napped = 0; // how long the last one was to be
+  // The drawn scene moves so slowly that 20 pictures a second show all of it, and fewer still with reduced animations.
+  const SLOW = () => (api.calm ? 145 : 45);
+  function due(now) {
     const was = shown,
-      before = boxes;
+      before = boxes,
+      since = now - drawn;
     shown = look();
     boxes = glass.all.subarray(0, glass.n * 6).join();
+    if (shown !== was || motes.length || waiting(back.now)) stale = true;
     // The glass must follow its panel, whatever else is held back.
-    if (boxes !== before) return true;
-    if (detail === 'Low' && now - drawn < 30) {
-      shown = shown === was ? was : '';
-      return false;
-    }
-    if (shown !== was || motes.length || waiting(back.now)) return true;
-    if (detail === 'Still') return false;
-    // The drawn scene moves slowly by itself, so half the pictures are enough for it.
-    if (!back.now) return now - drawn > 30;
-    if (back.on < 1 || back.was || !back.now.ready) return true;
-    return (art.mix > 0 || back.now.drift) && now - drawn > 15;
+    const glassOnly = boxes !== before ? 'glass' : '';
+    if (glassOnly) stirred = now;
+    if (detail === 'Low' && since < 30) return glassOnly;
+    if (stale) return 'all';
+    if (detail === 'Still') return glassOnly;
+    if (!back.now) return since > SLOW() ? 'all' : glassOnly;
+    if (back.on < 1 || back.was || !back.now.ready) return 'all';
+    // A picture drifts about a pixel a second, so it needs no more than the drawn scene, unless something else moves too.
+    return (art.mix > 0 || back.now.drift) && since > (art.mix > 0 || now - stirred < 1200 ? 15 : SLOW()) ? 'all' : glassOnly;
   }
-  function draw() {
+  // Looking for changes takes time as well. While only the background moves and nobody does anything, nothing else can change
+  // from one picture to the next.
+  const quiet = (now) =>
+    !motes.length &&
+    now - stirred > 1200 &&
+    !(window.LoungeMoves && window.LoungeMoves.running) &&
+    (!back.now ? !back.was : back.now.ready && back.on === 1 && !back.was && !art.mix);
+  const filming = () => detail !== 'Still' && !!back.now && isFilm(back.now);
+  function wake() {
+    stirred = performance.now();
+    if (!nap) return;
+    clearTimeout(nap);
+    nap = 0;
+    if (on) raf = requestAnimationFrame(frame);
+  }
+  for (const what of ['pointermove', 'pointerdown', 'wheel', 'scroll', 'keydown', 'touchmove', 'resize', 'transitionrun', 'animationstart'])
+    addEventListener(what, () => wake(), { capture: true, passive: true });
+  function draw(only) {
     resize();
     uploads++;
     used = null;
     const t = targets;
+    if (only !== 'glass' || !t.filled) {
+      drawScene(t);
+      t.filled = true;
+    }
+    finish(t);
+  }
+  function drawScene(t) {
     gl.activeTexture(gl.TEXTURE0);
     putBack(back.now, tex.backA);
     putBack(back.was, tex.backB);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, t.scene.fb);
-    gl.viewport(0, 0, t.W, t.H);
+    // Footage and artwork are drawn as sharp as they are.
+    const onto = back.on || art.mix ? t.scene : t.soft;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, onto.fb);
+    gl.viewport(0, 0, onto.w, onto.h);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     let u = P.water;
@@ -495,6 +582,13 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     });
     gl.activeTexture(gl.TEXTURE0);
     quad();
+    if (onto !== t.scene) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, onto.fb);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.scene.fb);
+      gl.blitFramebuffer(0, 0, onto.w, onto.h, 0, 0, t.W, t.H, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.scene.fb);
+      gl.viewport(0, 0, t.W, t.H);
+    }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     drawMotes();
@@ -517,7 +611,9 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       pass(P.up, from, t.up[i]);
       from = t.up[i];
     }
-    u = P.finish;
+  }
+  function finish(t) {
+    let u = P.finish;
     use(u);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, t.W, t.H);
@@ -607,32 +703,54 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
   function frame(now) {
     raf = 0;
     if (!on) return;
-    const gap = last ? now - last : 16;
-    last = now;
+    const gap = last ? now - last : 16,
+      since = looked ? now - looked : 16; // the time between two pictures on the screen
+    looked = now;
     try {
       if (detail !== 'Still') {
         keepAwake(back.now);
         keepAwake(back.was);
       }
-      step(Math.min(0.05, gap / 1000) * (api.calm ? 0.12 : 1));
-      if (changed(now)) {
-        drawn = now;
-        draw();
-        if (detail === 'Still') films(false);
+      // A screen can show more pictures than the video has.
+      if (filming() && quiet(now) && (!waiting(back.now) || (detail === 'Low' && now - drawn < 30))) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      last = now;
+      step(Math.min(napped ? 0.2 : 0.05, gap / 1000) * (api.calm ? 0.12 : 1));
+      const what = due(now);
+      if (what) {
+        if (what === 'all') {
+          drawn = now;
+          stale = false;
+        }
+        draw(what);
+        if (detail === 'Still') {
+          films(false);
+          stirred = now; // something is still fading
+        }
       }
     } catch (e) {
       api.stop();
       if (failed) failed(e);
       return;
     }
-    if (!api.fixed) pace(gap);
+    // The time slept says nothing about how fast this computer is.
+    if (!api.fixed && !napped) pace(since);
+    napped = 0;
     if (!on) return;
     // With no graphics card at all the tank only moves now and then, and leaves the time to the page.
     if (rest)
       timer = setTimeout(() => {
         if (on) raf = requestAnimationFrame(frame);
       }, rest);
-    else raf = requestAnimationFrame(frame);
+    else if (quiet(now) && !filming()) {
+      napped = detail === 'Still' ? 145 : Math.max(4, SLOW() - (performance.now() - drawn) - 4);
+      nap = setTimeout(() => {
+        nap = 0;
+        if (on) raf = requestAnimationFrame(frame);
+      }, napped);
+    } else raf = requestAnimationFrame(frame);
   }
   const films = (go) =>
     [back.now, back.was].forEach((b) => {
@@ -697,15 +815,40 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       detail = v;
       times = [];
       scale = Math.min(SIZES[level], v === 'Low' ? 0.55 : 1);
-      shown = '';
+      stale = true;
       if (on) films(!document.hidden);
     },
-    // Returns false when this computer has no WebGL 2, and the page then keeps its painted background.
+    // Whether this device has hardware-accelerated WebGL 2, and what renders it. Null until something has found out: a moving
+    // background when it starts, or learn, without holding up the page.
+    get known() {
+      return hardware;
+    },
+    learn() {
+      learning =
+        learning ||
+        (async () => {
+          let renderer;
+          if (!hardware && window.OffscreenCanvas && window.Worker)
+            try {
+              renderer = await asked();
+            } catch (e) {
+              // Found out on the page instead.
+            }
+          if (!hardware && renderer !== undefined) hardware = judged(renderer);
+          if (!hardware) {
+            const found = accelerated(document.createElement('canvas'));
+            if (found) release(found);
+          }
+          return hardware;
+        })();
+      return learning;
+    },
+    // Returns false when this device has no hardware-accelerated WebGL 2, and the page then keeps its painted background.
     start(el, onFail) {
       failed = onFail;
       if (canvas !== el || !gl) {
         canvas = el;
-        gl = el.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+        gl = connect(el);
         if (!gl) return false;
         el.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
@@ -734,9 +877,9 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     resume() {
       if (gl && !on) {
         on = true;
-        last = 0;
+        last = looked = 0;
         films(true);
-        shown = '';
+        stale = true;
         raf = requestAnimationFrame(frame);
       }
     },
@@ -745,6 +888,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       films(false);
       cancelAnimationFrame(raf);
       clearTimeout(timer);
+      clearTimeout(nap);
+      nap = napped = 0;
     },
     exhibit(name, now) {
       if (name === wanted) return false;
@@ -833,7 +978,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     pose(seconds) {
       for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60);
       look();
-      draw();
+      draw('all');
       gl.finish();
     },
     fixed: false,

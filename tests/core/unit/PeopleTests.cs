@@ -44,6 +44,36 @@ public sealed class PeopleTests : IDisposable
     }
 
     [Fact]
+    public void Remembers_the_last_device_beside_the_choices()
+    {
+        var people = Start();
+        var now = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
+        var desktop = new Device(true, "ANGLE (AMD, AMD Radeon RX 9070 XT)", "Desktop", "Jellyfin Web", now);
+        people.Connected(_ada, desktop);
+        Assert.Equal(new Choices(0, null, desktop), Start().Read(_ada));
+        Assert.Equal(desktop, people.Change(_ada, Json("""{ "view": "Grid" }"""))!.Device);
+        var laptop = desktop with { Accelerated = false, Renderer = string.Empty, Name = "Laptop", Seen = now.AddMinutes(1) };
+        people.Connected(_ada, laptop);
+        var kept = Start().Read(_ada);
+        Assert.Equal(laptop, kept.Device);
+        Assert.Equal(1, kept.Stamp);
+        Assert.Equal("""{"view":"Grid"}""", kept.Settings!.ToJsonString());
+        Assert.Null(people.Read(_ben).Device);
+    }
+
+    [Fact]
+    public void Writes_the_same_device_at_most_once_an_hour()
+    {
+        var people = Start();
+        var first = new Device(true, "GPU", "Desktop", "Jellyfin Web", new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc));
+        people.Connected(_ada, first);
+        people.Connected(_ada, first with { Seen = first.Seen.AddMinutes(59) });
+        Assert.Equal(first, people.Read(_ada).Device);
+        people.Connected(_ada, first with { Seen = first.Seen.AddMinutes(61) });
+        Assert.Equal(first.Seen.AddMinutes(61), people.Read(_ada).Device!.Seen);
+    }
+
+    [Fact]
     public void Leaves_out_names_it_does_not_know()
     {
         Assert.Equal("""{"view":"List"}""", Start().Change(_ada, Json("""{ "view": "List", "Theme": "x", "password": "x", "stamp": 9 }"""))!.Settings!.ToJsonString());

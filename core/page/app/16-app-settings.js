@@ -47,6 +47,11 @@ const onOff = (label, now, onPick, off) =>
   );
 const action = (text, onClick, off) => h('button', { key: text, class: 'hv plain', disabled: !!off, onClick }, text);
 
+// Whether something is there, is not, or is not known. A theme cannot replace these.
+const MARKS = { yes: 'M5 12.5l4.5 4.5L19 7.5', no: 'M6.5 6.5l11 11M17.5 6.5l-11 11', unknown: 'M5 12h.01M12 12h.01M19 12h.01' };
+const availability = (name) =>
+  h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: MARKS[name] }));
+
 // The page's panel. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
 // page that gets shorter.
 class Panel extends Component {
@@ -73,18 +78,26 @@ extend(
       const { guest, phone, admin, folk } = this.state;
       return [
         // On a phone the bar above every page has the name.
-        !phone && h('header', { class: 'bar', key: 'bar' }, h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings')),
+        !phone &&
+          h(
+            'header',
+            { class: 'bar l-named', key: 'bar' },
+            h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings'),
+            this.badge(),
+          ),
         h(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
             Panel,
             null,
+            phone && h('div', { class: 'l-top', key: 'badge' }, this.badge()),
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
             this.viewSettings(),
             this.effectsSettings(),
             !guest && ownPlayer.choice() && this.playerSettings(),
+            this.accelerationSettings(),
             this.backgroundSettings(),
           ),
         ),
@@ -110,24 +123,99 @@ extend(
         ),
       );
     }
+    // Whether this device, or for someone else their last connected one, can show moving backgrounds.
+    accelerated() {
+      const { guest } = this.state,
+        device = guest ? guest.device : null,
+        own = acceleration(),
+        { accelerated, renderer } = guest
+          ? { accelerated: device && device.Accelerated, renderer: device && device.Renderer }
+          : own || NO_WEBGL,
+        gpu = gpuName(renderer);
+      if (!guest && !own) tank.learn().then(() => this.gone || this.forceUpdate());
+      const from = device && [device.Client, device.Name].filter(Boolean).join(' on ');
+      const says =
+        guest && !device
+          ? ['unknown', 'Not known yet', 'The next device that opens Lounge as ' + guest.name + ' reports it to the server.']
+          : !guest && !own
+            ? ['unknown', 'Checking', 'Asking the browser what renders WebGL 2.']
+            : accelerated
+              ? ['yes', 'Available', 'WebGL 2 is rendered by the GPU' + (gpu ? ': ' + gpu : '') + '.']
+              : [
+                  'no',
+                  'Not available',
+                  (gpu
+                    ? 'WebGL 2 is rendered in software, on the CPU: ' + gpu + '. '
+                    : 'The browser offers no hardware-accelerated WebGL 2. ') +
+                    'Lounge shows a still background in place of a moving one. ' +
+                    (guest
+                      ? ''
+                      : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
+                ];
+      return { guest, own, device, from, accelerated, says };
+    }
+    // The same in short, at the top of the page. Not a button, so it does not look like one.
+    badge() {
+      const { accelerated, says } = this.accelerated();
+      return h(
+        'span',
+        { class: 'l-badge' + (accelerated ? ' l-has' : ''), key: 'badge' },
+        availability(says[0]),
+        h('span', null, 'Hardware Acceleration: ', h('b', null, says[1])),
+      );
+    }
+    accelerationSettings() {
+      const { guest, own, device, from, accelerated, says } = this.accelerated();
+      return setting(
+        'Hardware Acceleration',
+        'Moving backgrounds need WebGL 2 with hardware acceleration: a GPU, and a browser or app that uses it.',
+        h(
+          'div',
+          { class: 'l-fact l-gpu' + (accelerated ? ' l-has' : ''), key: 'gpu', role: 'status', 'aria-label': 'Hardware Acceleration' },
+          availability(says[0]),
+          h(
+            'div',
+            null,
+            h(
+              'h3',
+              null,
+              says[1] + (guest ? (device ? ' on the last connected device of ' + guest.name : '') : own ? ' on this device' : ''),
+            ),
+            h('p', null, says[2]),
+            device &&
+              h(
+                'p',
+                null,
+                'Last connected: ' + joined([from, new Date(device.Seen).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })]),
+              ),
+          ),
+        ),
+      );
+    }
     backgroundSettings() {
       const s = this.state,
         film = this.footage(),
-        flat = s.back === 'none';
+        flat = s.back === 'none',
+        // What this device cannot show can still be chosen for someone else.
+        plain = s.plain && !s.guest,
+        still = Object.values(look.parts).some((p) => p.film && p.film.picture),
+        shows = !plain || s.back === 'none' || (s.back === 'film' && still) ? s.back : 'art';
       return [
         setting(
           'Background',
-          s.plain && 'This device cannot show moving backgrounds.',
+          plain && 'Only still backgrounds are available, because this device has no hardware-accelerated WebGL 2.',
           choices(
             'Background',
-            BACKS.map((k) => [k, backName(k), null, s.plain && k !== 'art' && k !== 'none']),
-            s.plain && !flat ? 'art' : s.back,
+            BACKS.map((k) => [k, backName(k), null, plain && (k === 'daily' || (k === 'film' && !still))]),
+            shows,
             (k) => this.setBack(k),
           ),
         ),
         setting(
           'Background Detail',
-          s.guest && 'Each device has its own, so it cannot be set for someone else.',
+          s.guest
+            ? 'Each device has its own, so it cannot be set for someone else.'
+            : 'Reduce background video resolution or set to a still picture, improves performance when there is no hardware acceleration.',
           choices('Background Detail', DETAIL, s.detail, (detail) => this.setDetail(detail), s.plain || flat || s.guest),
         ),
         // Last on the page, because it is only there for some backgrounds and would move whatever is under it.

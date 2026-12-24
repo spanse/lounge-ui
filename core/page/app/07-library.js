@@ -248,5 +248,13 @@ const facts = (t, chosen, most) =>
         t.cert,
         t.r ? 'Rated ' + t.r.toFixed(1) : '',
       ]);
+// Posters come in a few sizes, as the server keeps a copy of each that was asked for. This is the smallest that is sharp when
+// shown this high. A poster in memory takes the square of its size, however small it is shown.
+const POSTERS = [360, 480, 675];
+const sharp = (high) => POSTERS.find((n) => n >= high * (window.devicePixelRatio || 1)) || 675;
+const tilePoster = () => Math.min(480, sharp(345)); // a tile of the grid is never higher than this
+// The carousel's own. It only grows, and not while the carousel is there, so its posters are never exchanged in view.
+let flowPoster = 360;
+const growPoster = (high) => (flowPoster = Math.max(flowPoster, sharp(high * 1.03)));
 const posterUrl = (t, height = 675) =>
   t.poster ? image(t.id, 'Primary', t.poster, { fillHeight: height, fillWidth: Math.round(height / 1.5) }) : null;

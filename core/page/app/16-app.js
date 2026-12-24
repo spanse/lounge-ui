@@ -49,6 +49,7 @@ class App extends Component {
       menu: false, // on a phone: whether the menu is open
       seek: false, // on a phone: whether the search box is open
       scene: null,
+      scenic: false, // whether that is a picture of the theme's
       plain: !tank,
       watching: false,
       // A phone has a small screen, a battery and perhaps a slow connection, so it starts with the smaller videos.
@@ -66,6 +67,7 @@ class App extends Component {
     if (tank) tank.detail = this.state.detail;
     this.daily = new Daily(this, was.skips);
     this.curating = {};
+    this.motionless = !tank; // known before the state is
     this.search = createRef();
     this.row = createRef();
     this.slider = createRef();
@@ -94,7 +96,7 @@ class App extends Component {
     this.way = 1;
     this.onPress = (e) => {
       document.documentElement.classList.remove('lounge-keys');
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
       this.pressed = { x: e.clientX, y: e.clientY };
       if (!this.visible() || clips.skip) return;
       if (this.state.watching) {
@@ -124,10 +126,10 @@ class App extends Component {
         sounds.tap();
     };
     this.onTouch = () => {
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
     };
     this.onStir = (e) => {
-      this.stirred = Date.now();
+      this.stirred = this.used = Date.now();
       if (live()) tank.pointer(e.clientX, e.clientY);
       if (this.state.watching && Date.now() - this.since > 900) this.watch(false);
     };
@@ -143,7 +145,7 @@ class App extends Component {
     addEventListener('wheel', this.onStir, { passive: true });
     addEventListener('touchmove', this.onTouch, { passive: true });
     moves.mount(this.wings.current);
-    this.stirred = Date.now();
+    this.stirred = this.used = Date.now(); // used: the last input. stirred also counts what keeps the page from fading.
     // After a few minutes without input, the page fades and only the background is shown.
     this.idleTimer = setInterval(() => {
       if (!this.visible() || !live() || this.state.back === 'art') {
@@ -162,6 +164,7 @@ class App extends Component {
     this.daily.ask();
     this.load();
     this.measure();
+    this.connected();
   }
   componentWillUnmount() {
     this.gone = true;
@@ -181,6 +184,9 @@ class App extends Component {
     clearTimeout(this.tintTimer);
     clearTimeout(this.peopleTimer);
     clearTimeout(this.hollowTimer);
+    clearTimeout(this.heardTimer);
+    clearTimeout(this.connectedTimer);
+    if (this.deaf) this.deaf();
   }
   componentDidCatch(error) {
     this.props.options.fail(error);
@@ -362,6 +368,10 @@ class App extends Component {
       sign = s.watching,
       shown = s.watching && s.back === 'film' && this.footage(s.on),
       day = this.daily.item(),
+      // Without hardware acceleration, a still picture of the theme takes the place of a moving background, or the artwork of the title
+      // with its colours.
+      still = s.plain && s.back === 'film' && s.scenic,
+      behind = s.plain && s.back !== 'none' && !still ? 'art' : s.back,
       tone = (s.back === 'daily' && s.tone) || s.colours,
       air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px';
     return h(
@@ -373,7 +383,9 @@ class App extends Component {
           (s.phone ? ' l-phone' + (s.wide > s.high ? ' l-flat' : this.space() < 500 ? ' l-short' : '') : '') +
           (touched() ? ' l-touch' : '') +
           ' back-' +
-          s.back +
+          behind +
+          (still ? ' l-still' : '') +
+          (still && !s.watching && (s.open || s.curator || s.prefs || s.view !== 'Flow') ? ' l-dimmed' : '') +
           (s.busy ? ' busy' : '') +
           (this.lively() ? '' : ' calm') +
           (s.watching ? ' watching' : '') +
@@ -381,7 +393,7 @@ class App extends Component {
         'data-part': name,
         style: {
           ...look.vars,
-          ...colouring(name, s.back),
+          ...colouring(name, behind),
           '--dk': tone.dk,
           '--glow': tone.hi,
           '--air': air(s.wide, 1000, 700),
@@ -398,11 +410,14 @@ class App extends Component {
             ? h(Scene, { key: 'scene', canvas: s.scene })
             : h(Tank, {
                 key: 'tank',
-                onLost: () =>
+                onLost: () => {
+                  this.motionless = true;
                   this.setState({ plain: true }, () => {
-                    this.tinting = null;
+                    this.tinting = this.filmOn = null;
+                    this.film();
                     this.forceUpdate();
-                  }),
+                  });
+                },
               }),
       ],
       s.phone && this.handBar(),
