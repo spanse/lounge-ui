@@ -52,7 +52,7 @@ The same file has the account's last connected device: its name and app, as Jell
 
 ### Hardware acceleration
 
-`tank.js` asks the browser for a WebGL 2 context with `failIfMajorPerformanceCaveat`, and looks at the name of its renderer (`UNMASKED_RENDERER_WEBGL`). A software renderer, such as SwiftShader or llvmpipe, does not count. Without hardware acceleration there is no moving background: it is a still picture of the theme, or one that `05-colours.js` paints from the artwork of the chosen title. This says nothing about the decoding of films, which the browser and the player decide on their own.
+`tank.js` asks the browser for a WebGL 2 context with `failIfMajorPerformanceCaveat`, and looks at the name of its renderer (`UNMASKED_RENDERER_WEBGL`). A software renderer, such as SwiftShader or llvmpipe, does not count. When no moving background has asked yet, a worker does so a few seconds after Lounge comes into view, because making the first context can hold up a page for seconds. Without hardware acceleration there is no moving background: it is a still picture of the theme, or one that `05-colours.js` paints from the artwork of the chosen title. This says nothing about the decoding of films, which the browser and the player decide on their own.
 
 ## Phones and tablets
 

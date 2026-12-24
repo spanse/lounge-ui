@@ -305,10 +305,17 @@ class Flow extends Component {
   /* handing the motion to the compositor */
   // The browser then moves the cards by itself, and the page only does something when another title reaches the middle. That
   // takes less work, but only where a GPU puts the page together. A computer that has not shown yet that it keeps
-  // up, or that needed simpler posters for it, is watched frame by frame.
+  // up, or that needed simpler posters for it, is watched frame by frame. So is one whose hardware acceleration is not known yet.
   free() {
     const lite = !simple && document.documentElement.classList.contains('lounge-lite');
-    return !calm && !(this.grip && this.dragged) && this.seen >= 20 && this.slow < 0.2 && !lite && acceleration().accelerated;
+    return (
+      !calm &&
+      !(this.grip && this.dragged) &&
+      this.seen >= 20 &&
+      this.slow < 0.2 &&
+      !lite &&
+      !!(tank && tank.known && tank.known.accelerated)
+    );
   }
   // Works out the whole way to the goal at once, in the same steps as advance, and gives it to each card as keyframes.
   plan() {

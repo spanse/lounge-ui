@@ -46,6 +46,8 @@ export const withGpu = (page) =>
   page.addInitScript((name) => {
     const { getContext } = HTMLCanvasElement.prototype,
       { getParameter } = WebGL2RenderingContext.prototype;
+    // A worker would still get the real name, so Lounge is left to ask on the page.
+    delete window.OffscreenCanvas;
     HTMLCanvasElement.prototype.getContext = function (kind, options) {
       return getContext.call(this, kind, options && { ...options, failIfMajorPerformanceCaveat: false });
     };

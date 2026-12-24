@@ -72,9 +72,10 @@ extend(
     // account knows what its last connected device can show.
     connected() {
       clearTimeout(this.connectedTimer);
-      // Finding out can take a WebGL context, so it waits until the page is there.
+      // Finding out can take a WebGL context, so it waits until the page is there, and does not hold it up.
       this.connectedTimer = setTimeout(async () => {
-        const { accelerated, renderer } = acceleration();
+        const { accelerated, renderer } = tank ? await tank.learn() : acceleration();
+        if (this.gone) return;
         try {
           await api().ajax({
             type: 'POST',

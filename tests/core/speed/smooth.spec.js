@@ -61,6 +61,7 @@ test.describe('with hardware acceleration', () => {
         await meter.wait(1500);
       };
     await page.mouse.move(700, 300);
+    await expect.poll(() => page.evaluate(() => !!window.LoungeTank.known)).toBe(true);
     // The first turn shows that this computer keeps up. After that the page leaves the movement to the compositor.
     await turn(10, 1);
     await page.evaluate(() => {

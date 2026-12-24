@@ -204,15 +204,44 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
   function accelerated(el) {
     if (hardware && !hardware.accelerated) return null;
     const found = el.getContext('webgl2', { ...KIND, failIfMajorPerformanceCaveat: true });
-    let renderer = '';
-    if (found) {
-      const info = found.getExtension('WEBGL_debug_renderer_info');
-      renderer = String(found.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : found.RENDERER) || '');
-    }
-    hardware = { accelerated: !!found && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer), renderer };
+    hardware = judged(rendererOf(found));
     if (hardware.accelerated) return found;
     if (found) release(found);
     return null;
+  }
+  // Null without a context. Also runs in a worker, so it uses nothing from outside.
+  function rendererOf(context) {
+    if (!context) return null;
+    const info = context.getExtension('WEBGL_debug_renderer_info');
+    return String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER) || '');
+  }
+  function judged(renderer) {
+    return {
+      accelerated: renderer !== null && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer),
+      renderer: renderer || '',
+    };
+  }
+  // The renderer's name, found out in a worker. A browser can take seconds to make its first context, and the page would stand
+  // still for as long. Fails where a worker cannot use WebGL.
+  function asked() {
+    return new Promise((done, fail) => {
+      const url = URL.createObjectURL(
+          new Blob([
+            rendererOf +
+              ';postMessage(rendererOf(new OffscreenCanvas(1, 1).getContext("webgl2", ' +
+              JSON.stringify({ ...KIND, failIfMajorPerformanceCaveat: true }) +
+              ')))',
+          ]),
+        ),
+        worker = new Worker(url),
+        end = (then) => (e) => {
+          worker.terminate();
+          URL.revokeObjectURL(url);
+          then(e.data);
+        };
+      worker.onmessage = end(done);
+      worker.onerror = end(fail);
+    });
   }
   function release(context) {
     const end = context.getExtension('WEBGL_lose_context');
@@ -795,6 +824,20 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
         const found = accelerated(document.createElement('canvas'));
         if (found) release(found);
       }
+      return hardware;
+    },
+    // The same without holding up the page. Null in known until something has found out.
+    async learn() {
+      if (!hardware && window.OffscreenCanvas && window.Worker)
+        try {
+          const renderer = await asked();
+          hardware = hardware || judged(renderer);
+        } catch (e) {
+          // Found out on the page instead.
+        }
+      return api.acceleration;
+    },
+    get known() {
       return hardware;
     },
     // Returns false when this device has no hardware-accelerated WebGL 2, and the page then keeps its painted background.

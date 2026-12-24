@@ -69,6 +69,21 @@ test('does nothing while nothing happens', async ({ meter }) => {
   await meter.time('script in 3 seconds', idle.script, 30);
 });
 
+test('finds out about hardware acceleration without holding up the page', async ({ meter, page }) => {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    window.contexts = 0;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      if (/webgl/.test(kind)) window.contexts++;
+      return getContext.call(this, kind, ...options);
+    };
+  });
+  const told = page.waitForRequest((r) => r.url().endsWith('/Lounge/Settings/Device'));
+  await meter.open();
+  expect((await told).postDataJSON().Renderer).toMatch(/swiftshader/i);
+  expect(await page.evaluate(() => window.contexts), 'WebGL contexts made on the page').toBe(0);
+});
+
 test('does nothing on Jellyfin’s other pages', async ({ meter, page }) => {
   await meter.open();
   await page.evaluate(() => (location.hash = '#/dashboard'));
