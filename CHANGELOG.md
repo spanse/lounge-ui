@@ -9,7 +9,7 @@
 - **More for themes to change without a stylesheet:** how solid and how frosted the panels are, a line around them, the colour of titles and headings, and the bookcase.
 - A button gradient in the main `colours` of a theme now works. It was ignored before.
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
-- **Lounge's settings are easier to find your way in.** Theme, Background, Layout, Effects and, for administrators, Accounts each have a page of their own in place of one long one. Every choice says on its button what it does.
+- **Lounge's settings use the width of the window**, so more of them can be seen at once. Every choice says on its button what it does.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
 - **Undo my changes** returns a theme to the way it came, and can itself be undone.
 - The view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.

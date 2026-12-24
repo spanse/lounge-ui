@@ -39,8 +39,6 @@ class App extends Component {
       shown: PAGE,
       curator: false,
       prefs: asked(),
-      leaf: 'Theme', // which page of the settings is chosen
-      leafShown: 'Theme', // and which one can be seen, while they change
       undone: null, // the changes to a theme that were just taken back
       colours: DEFAULT,
       toast: null,

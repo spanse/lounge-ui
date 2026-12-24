@@ -1,5 +1,4 @@
-// Lounge's own settings. They are on a few short pages, so that everything has a place of its own. The bar at the top goes
-// from one to another, and the panel under it always has the same size.
+// Lounge's own settings, all on one page: the theme over the whole width, and the rest in two columns where there is room.
 // Every choice says what it does on its own button, so no text comes or goes when another one is chosen.
 
 /* ----------------------------------------------------------- its parts */
@@ -10,7 +9,7 @@ const choices = (label, list, now, onPick, off) =>
   h(
     'div',
     {
-      class: 'l-choices l-by-' + (list.length % 3 ? 2 : 3) + (list.some((c) => c[1].length > 8 || c[2]) ? '' : ' l-brief'),
+      class: 'l-choices ' + (list.some((c) => c[2]) ? 'l-by-' + (list.length % 3 ? 2 : 3) : 'l-brief'),
       key: 'choices',
       role: 'group',
       'aria-label': label,
@@ -28,7 +27,7 @@ const choices = (label, list, now, onPick, off) =>
           'aria-describedby': id,
           onClick: () => now !== k && onPick(k),
         },
-        h('span', { class: 'l-name' }, h('b', null, name), icon('check', 22)),
+        h('span', { class: 'l-name' }, h('b', null, name), icon('check', 20)),
         about && h('span', { class: 'l-does', id }, about),
       );
     }),
@@ -57,104 +56,56 @@ const SHOWS = {
 extend(
   App,
   class {
-    // The pages of the settings.
-    leaves() {
-      const { admin, folk, guest } = this.state;
-      return [
-        ['Theme', () => this.themeLeaf()],
-        ['Background', () => this.backgroundLeaf()],
-        ['Layout', () => this.layoutLeaf()],
-        ['Effects', () => this.effectsLeaf()],
-        !guest && ownPlayer.choice() && ['Player', () => this.playerLeaf()],
-        admin && folk && folk.length > 1 && ['Accounts', () => this.accountsLeaf()],
-      ].filter(Boolean);
-    }
-    // The button lights up at once. What was there leaves to one side, and the next page comes in from the other.
-    async leafTo(name) {
-      const names = this.leaves().map(([n]) => n),
-        way = names.indexOf(name) < names.indexOf(this.state.leaf) ? -1 : 1;
-      if (name === this.state.leaf) return;
-      this.turningTo = name;
-      this.setState({ leaf: name });
-      const box = () => this.mainBox.current && this.mainBox.current.querySelector('.l-leaf');
-      if (this.lively() && box()) await moves.leafOut(box(), way);
-      // Another one was chosen in the meantime, and brings itself in.
-      if (this.gone || this.turningTo !== name) return;
-      this.setState({ leafShown: name }, () => {
-        const now = box();
-        if (!now) return;
-        now.closest('.scroll').scrollTop = 0;
-        moves.leafIn(now, way, this.lively());
-      });
-    }
     prefs() {
-      const { guest, leaf, leafShown, phone } = this.state,
-        leaves = this.leaves(),
-        // A page can stop being there, such as Player while someone else's settings are open.
-        there = (name) => leaves.find(([n]) => n === name) || leaves[0],
-        lit = there(leaf)[0],
-        [name, draw] = there(leafShown);
-      const bar = h(
-        'div',
-        { class: 'seg glass l-leaves l-by-' + (leaves.length === 4 ? 2 : 3), role: 'group', 'aria-label': 'Pages of the settings' },
-        leaves.map(([n]) =>
-          h('button', { key: n, class: n === lit ? 'on' : '', 'aria-pressed': String(n === lit), onClick: () => this.leafTo(n) }, n),
-        ),
-      );
+      const { guest, phone, admin, folk } = this.state;
       return [
-        h(
-          'header',
-          { class: 'bar l-prefs', key: 'bar' },
-          !phone && h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings'),
-          bar,
-        ),
+        // On a phone the bar above every page has the name.
+        !phone && h('header', { class: 'bar', key: 'bar' }, h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings')),
         h(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
             'div',
             { class: 'list glass' },
-            guest &&
+            admin && folk && folk.length > 1 && this.whose(),
+            this.themeSettings(),
+            h(
+              'div',
+              { class: 'l-cols', key: 'cols' },
+              h('div', { class: 'l-col', key: 'looks' }, this.viewSettings(), this.backgroundSettings()),
               h(
                 'div',
-                { class: 'l-guest', key: 'guest', role: 'status' },
-                h(
-                  'p',
-                  null,
-                  h('b', null, 'You are changing the choices of ' + guest.name + '. '),
-                  guest.fresh
-                    ? 'Nothing is set for them yet. Press a theme to set it, even the one already marked.'
-                    : 'They see them the next time they open Lounge.',
-                ),
-                h('button', { class: 'hv plain', disabled: !!this.state.changing, onClick: () => this.become(null) }, 'Back to mine'),
+                { class: 'l-col', key: 'effects' },
+                this.spacingSettings(),
+                this.effectsSettings(),
+                !guest && ownPlayer.choice() && this.playerSettings(),
               ),
-            h('div', { class: 'l-leaf', key: name }, draw()),
+            ),
           ),
         ),
       ];
     }
-    themeLeaf() {
+    themeSettings() {
       const s = this.state;
-      return [
-        setting(
-          'Theme',
-          'A theme sets the colours, the background and the sounds. What you change on the other pages is remembered for each theme.',
-          wardrobe(
-            s,
-            (id) => this.dress(id),
-            () => this.give(),
-          ),
+      return setting(
+        'Theme',
+        'Sets the colours, the background and the sounds. What you change below is remembered for each theme.',
+        wardrobe(
+          s,
+          (id) => this.dress(id),
+          () => this.give(),
         ),
-        setting(
-          'Your changes to this theme',
-          'Goes back to the background, sounds and other choices that the theme came with.',
+        h(
+          'div',
+          { class: 'l-undo', key: 'undo' },
           s.undone && !this.differs()
             ? action('Bring my changes back', () => this.redo(), s.changing)
             : action('Undo my changes', () => this.undo(), s.changing || !this.differs()),
+          h('p', null, 'Goes back to the background, sounds and other choices that this theme came with.'),
         ),
-      ];
+      );
     }
-    backgroundLeaf() {
+    backgroundSettings() {
       const s = this.state,
         film = this.footage(),
         flat = s.back === 'none',
@@ -189,43 +140,48 @@ extend(
             s.plain || flat || s.guest,
           ),
         ),
-        // Last, because it is only there for some backgrounds and would move whatever is under it.
-        !s.plain && s.back === 'daily' && this.daily.settings(),
-        !s.plain && s.back === 'film' && film && credited(film, true) && setting('About this background', credited(film, true)),
-      ];
-    }
-    layoutLeaf() {
-      const s = this.state;
-      return [
-        setting(
-          'View',
-          'How titles are shown. You can also change it at any time in the library itself.',
-          choices(
-            'View',
-            VIEWS.map((v) => [v, v, SHOWS[v]]),
-            s.view,
-            (view) => this.setState({ view, shown: PAGE }),
-          ),
-        ),
-        setting(
-          'Spacing',
-          'How much empty space there is around titles. Text and buttons keep their size.',
+        // Last in its column, because it is only there for some backgrounds and would move whatever is under it.
+        !s.plain &&
           h(
             'div',
-            { class: 'l-range', key: 'range' },
-            h('span', null, 'Roomy'),
-            slider({
-              'aria-label': 'Spacing, from roomy to compact',
-              max: ROOM,
-              value: s.clutter,
-              onInput: (e) => this.setState({ clutter: +e.target.value }),
-            }),
-            h('span', null, 'Compact'),
+            { class: 'l-late', key: 'late' },
+            s.back === 'daily' && this.daily.settings(),
+            s.back === 'film' && film && credited(film, true) && setting('About this background', credited(film, true)),
           ),
-        ),
       ];
     }
-    effectsLeaf() {
+    viewSettings() {
+      return setting(
+        'View',
+        'How titles are shown. You can also change it at any time in the library itself.',
+        choices(
+          'View',
+          VIEWS.map((v) => [v, v, SHOWS[v]]),
+          this.state.view,
+          (view) => this.setState({ view, shown: PAGE }),
+        ),
+      );
+    }
+    spacingSettings() {
+      const s = this.state;
+      return setting(
+        'Spacing',
+        'How much empty space there is around titles. Text and buttons keep their size.',
+        h(
+          'div',
+          { class: 'l-range', key: 'range' },
+          h('span', null, 'Roomy'),
+          slider({
+            'aria-label': 'Spacing, from roomy to compact',
+            max: ROOM,
+            value: s.clutter,
+            onInput: (e) => this.setState({ clutter: +e.target.value }),
+          }),
+          h('span', null, 'Compact'),
+        ),
+      );
+    }
+    effectsSettings() {
       const s = this.state,
         lively = this.lively();
       const brings = [
@@ -315,7 +271,7 @@ extend(
           ),
       ];
     }
-    playerLeaf() {
+    playerSettings() {
       return setting(
         'Player',
         'What plays films in this app. Only for this device.',
@@ -341,12 +297,16 @@ extend(
         ),
       );
     }
-    // For administrators: whose settings the other pages show.
-    accountsLeaf() {
+    // For administrators: whose settings the page shows.
+    whose() {
       const { folk, guest, changing } = this.state;
       return setting(
         'Whose settings',
-        'Choose a person, then use the other pages to set their theme and options. Your own come back when you leave the settings.',
+        !guest
+          ? 'Choose a person to set their theme and options. Your own come back when you leave the settings.'
+          : guest.fresh
+            ? 'Nothing is set for ' + guest.name + ' yet. Press a theme to set it, even the one already marked.'
+            : 'You are changing the choices of ' + guest.name + ', who sees them the next time they open Lounge.',
         choices(
           'Whose settings',
           [['', 'Mine']].concat(folk.filter((u) => u.id !== this.props.userId).map((u) => [u.id, u.name])),

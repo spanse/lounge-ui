@@ -38,7 +38,8 @@ test.describe('for someone who is not an administrator', () => {
     await lounge.openSettings();
     await expect(lounge.card('Brass')).toBeVisible();
     await expect(lounge.root.getByText('something to correct')).toHaveCount(0);
-    await expect(lounge.root.locator('.l-leaves button')).toHaveText(['Theme', 'Background', 'Layout', 'Effects']);
+    await expect(lounge.root.getByRole('group', { name: 'Background', exact: true })).toBeVisible();
+    await expect(lounge.root.getByRole('group', { name: 'Whose settings' })).toHaveCount(0);
   });
 });
 
@@ -75,10 +76,9 @@ test('keeps a very long name inside its card', async ({ lounge }) => {
 });
 
 test('an administrator can choose a theme for someone else', async ({ lounge }) => {
-  await lounge.openSettings('Accounts');
+  await lounge.openSettings();
   await lounge.root.getByRole('group', { name: 'Whose settings' }).getByText(VIEWER.name).click();
   await expect(lounge.root.getByText('Settings for ' + VIEWER.name)).toBeVisible();
-  await lounge.leaf('Theme');
   await expect(lounge.root.locator('.l-card.busy, .l-card:disabled:not(:has-text("broken"))')).toHaveCount(0);
   await lounge.choose('Brass');
   const viewer = await signIn(VIEWER),
@@ -86,22 +86,18 @@ test('an administrator can choose a theme for someone else', async ({ lounge }) 
   const theme = async ({ token, id }) => (await call('/Lounge/Settings/' + id, { token })).data.Settings.theme;
   await expect.poll(() => theme(viewer)).toBe('brass');
   expect(await theme(admin)).toBe('default');
-  await lounge.root.getByRole('button', { name: 'Back to mine' }).click();
+  await lounge.root.getByRole('button', { name: 'Mine', exact: true }).click();
   await expect(lounge.root.locator('.bar h1')).toHaveText('Lounge settings');
   await expect(lounge.card('Default')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('keeps what someone changed in a theme for when they return to it', async ({ lounge }) => {
-  await lounge.openSettings('Background');
+  await lounge.openSettings();
   const back = (name) => lounge.root.getByRole('group', { name: 'Background' }).getByRole('button', { name, exact: true });
   await back('No background').click();
-  await lounge.leaf('Theme');
   await lounge.choose('Brass');
-  await lounge.leaf('Background');
   await expect(back('No background')).toHaveAttribute('aria-pressed', 'false');
-  await lounge.leaf('Theme');
   await lounge.choose('Default');
-  await lounge.leaf('Background');
   await expect(back('No background')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -115,10 +111,8 @@ test('takes back what was changed in a theme, and brings it back after a mistake
     redo = lounge.root.getByRole('button', { name: 'Bring my changes back' });
   // The tests start with the sounds off, which the theme has on.
   await expect(undo).toBeEnabled();
-  await lounge.leaf('Background');
   await lounge.root.getByRole('button', { name: 'No background' }).click();
   await expect.poll(kept).toBe('none');
-  await lounge.leaf('Theme');
   await undo.click();
   await expect.poll(kept).toBe('film');
   await redo.click();
@@ -126,34 +120,47 @@ test('takes back what was changed in a theme, and brings it back after a mistake
   await expect(undo).toBeEnabled();
 });
 
-test.describe('with full animations', () => {
-  test.use({ choices: { motion: 'Full' } });
-  test('goes between the pages of the settings without the panel changing its size', async ({ lounge }) => {
-    await lounge.openSettings('Layout');
-    const panel = lounge.root.locator('.tuning .list'),
-      at = () => panel.evaluate((el) => [el.offsetWidth, el.offsetTop, el.parentNode.scrollTop].join());
-    await expect(lounge.root.getByRole('group', { name: 'View', exact: true })).toBeVisible();
-    const before = await at();
-    // Faster than the pages can follow: the last one that was chosen is the one that stays.
-    for (const name of ['Effects', 'Layout', 'Background', 'Layout', 'Effects', 'Theme', 'Effects']) await lounge.leaf(name);
-    await expect(lounge.root.getByRole('group', { name: 'Sounds' })).toBeVisible();
-    await expect(lounge.root.locator('.l-leaf')).toHaveCSS('opacity', '1');
-    expect(await at()).toBe(before);
+for (const [size, width] of [
+  ['a wide window', 1600],
+  ['a small window', 1000],
+])
+  test('nothing in the settings moves when something else is chosen, in ' + size, async ({ lounge, page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await lounge.openSettings();
+    const buttons = lounge.root.locator('.l-choice, .l-card, .l-undo button'),
+      where = () =>
+        buttons.evaluateAll((all) =>
+          all.map((el) => [el.textContent, el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join()),
+        );
+    const count = await buttons.count(),
+      press = (group, name) =>
+        lounge.root.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true }).click();
+    const before = await where();
+    for (const [group, name] of [
+      ['Background', 'Picture of the day'],
+      ['Background', 'Artwork from the title'],
+      ['Background detail', 'Low'],
+      ['View', 'List'],
+      ['Sounds', 'Quiet'],
+      ['Animations', 'Full'],
+      ['Posters in Flow', 'Simple'],
+    ]) {
+      await press(group, name);
+      await expect(buttons).toHaveCount(count);
+      expect(await where(), name).toEqual(before);
+    }
   });
-});
 
 test('says what every choice does, on buttons that are large enough', async ({ lounge }) => {
   await lounge.openSettings();
-  for (const name of ['Background', 'Layout', 'Effects', 'Accounts']) {
-    await lounge.leaf(name);
-    const small = await lounge.root
-      .locator('.tuning button')
-      .evaluateAll((all) =>
-        all.filter((el) => el.offsetWidth < 40 || el.offsetHeight < 40 || parseFloat(getComputedStyle(el).fontSize) < 16),
-      );
-    expect(small, name).toEqual([]);
-  }
-  await lounge.leaf('Layout');
+  const small = await lounge.root
+    .locator('.tuning button')
+    .evaluateAll((all) =>
+      all
+        .filter((el) => el.offsetWidth < 40 || el.offsetHeight < 40 || parseFloat(getComputedStyle(el).fontSize) < 16)
+        .map((el) => el.textContent),
+    );
+  expect(small).toEqual([]);
   await expect(lounge.root.getByRole('button', { name: 'Grid', exact: true })).toHaveAccessibleDescription(/many at once/);
 });
 

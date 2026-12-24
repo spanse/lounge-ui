@@ -2,14 +2,14 @@
 #lounge .l-themes {
   display: flex;
   flex-wrap: wrap;
-  margin: 0 -7px;
+  margin: 0 -5px;
 }
 #lounge .l-card {
-  width: 252px;
-  height: 188px;
-  margin: 7px;
-  padding: 7px;
-  border-radius: 20px;
+  width: 244px;
+  height: 174px;
+  margin: 5px;
+  padding: 6px;
+  border-radius: 17px;
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
   transition:
@@ -37,9 +37,9 @@
 }
 #lounge .l-shot {
   display: flex;
-  height: 134px;
+  height: 126px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 #lounge .l-shot img {
   width: 100%;
@@ -65,13 +65,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
-  padding: 0 10px;
-  font-size: 18px;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 16px;
 }
 #lounge .l-called b {
   flex: 1;
-  margin: 0 8px;
+  margin: 0 6px;
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;

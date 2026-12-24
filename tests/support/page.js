@@ -54,8 +54,7 @@ class Lounge {
     await expect(this.page.locator('html.lounge-on, #lounge, #lounge-cover, script[src*="lounge.js"]')).toHaveCount(0);
   }
   // Through the entry that Lounge adds to Jellyfin's own settings.
-  // leaf: which of its pages, if it is not the first.
-  async openSettings(leaf) {
+  async openSettings() {
     await this.open();
     await this.page.evaluate(() => (location.hash = '#/mypreferencesmenu'));
     await this.page
@@ -63,13 +62,6 @@ class Lounge {
       .last()
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
-    if (leaf) await this.leaf(leaf);
-  }
-  // Goes to another page of the settings.
-  async leaf(name) {
-    const button = this.root.getByRole('group', { name: 'Pages of the settings' }).getByRole('button', { name, exact: true });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
   }
   // A row of the menu on the left, such as Films or a genre.
   row(name) {
