@@ -14,6 +14,7 @@
 - **Sorting, and switching between categories, libraries, genres and collections, is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
 - **Buttons no longer look like information.** Buttons are light and raised, and panels with information are dark and flat.
 - **Sliders have a handle to hold.** It lights up, grows while it is held, and makes a sound at every step.
+- **The bar of a film can be moved precisely.** Held further up the screen, its handle moves ever slower, and faster further down. The handle is a little smaller.
 - **Scroll bars have one size everywhere.** Those in the menu and in the sorting list were too narrow to aim at.
 - A film that stops as soon as it starts no longer opens Jellyfin's own page. Lounge stays where it is and says what happened.
 - **Back works while a film is loading.** It stops the film and returns to the page in Lounge, also with the Back button of an Android phone. A film that takes long to load no longer opens Jellyfin's own page.

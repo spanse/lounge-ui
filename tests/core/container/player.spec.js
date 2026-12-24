@@ -32,6 +32,61 @@ test('plays a film, names the controls, and comes back', async ({ lounge, page }
   await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
 });
 
+test('moves through a film slower further up the screen, and faster further down', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(player(page)).toBeAttached({ timeout: 30000 });
+  await expect(page.locator('html.lounge-player')).toBeAttached();
+  await expect.poll(async () => (await playing())?.name).toBe('Moss (2022)');
+  await page.mouse.move(400, 300);
+  await named(page, 'Pause').click();
+  const bar = page.locator('.osdPositionSlider'),
+    value = async () => +(await bar.inputValue());
+  await expect(bar).toBeVisible();
+  await bar.evaluate((el) => {
+    window.told = [];
+    ['input', 'change'].forEach((k) => el.addEventListener(k, () => window.told.push(k)));
+  });
+  const box = await bar.boundingBox(),
+    level = box.y + box.height / 2,
+    middle = box.x + box.width / 2;
+  // Pressed beside the handle, it comes to the pointer.
+  await page.mouse.move(middle, level);
+  await page.mouse.down();
+  expect(await value()).toBeCloseTo(50, 0);
+  const went = async (y) => {
+    await page.mouse.move(middle, y);
+    const from = await value();
+    await page.mouse.move(middle + 100, y, { steps: 10 });
+    const far = (await value()) - from;
+    await page.mouse.move(middle, y, { steps: 10 });
+    return far;
+  };
+  const top = await went(5),
+    half = await went(level / 2),
+    same = await went(level),
+    low = await went(page.viewportSize().height - 3);
+  expect(Math.abs(same - (100 * 100) / box.width)).toBeLessThan(1);
+  expect(top).toBeGreaterThan(0);
+  expect(half).toBeGreaterThan(top * 2);
+  expect(same).toBeGreaterThan(half * 2);
+  expect(low).toBeGreaterThan(same * 1.8);
+  // Only letting go moves the film.
+  expect(await page.evaluate(() => window.told.includes('change'))).toBe(false);
+  const last = await value();
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.told.filter((k) => k === 'change').length)).toBe(1);
+  await expect
+    .poll(() =>
+      page.evaluate((last) => {
+        const film = document.querySelector('video');
+        return Math.abs((100 * film.currentTime) / film.duration - last);
+      }, last),
+    )
+    .toBeLessThan(2);
+});
+
 test('goes on where a film was stopped', async ({ lounge, page }) => {
   await change((await library()).find('Moss'), { PlaybackPositionTicks: 200e7 });
   await lounge.open();

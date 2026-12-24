@@ -26,6 +26,70 @@ const PLAYER = [
   ['.btnPip', 'Pop out', 'popout'],
   ['.btnFullscreen', 'Full screen', 'full', '.fullscreen_exit', 'Window', 'window'],
 ];
+// How fast the handle on the bar goes along with the pointer: just as fast on the bar itself, ever slower further up the
+// screen, down to a twelfth, and up to three times as fast below the bar.
+const pace = (y, bar) =>
+  y < bar.top
+    ? Math.pow(12, (Math.max(0, y) - bar.top) / bar.top)
+    : 1 + (2 * Math.max(0, y - bar.bottom)) / Math.max(40, innerHeight - bar.bottom);
+// Holding that handle. It tells Jellyfin's bar what the browser would: 'input' while it moves, and 'change' once it is let go.
+const seeking = {
+  now: null,
+  tell(what) {
+    const { bar, at } = seeking.now;
+    bar.value = +bar.min + at * (bar.max - bar.min);
+    bar.dispatchEvent(new Event(what, { bubbles: true }));
+  },
+  down(e) {
+    const bar = e.target;
+    if (!bar.matches || !bar.matches('.osdPositionSlider') || bar.disabled) return;
+    // The browser would move the handle as well.
+    if (e.type !== 'pointerdown') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (e.button || !e.isPrimary) return;
+    const box = bar.getBoundingClientRect(),
+      knob = parseFloat(getComputedStyle(bar.parentNode.querySelector('.sliderBubbleTrack')).left) * 2 || 0,
+      room = Math.max(1, box.width - knob),
+      way = getComputedStyle(bar).direction === 'rtl' ? -1 : 1,
+      under = (x) => (way > 0 ? x - box.left - knob / 2 : box.right - x - knob / 2) / room,
+      at = (bar.value - bar.min) / (bar.max - bar.min) || 0,
+      there = Math.max(0, Math.min(1, under(e.clientX)));
+    // Pressed beside the handle, it comes to the pointer.
+    seeking.now = { bar, box, room, way, under, id: e.pointerId, x: e.clientX, at: Math.abs(there - at) * room > knob / 2 ? there : at };
+    bar.setPointerCapture(e.pointerId);
+    bar.focus({ preventScroll: true });
+    seeking.tell('input');
+  },
+  move(e) {
+    const s = seeking.now;
+    if (!s || e.pointerId !== s.id) return;
+    const speed = pace(e.clientY, s.box),
+      step = ((e.clientX - s.x) * s.way) / s.room,
+      gap = s.under(e.clientX) - s.at;
+    s.x = e.clientX;
+    if (!step) return;
+    s.at += step * speed;
+    // Back on the bar, the handle catches up with the pointer a little with every move.
+    if (speed === 1 && gap * step > 0) s.at += Math.sign(step) * Math.min(Math.abs(gap - step), Math.abs(step) / 2);
+    s.at = Math.max(0, Math.min(1, s.at));
+    seeking.tell('input');
+  },
+  up(e) {
+    if (!seeking.now || e.pointerId !== seeking.now.id) return;
+    seeking.tell('change');
+    seeking.now = null;
+  },
+  listen(on) {
+    const each = on ? 'addEventListener' : 'removeEventListener';
+    ['pointerdown', 'mousedown', 'touchstart'].forEach((k) => document[each](k, seeking.down, { capture: true, passive: false }));
+    document[each]('pointermove', seeking.move, true);
+    ['pointerup', 'pointercancel'].forEach((k) => document[each](k, seeking.up, true));
+    seeking.now = null;
+  },
+};
 const player = {
   on: false,
   vars: [],
@@ -43,6 +107,7 @@ const player = {
     root.classList.add(...player.classes);
     player.theme = look.id + look.version;
     player.name();
+    seeking.listen(true);
     // Jellyfin builds its page a little later, and swaps icons as it plays.
     player.timer = setInterval(player.name, 200);
   },
@@ -51,6 +116,7 @@ const player = {
     const root = document.documentElement;
     player.on = false;
     clearInterval(player.timer);
+    seeking.listen(false);
     player.vars.forEach((k) => root.style.removeProperty(k));
     root.classList.remove(...player.classes);
     // The bar at the top is on Jellyfin's other pages too.

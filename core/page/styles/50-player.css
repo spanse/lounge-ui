@@ -229,17 +229,20 @@
   cursor: grab;
   transition: transform 0.18s;
 }
-/* the theme's own handle, as in Flow */
+/* the theme's own handle, as in Flow but a little smaller. It is moved by 16-player.js */
+.lounge-player .osdPositionSlider {
+  touch-action: none;
+}
 .lounge-player .osdPositionSlider::-webkit-slider-thumb {
-  width: var(--thumb-w, 54px);
-  height: var(--thumb-h, 40px);
-  border-radius: 20px;
+  width: calc(var(--thumb-w, 54px) * 0.85);
+  height: calc(var(--thumb-h, 40px) * 0.85);
+  border-radius: 17px;
   background: var(--thumb, var(--pill)) center/100% 100% no-repeat;
   box-shadow: none;
   filter: drop-shadow(0 2px 4px rgba(var(--shadow), 0.7));
 }
 .lounge-player .osdPositionSlider ~ * {
-  --knob: var(--thumb-w, 54px);
+  --knob: calc(var(--thumb-w, 54px) * 0.85);
 }
 /* Under the pointer and while it is held, as in 43-press-or-read.css. */
 .lounge-player .mdl-slider:hover::-webkit-slider-thumb {
