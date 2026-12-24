@@ -49,28 +49,37 @@ window.LoungeMoves = (function () {
     for (const c of el.dataset.id || el.getAttribute('aria-label') || el.textContent) n = (n * 31 + c.charCodeAt(0)) % 9973;
     return (n % 201) / 100 - 1;
   };
-  // Where a title goes to be out of sight, past the nearest edge, each in a direction of its own. seen: how far it has been
-  // moved already. What sticks out of it, such as its shadow, has to be out of sight as well.
+  // When each line of the list starts: one after the other from the edge inwards, sooner and sooner after the one before.
+  const inTurn = (lines, edge) => {
+    const order = lines.map(([el, r]) => [el, Math.abs(edge - middle(r)[1])]).sort((a, b) => a[1] - b[1]),
+      last = order.length - 1,
+      long = Math.min(340, last * 100);
+    return new Map(order.map(([el], n) => [el, last ? long * (1 - Math.pow(1 - n / last, 2)) : 0]));
+  };
+  // Where a title goes to be out of sight, past the nearest edge, each in a direction of its own. Lines of the list go
+  // straight up or down instead. What sticks out of a title, such as its shadow, has to be out of sight as well.
   const beyond = (all, room) => {
     const half = (room.top + room.bottom) / 2,
       wide = room.right - room.left,
       up = all.filter(([, r]) => middle(r)[1] < half),
       down = all.filter(([, r]) => middle(r)[1] >= half),
-      far = [room.top - Math.max(...up.map(([, r]) => r.bottom)) - 90, room.bottom - Math.min(...down.map(([, r]) => r.top)) + 90];
+      far = [room.top - Math.max(...up.map(([, r]) => r.bottom)) - 90, room.bottom - Math.min(...down.map(([, r]) => r.top)) + 90],
+      turns = [inTurn(up, room.top), inTurn(down, room.bottom)];
     return all.map(([el, r]) => {
       const lower = down.some(([x]) => x === el),
-        turn = whim(el),
         line = el.classList.contains('line'),
-        // A line of the list is as wide as the page, so it leans less, but goes just as far to the side.
-        side = line ? turn * 260 : ((middle(r)[0] - room.left) / wide - 0.5) * 260 + turn * 110,
-        lean = turn * (line ? 2.5 : 9),
+        turn = line ? 0 : whim(el),
+        side = line ? 0 : ((middle(r)[0] - room.left) / wide - 0.5) * 260 + turn * 110,
+        lean = turn * 9,
         // Leaning, its corners reach further.
         more = (r.width / 2) * Math.sin((Math.abs(lean) * Math.PI) / 180) * (lower ? 1 : -1);
       return {
         el,
         to: 'translate(' + side.toFixed(1) + 'px,' + (far[+lower] + more).toFixed(1) + 'px) rotate(' + lean.toFixed(2) + 'deg)',
         // Those nearest to the edge go first, so that nobody is in the way.
-        wait: Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
+        wait: line
+          ? turns[+lower].get(el)
+          : Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
       };
     });
   };
@@ -380,14 +389,17 @@ window.LoungeMoves = (function () {
           .filter(([, r]) => meets(r, room)),
         rest = (el) => leaning(el).trim() || 'none';
       api.trim(pane);
-      beyond(
-        seen.filter(([el]) => !places.has(el)),
-        room,
-      ).forEach((t) =>
+      const coming = beyond(
+          seen.filter(([el]) => !places.has(el)),
+          room,
+        ),
+        // The other way round: those nearest to the edge come last.
+        last = Math.max(0, ...coming.map((t) => t.wait));
+      coming.forEach((t) =>
         shuffle(
           animate(t.el, [{ transform: t.to + leaning(t.el) }, { transform: 'translate(0,0) rotate(0deg)' + leaning(t.el) }], {
             duration: IN,
-            delay: 90 - t.wait,
+            delay: last - t.wait,
           }),
         ),
       );
@@ -407,7 +419,7 @@ window.LoungeMoves = (function () {
       pane.style.clipPath = 'inset(' + Math.max(0, gap) + 'px 0 0 0)';
       setTimeout(() => {
         if (pane.trimmed === mine) pane.style.clipPath = '';
-      }, 1100);
+      }, 1500);
     },
     stopSorting,
     // Another season's episodes slide in where the last ones were.

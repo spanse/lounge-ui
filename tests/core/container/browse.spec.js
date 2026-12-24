@@ -256,7 +256,15 @@ const watch = (page) =>
       a.play();
       const pane = (document.querySelector('#lounge .scroll') || document.querySelector('#lounge .main')).getBoundingClientRect(),
         out = (p) => p.bottom < pane.top - 20 || p.y > pane.bottom + 20;
-      window.moved.push({ from, to, began: performance.now(), ends: performance.now() + end, leaves: out(to), comes: out(from) });
+      window.moved.push({
+        from,
+        to,
+        wait: o.delay || 0,
+        began: performance.now(),
+        ends: performance.now() + end,
+        leaves: out(to),
+        comes: out(from),
+      });
       return a;
     };
   });
@@ -308,12 +316,12 @@ for (const [name, where, shows] of [
           expect(come.length).toBeGreaterThan(2);
           // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
           expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
-          // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
+          // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest.
           const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
           expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
           expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
           const aside = out.map((m) => m.to.x - m.from.x);
-          expect(Math.max(...aside) - Math.min(...aside)).toBeGreaterThan(name === 'Flow' ? -1 : 120);
+          expect(Math.max(...aside) - Math.min(...aside)).toBeGreaterThan(['Flow', 'List'].includes(name) ? -1 : 120);
           await settled(lounge);
         });
 
@@ -348,3 +356,24 @@ for (const [name, where, shows] of [
       });
     });
   });
+
+test.describe('sorting in List', () => {
+  test.use({ choices: { view: 'List', motion: 'Full', back: 'none' } });
+
+  test('sends the lines out one by one, faster and faster', async ({ lounge, page }) => {
+    await big(page);
+    await lounge.open();
+    await expect(lounge.root.locator('.line').first()).toBeVisible();
+    await settled(lounge);
+    await watch(page);
+    await sort(lounge, 'Year').click();
+    await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+    const out = (await page.evaluate(() => window.moved)).filter((m) => m.leaves),
+      up = out.filter((m) => m.to.y < m.from.y).sort((a, b) => a.from.y - b.from.y),
+      gaps = up.slice(1).map((m, n) => m.wait - up[n].wait);
+    // Straight up or down, those nearest to the edge first, and each sooner after the one before.
+    expect(Math.max(...out.map((m) => Math.abs(m.to.x - m.from.x)))).toBeLessThan(1);
+    expect(gaps.length).toBeGreaterThan(1);
+    gaps.forEach((gap, n) => expect(gap).toBeGreaterThan(gaps[n + 1] || 0));
+  });
+});
