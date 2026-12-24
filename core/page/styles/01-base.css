@@ -114,6 +114,10 @@ html.lounge-on,
   fill: currentColor;
   stroke: none;
 }
+/* Jellyfin's player covers everything while a film loads, also Back. It is seen once the film starts. */
+.lounge-on .videoPlayerContainer-onTop {
+  z-index: 2;
+}
 /* Every scroll bar is wide enough to take hold of without aiming, and shows without pointing at it. */
 /* Jellyfin asks for thin ones, and in newer browsers that would undo every size and colour below. */
 #lounge,

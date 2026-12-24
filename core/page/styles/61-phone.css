@@ -336,14 +336,19 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* Two lines, so that everything fits. A part that does not fit on the first one goes to the second as a whole. */
 #lounge .l-phone .cap .facts {
-  height: 25px;
+  height: 50px;
   min-height: 0;
   margin: 2px 0 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
+  white-space: normal;
   word-spacing: -0.13em;
+}
+#lounge .l-short .cap .facts {
+  font-size: 16px;
+  line-height: 24px;
+  height: 49px;
 }
 #lounge .l-phone .l-info {
   width: 100%;
@@ -417,6 +422,9 @@
   width: 100%;
   max-width: none;
   padding: 0 12px;
+}
+#lounge .l-phone .scrub .l-nudge:last-child {
+  margin-left: 8px;
 }
 #lounge .l-nudge {
   flex: none;
@@ -584,6 +592,10 @@
 }
 
 /* Bookshelf */
+#lounge .l-phone .l-label.l-two {
+  font-size: 15px;
+  line-height: 17px;
+}
 #lounge .l-phone .l-shelves {
   padding: 0;
 }
@@ -598,16 +610,16 @@
 #lounge .l-phone .l-desk h2 {
   display: block;
   height: auto;
-  font-size: 27px;
-  line-height: 30px;
+  font-size: 24px;
+  line-height: 27px;
 }
 #lounge .l-phone .l-desk h2 > span {
   -webkit-line-clamp: 3;
 }
 #lounge .l-phone .l-desk .facts {
   height: auto;
-  max-height: 48px;
-  margin-top: 8px;
+  max-height: 75px;
+  margin-top: 6px;
   white-space: normal;
 }
 #lounge .l-part {
@@ -679,12 +691,21 @@
 }
 #lounge .l-phone .panel > .acts {
   order: 2;
-  display: block;
+  display: flex;
+  align-items: flex-start;
   height: auto;
   margin: 14px 0 0;
 }
+#lounge .l-phone .panel > .acts .l-more {
+  height: 60px;
+  margin: 0 0 0 10px;
+  padding: 0 22px;
+  border-radius: 30px;
+}
 #lounge .l-phone .panel > .acts .play {
-  width: 100%;
+  flex: 1;
+  width: auto;
+  min-width: 0;
   height: 60px;
   margin: 0;
   padding: 0 14px;
@@ -707,7 +728,8 @@
   margin-top: 8px;
   padding-left: 132px;
 }
-#lounge .l-flat .panel > .acts .play {
+#lounge .l-flat .panel > .acts .play,
+#lounge .l-flat .panel > .acts .l-more {
   height: 54px;
 }
 #lounge .l-phone .l-quiet {
@@ -772,23 +794,22 @@
   border-radius: 24px;
 }
 /* Every action has its name. */
+/* What is behind More: every button with its name under it. */
 #lounge .l-all {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   grid-gap: 8px;
-  margin-top: 12px;
+  margin: 2px 0 14px;
 }
-#lounge .l-flat .l-all {
-  grid-template-columns: repeat(7, 1fr);
-}
-#lounge .l-all .drop {
-  display: block;
-}
-#lounge .l-phone .l-all .round {
+#lounge .l-phone .pop .l-all .round {
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  height: 66px;
+  height: 70px;
   margin: 0;
+  padding: 0;
   border-radius: 18px;
 }
 #lounge .l-phone .l-all .round.on {

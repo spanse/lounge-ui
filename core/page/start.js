@@ -267,6 +267,17 @@
     like.parentNode.insertBefore(mine, like.nextSibling);
   }
 
+  // The Android app closes when Back is pressed on the home page, which to it is all of Lounge.
+  function phoneBack() {
+    const app = window.NavigationHelper;
+    if (!app || app.lounge) return;
+    const real = app.goBack;
+    app.lounge = true;
+    app.goBack = function () {
+      if (!root.classList.contains('lounge-on') || !window.Lounge.back()) return real.apply(this, arguments);
+    };
+  }
+
   let last = null;
   let nextTry = 0;
   function look() {
@@ -286,6 +297,7 @@
       last = location.hash;
       update();
     }
+    phoneBack();
     if (permitted() && !failed && /^#\/mypreferencesmenu/.test(last)) link();
   }
   // Jellyfin changes page through the history object, which sends no event. Follow those calls so Lounge switches at

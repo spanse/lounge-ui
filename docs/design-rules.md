@@ -27,6 +27,7 @@ I check every change to Lounge against this page.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it.
+- **Back also stops a film that is still loading**, and leads to the page it was started from.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
 - **Settings asks before leaving the library.** Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
 - **What is selected now is highlighted**, in the menu and among the episodes.
@@ -47,7 +48,7 @@ The same rules apply with less room:
 
 - Back is always at the top left, also during playback. Search and Options are always at the top right.
 - The most used parts of the library are always along the bottom, or on the left when the phone is on its side. The rest of the menu is one press away.
-- Everything behind **More...** on a computer is shown directly on a title's page, each button with its name.
+- **More...** beside Play opens everything else that can be done with a title, each button with its name.
 - A menu covers the lower part of the page until it is closed, and its heading says what it is for.
 - Only Search, Options and the buttons beside a film's name are icons without words.
 

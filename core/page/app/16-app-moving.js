@@ -94,7 +94,7 @@ extend(
        entry in the history, which Back uses up. Jellyfin's router never hears of it. */
     deep() {
       const s = this.state;
-      return !!(s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.q || s.only);
+      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.q || s.only);
     }
     leaf() {
       if (window.jmpInfo || !this.visible() || this.unmarking) return;
@@ -124,7 +124,8 @@ extend(
     // Leaves whatever is on top. Returns false when there is nothing to leave.
     back() {
       const s = this.state;
-      if (s.asking) this.setState({ asking: false });
+      if (s.busy) this.cancel();
+      else if (s.asking) this.setState({ asking: false });
       else if (closeMenu) closeMenu();
       else if (s.menu) this.setState({ menu: false });
       else if (s.seek) this.unseek();

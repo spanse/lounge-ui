@@ -67,6 +67,10 @@ window.Lounge = {
     if (on) player.show(app ? app.exhibit() : 'everything');
     else player.hide();
   },
+  // Back on a phone. Returns false when Lounge has nothing to go back from.
+  back() {
+    return !!app && app.back();
+  },
   pause() {
     account.flush();
     clearInterval(barTimer);

@@ -492,13 +492,24 @@ window.LoungeMoves = (function () {
       });
     },
     // Playing something: the page darkens outwards from the button that was pressed.
-    dark(x, y, name) {
+    // back: what its Back button does. It is drawn where the page's own one is, which is covered now.
+    dark(x, y, name, back) {
       api.light(true);
       iris = document.createElement('div');
       iris.className = 'iris';
       const p = document.createElement('p');
       p.textContent = name || '';
       iris.appendChild(p);
+      const own = box.parentNode.querySelector('.l-back');
+      if (own) {
+        const at = own.getBoundingClientRect(),
+          button = own.cloneNode(true);
+        button.disabled = false;
+        button.classList.add('on');
+        Object.assign(button.style, { position: 'absolute', left: at.left + 'px', top: at.top + 'px', margin: 0 });
+        button.addEventListener('click', back);
+        iris.appendChild(button);
+      }
       box.appendChild(iris);
       const at = ' at ' + x + 'px ' + y + 'px)',
         full = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

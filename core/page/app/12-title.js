@@ -350,17 +350,18 @@ class Title extends Component {
     if (shell && shell.downloadFile) shell.downloadFile({ url, title: info.Name, filename: (info.Path || info.Name).split(/[\\/]/).pop() });
     else outside(url);
   }
-  more() {
+  // actions: on a phone, what a computer has beside this button.
+  more(actions) {
     const { t, admin, curate, userId, say, onError, onGone, onCollections, inSet, onLeaveSet } = this.props,
-      { info, adding, sure } = this.state;
+      { info, adding, sure, rating } = this.state;
     const row = (text, act, cls) => h('button', { key: text, class: 'hv ' + (cls || ''), onClick: act }, text);
     return h(
       Menu,
       {
-        name: 'Lists and details',
-        cls: 'round',
-        label: this.props.phone ? [icon('more', 26), h('b', { key: 'b' }, 'More')] : icon('more'),
-        onOpen: () => this.setState({ adding: null, sure: false }),
+        name: actions ? 'More for this title' : 'Lists and details',
+        cls: actions ? 'l-more' : 'round',
+        label: actions ? 'More...' : icon('more'),
+        onOpen: () => this.setState({ adding: null, sure: false, rating: false }),
       },
       (shut) => {
         const done = (text, what) => {
@@ -374,6 +375,8 @@ class Title extends Component {
             h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ adding: null }) }, 'Back'),
             h(AddTo, { key: adding, what: adding, t, userId, onDone: done, onError }),
           ];
+        if (rating)
+          return [h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ rating: false }) }, 'Back'), this.ratings(shut)];
         if (sure)
           return [
             h('p', { key: 'q' }, 'Delete "' + t.t + '" and its files from the server? This cannot be undone.'),
@@ -393,6 +396,7 @@ class Title extends Component {
             ),
           ];
         return [
+          actions && h('div', { key: 'acts', class: 'l-all' }, actions(shut)),
           row('Add to playlist', () => this.setState({ adding: 'playlist' })),
           curate && row('Add to collection', () => this.setState({ adding: 'collection' })),
           curate &&
@@ -435,6 +439,26 @@ class Title extends Component {
         ];
       },
     );
+  }
+
+  // Every rating that can be given, and none.
+  ratings(shut) {
+    const { t, onRate } = this.props;
+    const give = (n, text) =>
+      h(
+        'button',
+        {
+          key: text,
+          class: 'hv' + (n && n === t.mine ? ' on' : ''),
+          'aria-pressed': n ? String(n === t.mine) : null,
+          onClick: () => {
+            shut();
+            onRate(n);
+          },
+        },
+        text,
+      );
+    return [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => give(n, n + ' out of 10')).concat(t.mine ? give(null, 'Remove my rating') : []);
   }
 
   // What the title is, each part with its name over it.
@@ -599,7 +623,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, onPlayTitle, onSave, onWatched, onPlay, onRate }, s) {
+  render({ t, phone, onPlayTitle, onSave, onWatched, onPlay }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = s.tab || tabs[0],
@@ -620,8 +644,7 @@ class Title extends Component {
       resuming = progress(t),
       choices = this.choices(),
       trailer = s.info && (s.info.LocalTrailerCount || (s.info.RemoteTrailers || []).length);
-    // On a phone nothing slides out: every button is there, with its name under it.
-    const short = (name, pic) => [pic, h('b', { key: 'b' }, name)];
+    // On a phone they are in a menu, each with its name under it.
     const round = (name, pic, act, on, brief = name) =>
       h(
         'button',
@@ -633,13 +656,44 @@ class Title extends Component {
           'aria-pressed': on === undefined ? null : String(on),
           onClick: act,
         },
-        phone ? short(brief, icon(pic, 26)) : icon(pic),
+        phone ? [icon(pic, 26), h('b', { key: 'b' }, brief)] : icon(pic),
       );
     const known = this.about();
-    const actions = (all) =>
-      phone
-        ? h('div', { class: 'l-all', role: 'group', 'aria-label': 'More for this title' }, all)
-        : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, all);
+    // What closes the menu again is only there on a phone.
+    const actions = (shut = () => {}) => [
+      resuming &&
+        round(
+          'Play from the start',
+          'restart',
+          () => {
+            shut();
+            onPlay({ id: t.film ? t.id : t.next.Id, at: 0, ...this.picked() });
+          },
+          undefined,
+          'Restart',
+        ),
+      !t.film &&
+        round('Shuffle', 'shuffle', () => {
+          shut();
+          onPlay({ id: t.id, at: 0, shuffle: true });
+        }),
+      trailer
+        ? round('Trailer', 'film', () => {
+            shut();
+            this.trailer();
+          })
+        : null,
+      round(t.saved ? 'Remove from favourites' : 'Add to favourites', 'saved', onSave, t.saved, 'Favourite'),
+      round(t.watched ? 'Mark as not watched' : 'Mark as watched', 'check', onWatched, t.watched, 'Watched'),
+      phone &&
+        round(
+          t.mine ? 'Your rating: ' + t.mine : 'Your rating',
+          'star',
+          () => this.setState({ rating: true }),
+          t.mine ? true : undefined,
+          t.mine ? t.mine + ' of 10' : 'Rate',
+        ),
+    ];
     return h(
       'div',
       { class: 'title', key: t.id },
@@ -664,62 +718,22 @@ class Title extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => onPlayTitle(this.picked()) }, icon('play'), h('span', null, playText(t))),
-          actions([
-            resuming &&
-              round(
-                'Play from the start',
-                'restart',
-                () => onPlay({ id: t.film ? t.id : t.next.Id, at: 0, ...this.picked() }),
-                undefined,
-                'Restart',
-              ),
-            !t.film && round('Shuffle', 'shuffle', () => onPlay({ id: t.id, at: 0, shuffle: true })),
-            trailer ? round('Trailer', 'film', () => this.trailer()) : null,
-            round(t.saved ? 'Remove from favourites' : 'Add to favourites', 'saved', onSave, t.saved, 'Favourite'),
-            round(t.watched ? 'Mark as not watched' : 'Mark as watched', 'check', onWatched, t.watched, 'Watched'),
-            h(
-              Menu,
-              {
-                name: t.mine ? 'Your rating: ' + t.mine : 'Your rating',
-                cls: 'round' + (t.mine ? ' on' : ''),
-                label: phone ? short(t.mine ? t.mine + ' of 10' : 'Rate', icon('star', 26)) : t.mine ? String(t.mine) : icon('star'),
-              },
-              (shut) =>
-                [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
-                  .map((n) =>
-                    h(
-                      'button',
-                      {
-                        key: n,
-                        class: 'hv' + (n === t.mine ? ' on' : ''),
-                        'aria-pressed': String(n === t.mine),
-                        onClick: () => {
-                          shut();
-                          onRate(n);
-                        },
-                      },
-                      n + ' out of 10',
-                    ),
-                  )
-                  .concat(
-                    t.mine
-                      ? h(
-                          'button',
-                          {
-                            key: 'none',
-                            class: 'hv',
-                            onClick: () => {
-                              shut();
-                              onRate(null);
-                            },
-                          },
-                          'Remove my rating',
-                        )
-                      : [],
-                  ),
-            ),
-            this.more(),
-          ]),
+          phone
+            ? this.more(actions)
+            : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, [
+                ...actions(),
+                h(
+                  Menu,
+                  {
+                    key: 'rate',
+                    name: t.mine ? 'Your rating: ' + t.mine : 'Your rating',
+                    cls: 'round' + (t.mine ? ' on' : ''),
+                    label: t.mine ? String(t.mine) : icon('star'),
+                  },
+                  (shut) => this.ratings(shut),
+                ),
+                this.more(),
+              ]),
         ),
         h(
           'div',

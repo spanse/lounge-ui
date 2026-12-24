@@ -311,7 +311,7 @@ extend(
     }
     async start(getItem) {
       if (this.starting) return;
-      this.starting = true;
+      const turn = (this.starting = {});
       this.setState({ busy: true });
       const t = this.current(),
         el = document.activeElement,
@@ -326,6 +326,7 @@ extend(
               ? [r.left + r.width / 2, r.top + r.height / 2]
               : [innerWidth / 2, innerHeight / 2]),
           t && t.t,
+          () => this.cancel(),
         );
       try {
         const ready = async () => {
@@ -333,36 +334,58 @@ extend(
           return [item, await lastStarted(item.id, this.props.userId).catch(() => null)];
         };
         const [[item, before]] = await Promise.all([ready(), clips.play()]);
+        await undoneFirst();
+        if (this.starting !== turn) return;
+        turn.sent = true;
         await play(item);
-        this.follow(item, before, 4);
+        if (this.starting === turn) this.follow(item, before, 4);
       } catch (e) {
+        if (this.starting !== turn) return;
         this.setState({ busy: false });
         this.say('Could not start playback. ' + (e.message || ''), e);
       } finally {
-        this.starting = false;
+        if (this.starting === turn) {
+          this.starting = null;
+          this.sent = !!turn.sent;
+        }
       }
+    }
+    // Back, while something is still loading.
+    cancel() {
+      const sent = this.starting ? this.starting.sent : this.sent;
+      this.starting = null;
+      clearTimeout(this.playTimer);
+      this.playTimer = 0;
+      if (clips.skip) clips.skip();
+      if (sent) unplay();
+      this.setState({ busy: false });
     }
     // Lounge is paused as soon as the player shows. Until then, look every two seconds at what became of it.
     follow(item, before, left) {
       clearTimeout(this.playTimer);
       const turn = (this.playTimer = setTimeout(async () => {
-        let stopped = false;
+        let stopped = false,
+          playing = false;
         try {
-          stopped =
-            before !== null && (await lastStarted(item.id, this.props.userId)) !== before && !((await ownSession()) || {}).NowPlayingItem;
+          playing = !!((await ownSession()) || {}).NowPlayingItem;
+          stopped = !playing && before !== null && (await lastStarted(item.id, this.props.userId)) !== before;
         } catch (e) {
           console.warn('Lounge could not ask what is playing.', e);
         }
         if (this.gone || this.playTimer !== turn || !document.documentElement.classList.contains('lounge-on')) return;
-        if (stopped) {
+        if (playing || this.shown === item) {
+          // The app shows the film in a player of its own, on top of this page. The page is ready again for when that closes.
+          this.shown = playing ? item : null;
+          this.setState({ busy: false });
+          if (playing) this.follow(item, before, left);
+          else this.refresh();
+        } else if (stopped) {
           // A file can say that it is longer than it is, and then a saved position lies past its end.
           this.setState({ busy: false });
-          this.say(
-            'This stopped as soon as it started.' +
-              (item.at ? (this.state.phone ? ' Choose Restart' : ' Choose Restart under More...') + ' to play it from the beginning.' : ''),
-          );
+          this.say('This stopped as soon as it started.' + (item.at ? ' Choose Restart under More... to play it from the beginning.' : ''));
           this.refresh();
         } else if (left > 1) this.follow(item, before, left - 1);
+        else if (left > -60 && loadingFilm()) this.follow(item, before, left - 1);
         else {
           // The app never picked the command up, so hand over to Jellyfin's own page for it.
           this.setState({ busy: false });

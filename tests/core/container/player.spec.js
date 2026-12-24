@@ -84,3 +84,87 @@ test('opens Jellyfin’s own page when the app does not react', async ({ lounge,
   await lounge.root.locator('.title .acts .play').first().click();
   await expect(page).toHaveURL(/#\/details\?id=/);
 });
+
+// Makes the server slow to answer this, until it is let go.
+async function slow(page, what) {
+  let release, reached;
+  const free = new Promise((done) => (release = done)),
+    asked = new Promise((done) => (reached = done));
+  await page.route(what, async (route) => {
+    reached();
+    await free;
+    await route.continue().catch(() => {});
+  });
+  return { release, asked };
+}
+
+for (const [when, what] of [
+  ['before the server has answered', '**/PlaybackInfo*'],
+  ['before the first picture', '**/Videos/**'],
+])
+  for (const motion of ['Full', 'Reduced'])
+    test.describe(`with ${motion.toLowerCase()} animations`, () => {
+      test.use({ choices: { view: 'Grid', motion } });
+      test(`goes back from a film that is loading, ${when}`, async ({ lounge, page }) => {
+        const left = [];
+        page.on('framenavigated', () => left.push(new URL(page.url()).hash));
+        await lounge.open();
+        await lounge.openTitle('Moss');
+        const { release, asked } = await slow(page, what);
+        await lounge.root.locator('.title .acts .play').first().click();
+        await asked;
+        await expect(lounge.root.locator('.app.busy')).toHaveCount(1);
+        await lounge.root.locator('.l-back.on').last().click();
+        await expect(lounge.root.locator('.app.busy, .iris')).toHaveCount(0);
+        await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+        release();
+        // It neither starts later nor leaves anything behind.
+        await expect
+          .poll(async () => [await page.locator('.videoPlayerContainer').count(), await playing()], { timeout: 20000 })
+          .toEqual([0, undefined]);
+        await expect(page.locator('html.lounge-on')).toBeAttached();
+        await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+        expect(left.filter((hash) => /video|details/.test(hash))).toEqual([]);
+        // And the next one plays.
+        await lounge.root.locator('.title .acts .play').first().click();
+        await expect(player(page)).toBeAttached({ timeout: 30000 });
+        await expect.poll(async () => (await playing())?.name).toBe('Moss (2022)');
+      });
+    });
+
+test('waits for a film that takes long to load', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  const { release, asked } = await slow(page, '**/PlaybackInfo*');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await asked;
+  // Lounge looks every two seconds at what became of it.
+  for (let i = 0; i < 6; i++) await page.waitForRequest(/\/Sessions\?/);
+  expect(new URL(page.url()).hash).toMatch(/^#\/home/);
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(1);
+  release();
+  await expect(player(page)).toBeAttached({ timeout: 30000 });
+});
+
+test('goes back with the button of an Android phone', async ({ lounge, page }) => {
+  // What the app has in its page. It closes when Back is pressed on the home page.
+  await page.addInitScript(() => {
+    window.exits = 0;
+    window.NavigationHelper = { goBack: () => window.exits++ };
+  });
+  const press = () => page.evaluate(() => window.NavigationHelper.goBack());
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  const { release, asked } = await slow(page, '**/PlaybackInfo*');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await asked;
+  await press();
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
+  await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+  release();
+  await press();
+  await expect(lounge.root.locator('.title')).toHaveCount(0);
+  expect(await page.evaluate(() => window.exits)).toBe(0);
+  await press();
+  expect(await page.evaluate(() => window.exits)).toBe(1);
+});

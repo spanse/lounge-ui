@@ -9,7 +9,7 @@ extend(
         now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.prefs, s.phone];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
-      const deep = !!(s.prefs || s.open || s.curator || s.q || s.only);
+      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.q || s.only);
       return h(
         'nav',
         {

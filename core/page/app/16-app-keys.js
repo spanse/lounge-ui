@@ -19,8 +19,9 @@ extend(
         e.stopPropagation();
         return;
       }
-      // While something is starting to play, the page stays as it is.
+      // While something is starting to play, the page stays as it is, and Back stops it.
       if (this.state.busy && !e.ctrlKey) {
+        if (/^(Escape|Backspace|BrowserBack)$/.test(e.key)) this.back();
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -64,7 +65,7 @@ extend(
       e.stopPropagation();
     }
     onMouse(e) {
-      if (e.button === 3 && this.visible() && (this.state.busy || this.back())) {
+      if (e.button === 3 && this.visible() && this.back()) {
         e.preventDefault();
         e.stopPropagation();
       }

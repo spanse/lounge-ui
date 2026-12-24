@@ -30,7 +30,7 @@ extend(
         list = this.list(),
         found = s.data && this.finding(list),
         listed = !!s.data && !s.open && !s.prefs && !s.curator,
-        deep = !!(s.prefs || s.open || s.curator || s.q || s.only || s.seek || s.menu),
+        deep = this.deep(),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       const name = s.menu
         ? 'Menu'
