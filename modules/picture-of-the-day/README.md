@@ -8,7 +8,7 @@ A background that changes each day: a picture, or a short video that repeats. Ev
 |---|---|
 | Subjects | One or more. They take turns from one day to the next. **All** uses every subject |
 | Show another | Goes on to the next one. It stays until the day is over |
-| Show only the background | Hides the page. The arrow keys go to the previous and the next one |
+| Four minutes without input | Hides the page, so only the background is seen. The arrow keys go to the previous and the next one. Not on phones and tablets |
 
 The author, the licence and a link to the source are always shown with it. Buttons and highlights take their colours from it.
 

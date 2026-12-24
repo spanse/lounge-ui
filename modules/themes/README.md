@@ -140,7 +140,7 @@ These stay the same when someone changes theme. A theme that sets one replaces t
 | Option | In `settings` | Values | Default |
 |---|---|---|---|
 | View | `view` | `Flow`, `Grid`, `List`, `Bookshelf` | `Flow` |
-| Clutter | `clutter` | `0` (most space) to `4` (most titles) | `2` |
+| Spacing | `clutter` | `0` (most space) to `4` (most titles) | `2` |
 | Animations | `animations` | `Full`, `Reduced` | `Full` |
 | Poster detail | `posters` | `Full`, `Simple` | `Full` |
 

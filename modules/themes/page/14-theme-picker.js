@@ -21,10 +21,14 @@ function seal(type, size = 20) {
 // Moves from one theme to another. The view and similar choices carry over, unless either theme sets them. What someone changed
 // is kept for the old theme, and comes back when they return to it.
 function changed(from, to, id, s) {
-  const themed = ['back', 'themes', 'sound', 'clips', 'speech', ...Object.keys(from.settings)],
-    looks = { ...s.looks, [s.theme]: themed.reduce((all, k) => ({ ...all, [k]: s[k] }), {}) },
-    { back, themes, sound, clips, speech } = USUAL;
-  return { looks, now: { ...fitting(s), back, themes, sound, clips, speech, ...to.settings, ...fitting(looks[id] || {}) } };
+  const themed = Object.keys(untouched(from)),
+    looks = { ...s.looks, [s.theme]: themed.reduce((all, k) => ({ ...all, [k]: s[k] }), {}) };
+  return { looks, now: { ...fitting(s), ...untouched(to), ...fitting(looks[id] || {}) } };
+}
+// The choices that belong to a theme, as it came.
+function untouched(theme) {
+  const { back, themes, sound, clips, speech } = USUAL;
+  return { back, themes, sound, clips, speech, ...theme.settings };
 }
 // Goes back to what an account has kept.
 const resumed = (to, kept) => ({
@@ -59,7 +63,8 @@ function credited(film, name) {
 // s: the page's state. choose and give: what a press does, the second for someone else's theme that is already marked.
 function wardrobe(s, choose, give) {
   const all = s.wardrobe && s.wardrobe.Themes;
-  const own = all && all.some((t) => !t.Official);
+  const own = all && all.some((t) => !t.Official),
+    wrong = all && s.admin ? all.filter((t) => t.Problems.length) : [];
   return [
     h(
       'div',
@@ -94,36 +99,39 @@ function wardrobe(s, choose, give) {
             );
           }),
     ),
-    all &&
-      all
-        .filter((t) => s.theme === t.Id)
-        .map((t) => tailor(t.Id, t.Version, t.Theme))
-        .filter((its) => its.about)
-        .map((its) => h('p', { key: 'about' }, its.about + (own && its.author ? ' By ' + its.author + '.' : ''))),
+    // The chosen theme, and what the badges mean, each in a panel that keeps its place.
     all &&
       h(
-        'p',
-        { key: 'types', class: 'l-types' },
-        h('span', null, seal('official'), 'Official: comes with Lounge'),
-        h('span', null, seal('standard'), 'Standard: checked by Lounge'),
-        h('span', null, seal('non-standard'), 'Non-standard: has its own styling, not checked'),
-      ),
-    all &&
-      s.admin &&
-      all
-        .filter((t) => t.Problems.length)
-        .map((t) =>
-          h(
-            'div',
-            { key: 'bad' + t.Id },
-            h('p', null, 'The theme ' + t.Id + ' has something to correct:'),
-            h(
-              'ul',
-              null,
-              t.Problems.map((line) => h('li', { key: line }, line)),
-            ),
-          ),
+        'div',
+        { class: 'l-facts', key: 'facts' },
+        h(
+          'div',
+          { class: 'l-fact', key: 'about' },
+          h('h3', null, look.name),
+          h('p', null, [look.about, own && look.author && 'By ' + look.author + '.'].filter(Boolean).join(' ')),
         ),
-    h('p', { key: 'keeps' }, 'A theme sets some of the choices below. What you change is kept for that theme.'),
+        h(
+          'div',
+          { class: 'l-fact l-types', key: 'types' },
+          h('h3', null, 'Theme Badges'),
+          h('p', null, seal('official'), h('span', null, h('b', null, 'Official'), ' comes with Lounge')),
+          h('p', null, seal('standard'), h('span', null, h('b', null, 'Standard'), ' is checked by Lounge')),
+          h('p', null, seal('non-standard'), h('span', null, h('b', null, 'Non-standard'), ' has its own styling, not checked')),
+        ),
+      ),
+    // What is wrong with each is on the plugin's page.
+    wrong.length > 0 &&
+      h(
+        'div',
+        { key: 'wrong', class: 'l-wrong' },
+        h(
+          'p',
+          null,
+          (wrong.length === 1 ? 'A theme has something to correct: ' : 'Some themes have something to correct: ') +
+            wrong.map((t) => (t.Theme && t.Theme.name) || t.Id).join(', ') +
+            '.',
+        ),
+        h('button', { class: 'hv plain', onClick: () => go('#/configurationpage?name=Lounge') }, 'Open the plugin’s settings'),
+      ),
   ];
 }

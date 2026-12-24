@@ -122,9 +122,19 @@ test.describe('in the grid', () => {
     await page.keyboard.press('Enter');
     await expect(ask).toHaveCount(0);
     await settings.click();
-    await ask.getByRole('button', { name: 'Open settings' }).click();
+    await ask.getByRole('button', { name: 'Jellyfin settings' }).click();
     await expect(page).toHaveURL(/#\/mypreferencesmenu/);
     await expect(page.locator('html.lounge-on')).toHaveCount(0);
+  });
+
+  test('opens its own settings at once, and goes back to where it was', async ({ lounge }) => {
+    await lounge.open();
+    await lounge.openTitle('Moss');
+    await lounge.root.getByRole('button', { name: 'Settings', exact: true }).click();
+    await lounge.root.getByRole('alertdialog').getByRole('button', { name: 'Lounge settings' }).click();
+    await expect(lounge.root.locator('.bar h1')).toHaveText('Lounge settings');
+    await lounge.root.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
   });
 });
 

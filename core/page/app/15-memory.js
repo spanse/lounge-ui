@@ -1,6 +1,6 @@
 // What is remembered from one visit to the next. themes, the kinds of picture of the day, is saved as subjects. looks holds
 // the changes made to each theme, so that returning to a theme restores them.
-const ROOM = 4; // steps on the Clutter slider: at the last one the page is as full as it can be
+const ROOM = 4; // steps on the Spacing slider: at the last one the page is as full as it can be
 const KEPT = [
   'sort',
   'flip',

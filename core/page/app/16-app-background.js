@@ -165,13 +165,13 @@ extend(
       ]);
       if (!this.gone && this.tinting === title.id) this.setState({ colours, scene: paint(art, colours.dk) });
     }
-    // Shows the background on its own. how: 'asked' or 'idle', or false to return.
-    watch(how) {
+    // Shows the background on its own, or returns from it.
+    watch(on) {
       this.since = Date.now();
       this.stirred = Date.now();
       if (closeMenu) closeMenu();
-      if (!how) this.shownExhibit = null;
-      this.setState({ watching: how || null, on: tank.name });
+      if (!on) this.shownExhibit = null;
+      this.setState({ watching: on, on: tank.name });
     }
     another(n) {
       if (this.state.back === 'daily') this.daily.skip(n);

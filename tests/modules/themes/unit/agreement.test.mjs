@@ -47,7 +47,7 @@ test('the kinds of tone', () => {
 });
 test('the icons', () => same(Object.keys(code.ICONS), rule('icons').propertyNames.enum));
 test('the categories', () => same([...code.PLACES, 'shared'], Object.keys(rule('categories').properties)));
-test('the steps of Clutter', () =>
+test('the steps of Spacing', () =>
   same(
     Array.from({ length: code.ROOM + 1 }, (_, i) => i),
     rule('settings.clutter').enum,

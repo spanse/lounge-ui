@@ -2,11 +2,12 @@
 // What can be behind the page. The first is the theme's own, under the name the theme gives it.
 const BACKS = ['film', 'daily', 'art', 'none'];
 const backName = (k) => ({ film: look.backdrop, daily: 'Picture of the day', art: 'Artwork from the title', none: 'No background' })[k];
-// How much work a moving background may be, and what the settings say about it.
+// How much work a moving background may be: how it is kept, its name in the settings, and what they say about it. The first
+// also lowers itself when the device cannot keep up.
 const DETAIL = [
-  ['Automatic', 'Full detail, lowered when this device cannot keep up.'],
-  ['Low', 'A softer picture at half the frame rate, from a smaller video.'],
-  ['Still', 'The background does not move. Least work for this device.'],
+  ['Automatic', 'Detailed', 'Full backgrounds'],
+  ['Low', 'Simple', 'Simplified backgrounds'],
+  ['Still', 'Fast', 'Still backgrounds for slow devices'],
 ];
 // A finger in place of a mouse: start.js marks phones and tablets on the page. handheld is a screen too small for the menu
 // beside the page, so everything is in one column, or for a phone on its side, in two.

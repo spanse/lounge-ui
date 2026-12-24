@@ -39,6 +39,7 @@ class App extends Component {
       shown: PAGE,
       curator: false,
       prefs: asked(),
+      undone: null, // the changes to a theme that were just taken back
       colours: DEFAULT,
       toast: null,
       stamp: 0,
@@ -49,7 +50,7 @@ class App extends Component {
       seek: false, // on a phone: whether the search box is open
       scene: null,
       plain: !tank,
-      watching: null,
+      watching: false,
       // A phone has a small screen, a battery and perhaps a slow connection, so it starts with the smaller videos.
       detail: DETAIL.some(([k]) => k === was.detail) ? was.detail : DETAIL[touched() ? 1 : 0][0],
       player: ['Web', 'Native'].find((k) => k === was.player), // none: as the administrator has it
@@ -128,7 +129,7 @@ class App extends Component {
     this.onStir = (e) => {
       this.stirred = Date.now();
       if (live()) tank.pointer(e.clientX, e.clientY);
-      if (this.state.watching === 'idle' && Date.now() - this.since > 900) this.watch(false);
+      if (this.state.watching && Date.now() - this.since > 900) this.watch(false);
     };
   }
   componentDidMount() {
@@ -152,7 +153,7 @@ class App extends Component {
       this.daily.turn();
       if (this.state.watching) {
         if (this.state.back !== 'daily' && Date.now() - this.since > 45000) this.tour(1);
-      } else if (Date.now() - this.stirred > 240000 && !touched() && !this.state.busy && !this.state.prefs) this.watch('idle');
+      } else if (Date.now() - this.stirred > 240000 && !touched() && !this.state.busy && !this.state.prefs) this.watch(true);
     }, 2000);
     this.showExhibit(true);
     this.part = this.exhibit();
@@ -388,18 +389,22 @@ class App extends Component {
         },
         onWheel: jumpy ? glide : null,
       },
-      s.back === 'none'
-        ? h('div', { key: 'flat', class: 'scene flat' })
-        : s.plain
-          ? h(Scene, { key: 'scene', canvas: s.scene })
-          : h(Tank, {
-              key: 'tank',
-              onLost: () =>
-                this.setState({ plain: true }, () => {
-                  this.tinting = null;
-                  this.forceUpdate();
-                }),
-            }),
+      // In a list of its own, so that changing it leaves the page beside it where it is. A page that is moved in the document
+      // loses how far it was scrolled.
+      [
+        s.back === 'none'
+          ? h('div', { key: 'flat', class: 'scene flat' })
+          : s.plain
+            ? h(Scene, { key: 'scene', canvas: s.scene })
+            : h(Tank, {
+                key: 'tank',
+                onLost: () =>
+                  this.setState({ plain: true }, () => {
+                    this.tinting = null;
+                    this.forceUpdate();
+                  }),
+              }),
+      ],
       s.phone && this.handBar(),
       this.side(),
       s.phone && this.handTabs(),
@@ -433,7 +438,7 @@ class App extends Component {
               ? day && [h('p', { key: 't' }, day.Title), this.daily.credit(day)]
               : shown && shown.credit.detail && h('p', { class: 'latin' }, words(shown.credit.detail)),
             shown && h('p', null, credited(shown)),
-            h('p', null, touched() ? 'Tap anywhere to go back' : 'Click anywhere to go back'),
+            h('p', null, 'Click anywhere to go back'),
           ),
           h('button', { class: 'round hv', 'aria-label': 'Previous', onClick: () => this.another(-1) }, icon('left', 26)),
           h('button', { class: 'round hv', 'aria-label': 'Next', onClick: () => this.another(1) }, icon('right', 26)),

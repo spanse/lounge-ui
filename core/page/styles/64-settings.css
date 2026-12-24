@@ -1,0 +1,196 @@
+/* Lounge's own settings */
+#lounge .tuning .list {
+  box-sizing: border-box;
+  max-width: 1256px;
+  padding: 4px 28px 16px;
+}
+#lounge .tuning section {
+  padding: 16px 0 18px;
+}
+#lounge .tuning section + section,
+#lounge .l-late section {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+#lounge .tuning h2 {
+  margin-bottom: 2px;
+  font: 600 22px/1.2 var(--big);
+}
+#lounge .tuning p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#lounge .tuning .plain {
+  display: block;
+  height: 40px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#lounge .tuning .plain + p {
+  margin-top: 10px;
+}
+#lounge .tuning section > :last-child {
+  margin-bottom: 0;
+}
+
+#lounge .tuning h2 + .l-choices {
+  margin-top: 9px;
+}
+/* A choice is a button with its name and what it does. The mark of the chosen one always has its place. */
+#lounge .l-choices {
+  display: grid;
+  gap: 8px;
+}
+#lounge .l-by-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lounge .l-by-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#lounge .l-brief {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+#lounge .l-choice {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  transition: transform 0.2s;
+}
+#lounge .l-brief .l-choice {
+  justify-content: center;
+}
+#lounge .l-choice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+#lounge .l-choice .l-name {
+  flex: none;
+  height: auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 26px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+#lounge .l-name b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#lounge .l-name svg {
+  flex: none;
+  margin: 0 0 0 6px;
+  opacity: 0;
+}
+#lounge .l-choice.on .l-name svg {
+  color: var(--acc);
+  opacity: 1;
+}
+#lounge .l-does {
+  margin-top: 1px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+#lounge .l-range {
+  display: flex;
+  align-items: center;
+  max-width: 520px;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#lounge .l-undo {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+#lounge .tuning .l-undo .plain {
+  flex: none;
+  /* As wide as the longer of its two names, so the text beside it stays where it is. */
+  min-width: 222px;
+  margin: 0 16px 0 0;
+}
+#lounge .tuning .l-undo p {
+  margin: 0;
+}
+/* the subjects of the picture of the day */
+#lounge .tuning .themes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 6px -3px 8px;
+}
+#lounge .tuning .themes button {
+  height: 40px;
+  margin: 3px;
+  padding: 0 15px;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  /* Too narrow for three beside each other: one under the other, with what each does beside its name. */
+  #lounge .l-by-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lounge .l-by-3 .l-choice {
+    flex-direction: row;
+    align-items: center;
+  }
+  #lounge .l-by-3 .l-name {
+    flex: none;
+    order: 1;
+    width: 130px;
+    margin-right: 10px;
+  }
+  #lounge .l-by-3 .l-does {
+    flex: 1;
+    order: 2;
+  }
+}
+/* On a phone */
+#lounge .l-phone .tuning {
+  top: 0;
+}
+#lounge .l-phone .tuning .list {
+  padding: 0 16px 16px;
+}
+#lounge .l-phone:not(.l-flat) .l-by-2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+#lounge .l-phone .l-choice {
+  min-height: 46px;
+  padding: 8px 10px;
+}
+#lounge .l-phone .l-name svg {
+  width: 17px;
+  margin-left: 3px;
+}
+#lounge .l-phone .l-brief {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+#lounge .l-phone .l-short {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+#lounge .l-phone .l-by-3 .l-name {
+  width: 106px;
+}
+#lounge .l-phone .l-undo {
+  display: block;
+}
+#lounge .l-phone .tuning .l-undo .plain {
+  margin: 0 0 8px;
+}
+#lounge .l-phone .l-box .acts {
+  flex-wrap: wrap;
+}

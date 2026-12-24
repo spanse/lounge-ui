@@ -36,7 +36,7 @@ extend(
         ? 'Menu'
         : s.prefs
           ? s.guest
-            ? s.guest.name
+            ? 'Settings for ' + s.guest.name
             : 'Lounge settings'
           : s.open
             ? ''
