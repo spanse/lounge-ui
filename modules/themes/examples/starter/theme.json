@@ -60,7 +60,7 @@
     "everything": {
       "colours": { "accent": "#e0b050" }
       // "icon": "icons/everything.svg",
-      // "background": { "video": "videos/everything.webm" }
+      // "background": { "video": "videos/everything.webm", "videoSmall": "videos/everything-small.webm", "picture": "pictures/everything.jpg" }
     },
     "continue": { "colours": { "accent": "#d08a4e" } },
     "films": { "colours": { "accent": "#d0604e" } },

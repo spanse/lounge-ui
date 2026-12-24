@@ -172,6 +172,9 @@ html.lounge-on,
   width: 100%;
   height: 100%;
 }
+#lounge .scene .l-whole {
+  object-fit: cover;
+}
 #lounge .scene canvas {
   animation: l-fade 0.6s;
   will-change: opacity;

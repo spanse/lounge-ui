@@ -52,18 +52,22 @@ extend(
       if (tank) tank.detail = detail;
       clips.prepare(detail === 'Low' || (detail === 'Automatic' && !smooth));
       this.setState({ detail }, () => {
-        if (detail !== 'Low' && was !== 'Low') return;
         this.filmOn = null;
         this.film();
       });
     }
     // Puts the theme's video or picture for this part of the library behind the page.
-    async film(name = tank.name) {
+    async film(name = tank ? tank.name : this.exhibit()) {
       if (tank && this.state.back !== 'film') tank.tame(1);
-      if (!tank || this.state.back !== 'film' || this.state.plain) return;
+      if (this.state.back !== 'film') return;
       const f = this.footage(name) || 'none';
       if (f === this.filmOn) return;
       this.filmOn = f;
+      if (this.motionless) {
+        this.scenery(f);
+        return;
+      }
+      if (!tank) return;
       tank.tame(1);
       if (f === 'none') {
         tank.backing(null);
@@ -74,19 +78,21 @@ extend(
         this.filmOn = this.shownExhibit = null;
         console.warn('Lounge could not show ' + (f.video || f.picture) + '.');
       };
-      if (!f.video) {
+      const still = this.state.detail === 'Still';
+      if (!f.video || (still && f.picture)) {
         const img = await picture(f.picture);
         if (this.gone || this.filmOn !== f || this.state.back !== 'film') return;
         if (!img) {
           lost();
           return;
         }
-        const still = this.still(img);
-        tank.tame(look.standard ? calmed(still) : 1);
-        tank.backing(still, true);
+        const one = this.still(img);
+        tank.tame(look.standard ? calmed(one) : 1);
+        tank.backing(one, true);
         return;
       }
-      const small = this.state.detail === 'Low' || (this.state.detail === 'Automatic' && !smooth);
+      // One frame of the smaller video is enough for a theme without a picture.
+      const small = still || this.state.detail === 'Low' || (this.state.detail === 'Automatic' && !smooth);
       const reel = this.reel(small ? f.small : f.video);
       reel.addEventListener('error', () => {
         if (reel.getAttribute('src')) lost();
@@ -99,6 +105,17 @@ extend(
         { once: true },
       );
       tank.backing(reel);
+    }
+    // Without hardware acceleration: the theme's still picture for this part of the library, or if it has none, the title's artwork.
+    async scenery(f) {
+      const img = f.picture ? await picture(f.picture) : null;
+      if (this.gone || this.filmOn !== f || this.state.back !== 'film') return;
+      if (img) this.setState({ scene: painted(img, f.shade), scenic: true });
+      else
+        this.setState({ scenic: false }, () => {
+          const t = this.current();
+          if (t) this.tint(t);
+        });
     }
     // A picture as the tank takes it, no larger than a screen needs.
     still(img) {
@@ -157,6 +174,11 @@ extend(
           [(this.edge() + (this.state.wide - this.edge()) / 2) / this.state.wide, 0.62],
         );
         this.setState({ colours });
+        return;
+      }
+      if (this.state.back === 'film' && (this.footage() || {}).picture) {
+        const colours = await palette(t.id, posterUrl(t, 90));
+        if (!this.gone && this.tinting === title.id) this.setState({ colours });
         return;
       }
       const [colours, art] = await Promise.all([

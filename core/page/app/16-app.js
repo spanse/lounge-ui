@@ -49,6 +49,7 @@ class App extends Component {
       menu: false, // on a phone: whether the menu is open
       seek: false, // on a phone: whether the search box is open
       scene: null,
+      scenic: false, // whether that is a picture of the theme's
       plain: !tank,
       watching: false,
       // A phone has a small screen, a battery and perhaps a slow connection, so it starts with the smaller videos.
@@ -66,6 +67,7 @@ class App extends Component {
     if (tank) tank.detail = this.state.detail;
     this.daily = new Daily(this, was.skips);
     this.curating = {};
+    this.motionless = !tank; // known before the state is
     this.search = createRef();
     this.row = createRef();
     this.slider = createRef();
@@ -366,8 +368,10 @@ class App extends Component {
       sign = s.watching,
       shown = s.watching && s.back === 'film' && this.footage(s.on),
       day = this.daily.item(),
-      // Without hardware acceleration, the artwork of the title takes the place of a moving background, with its colours.
-      behind = s.plain && s.back !== 'none' ? 'art' : s.back,
+      // Without hardware acceleration, a still picture of the theme takes the place of a moving background, or the artwork of the title
+      // with its colours.
+      still = s.plain && s.back === 'film' && s.scenic,
+      behind = s.plain && s.back !== 'none' && !still ? 'art' : s.back,
       tone = (s.back === 'daily' && s.tone) || s.colours,
       air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px';
     return h(
@@ -380,6 +384,8 @@ class App extends Component {
           (touched() ? ' l-touch' : '') +
           ' back-' +
           behind +
+          (still ? ' l-still' : '') +
+          (still && !s.watching && (s.open || s.curator || s.prefs || s.view !== 'Flow') ? ' l-dimmed' : '') +
           (s.busy ? ' busy' : '') +
           (this.lively() ? '' : ' calm') +
           (s.watching ? ' watching' : '') +
@@ -401,11 +407,14 @@ class App extends Component {
           ? h(Scene, { key: 'scene', canvas: s.scene })
           : h(Tank, {
               key: 'tank',
-              onLost: () =>
+              onLost: () => {
+                this.motionless = true;
                 this.setState({ plain: true }, () => {
-                  this.tinting = null;
+                  this.tinting = this.filmOn = null;
+                  this.film();
                   this.forceUpdate();
-                }),
+                });
+              },
             }),
       s.phone && this.handBar(),
       this.side(),

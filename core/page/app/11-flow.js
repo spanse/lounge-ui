@@ -146,7 +146,7 @@ class Flow extends Component {
   }
   push(n, lead = LEAD) {
     if (this.leaping) return;
-    this.sync();
+    this.sync(true);
     const way = Math.sign(n),
       ahead = (this.goal - this.pos) * way > 0;
     const from = ahead ? this.goal : way > 0 ? Math.floor(this.pos + 0.02) : Math.ceil(this.pos - 0.02);
@@ -304,7 +304,7 @@ class Flow extends Component {
   }
   /* handing the motion to the compositor */
   // The browser then moves the cards by itself, and the page only does something when another title reaches the middle. That
-  // takes about a third less work, but only where a GPU puts the page together. A computer that has not shown yet that it keeps
+  // takes less work, but only where a GPU puts the page together. A computer that has not shown yet that it keeps
   // up, or that needed simpler posters for it, is watched frame by frame.
   free() {
     const lite = !simple && document.documentElement.classList.contains('lounge-lite');
@@ -375,11 +375,13 @@ class Flow extends Component {
     }
     return all;
   }
-  // Where the compositor has the cards now.
-  sync() {
+  // Where the compositor has the cards. The page's own clock only moves on now and then while nothing is drawn by it, so it can be
+  // a little behind what is on the screen. shown: go by the time it really is. A new way has to start by the page's clock.
+  sync(shown) {
     if (!this.path) return;
     const { at, speed } = this.path,
-      now = Math.max(0, (this.movers[0].currentTime || 0) / STEP),
+      { startTime, currentTime } = this.movers[0],
+      now = Math.max(0, (shown && startTime !== null ? performance.now() - startTime : currentTime || 0) / STEP),
       k = Math.floor(now);
     if (k >= at.length - 1) {
       this.pos = at[at.length - 1];

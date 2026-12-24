@@ -117,7 +117,7 @@ extend(
                 (gpu
                   ? 'WebGL 2 is rendered in software, on the CPU: ' + gpu + '. '
                   : 'The browser offers no hardware-accelerated WebGL 2. ') +
-                  'Lounge shows a still picture made from the chosen title in place of a moving background. ' +
+                  'Lounge shows a still background in place of a moving one. ' +
                   (guest
                     ? ''
                     : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
@@ -149,15 +149,17 @@ extend(
         film = this.footage(),
         flat = s.back === 'none',
         // What this device cannot show can still be chosen for someone else.
-        plain = s.plain && !s.guest;
+        plain = s.plain && !s.guest,
+        still = Object.values(look.parts).some((p) => p.film && p.film.picture),
+        shows = !plain || s.back === 'none' || (s.back === 'film' && still) ? s.back : 'art';
       return [
         setting(
           'Background',
-          plain && 'Moving backgrounds cannot be chosen, because this device has no hardware-accelerated WebGL 2.',
+          plain && 'Only still backgrounds are available, because this device has no hardware-accelerated WebGL 2.',
           choices(
             'Background',
-            BACKS.map((k) => [k, backName(k), null, plain && k !== 'art' && k !== 'none']),
-            plain && !flat ? 'art' : s.back,
+            BACKS.map((k) => [k, backName(k), null, plain && (k === 'daily' || (k === 'film' && !still))]),
+            shows,
             (k) => this.setBack(k),
           ),
         ),

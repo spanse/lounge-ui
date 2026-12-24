@@ -43,6 +43,20 @@
 .lounge-tank #lounge .notes {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), var(--fill, 0.3));
 }
+/* A still picture of the theme, without WebGL to blur it behind the panels: they are less transparent, and it is darker
+   behind small text. */
+#lounge .l-still .glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 34%), rgba(var(--shade), 0.66);
+}
+#lounge .l-still .scene {
+  background: #000;
+}
+#lounge .l-still .scene canvas {
+  transition: opacity 0.4s;
+}
+#lounge .l-dimmed .scene canvas {
+  opacity: 0.6;
+}
 #lounge .hv {
   transition:
     background 0.2s,
