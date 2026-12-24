@@ -14,7 +14,7 @@ test('shows every theme with an icon for its type', async ({ lounge }) => {
       await expect(lounge.card(name).getByRole('img', { name: type, exact: true }), name).toBeVisible();
       await expect(lounge.card(name).locator('.l-seal'), name).toHaveCount(1);
     }
-  await expect(lounge.root.getByText('Official: comes with Lounge')).toBeVisible();
+  await expect(lounge.root.getByText('Official comes with Lounge')).toBeVisible();
 });
 
 test('cannot choose a theme that cannot be read', async ({ lounge }) => {
