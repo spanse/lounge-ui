@@ -23,4 +23,4 @@
 
 ## Choosing where Lounge shows
 
-To keep standard Jellyfin on phones and tablets, untick **On phones and tablets too** in the plugin's settings. To keep it in web browsers, tick **Only in Jellyfin's apps**. If Lounge fails to start, standard Jellyfin is shown.
+To keep standard Jellyfin on phones and tablets, untick **Phones and tablets** in the plugin's settings. To keep it in web browsers, untick **Web browsers**. If Lounge fails to start, standard Jellyfin is shown.

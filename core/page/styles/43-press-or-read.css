@@ -22,7 +22,8 @@
 #lounge .seg button:not(.on),
 #lounge .pop button:not(.on):not(.l-done),
 #lounge .chips button:not(.on),
-#lounge .l-folk button:not(.on),
+#lounge .tuning .themes button:not(.on),
+#lounge .l-choice:not(.on),
 #lounge .tuning .plain,
 #lounge .source .use {
   background: var(--raised);
@@ -39,7 +40,8 @@
 #lounge .seg button:not(.on):hover:not(:disabled),
 #lounge .pop button:not(.on):not(.l-done):hover,
 #lounge .chips button:not(.on):hover,
-#lounge .l-folk button:not(.on):hover:not(:disabled),
+#lounge .tuning .themes button:not(.on):hover:not(:disabled),
+#lounge .l-choice:not(.on):hover:not(:disabled),
 #lounge .tuning .plain:hover:not(:disabled),
 #lounge .source .use:hover {
   background: var(--raised-more);
@@ -55,7 +57,8 @@
 #lounge .seg button:not(.on):active:not(:disabled),
 #lounge .pop button:not(.on):not(.l-done):active,
 #lounge .chips button:not(.on):active,
-#lounge .l-folk button:not(.on):active:not(:disabled),
+#lounge .tuning .themes button:not(.on):active:not(:disabled),
+#lounge .l-choice:not(.on):active:not(:disabled),
 #lounge .tuning .plain:active:not(:disabled),
 #lounge .source .use:active {
   box-shadow: var(--pressed-edge);

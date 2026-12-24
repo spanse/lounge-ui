@@ -1,281 +1,380 @@
-const WEB_PLAYER =
-  'has Lounge’s controls. The server may have to convert more films, for example those in HEVC or with DTS sound, and a slow server can then stutter.';
-const NATIVE_PLAYER = 'plays more films as they are, with less work for the server. It has the app’s own controls, without the theme.';
-// Lounge's own settings.
+// Lounge's own settings. They are on a few short pages, so that everything has a place of its own. The bar at the top goes
+// from one to another, and the panel under it always has the same size.
+// Every choice says what it does on its own button, so no text comes or goes when another one is chosen.
+
+/* ----------------------------------------------------------- its parts */
+// One setting: its name, what it is for, and then what can be chosen.
+const setting = (name, about, ...rest) => h('section', { key: name }, h('h2', null, name), about && h('p', { key: 'about' }, about), rest);
+// Buttons to choose one of a few. list: for each its key, its name, what it does, and whether it is unavailable.
+const choices = (label, list, now, onPick, off) =>
+  h(
+    'div',
+    {
+      class: 'l-choices l-by-' + (list.length % 3 ? 2 : 3) + (list.some((c) => c[1].length > 8 || c[2]) ? '' : ' l-brief'),
+      key: 'choices',
+      role: 'group',
+      'aria-label': label,
+    },
+    list.map(([k, name, about, never]) => {
+      const id = about ? 'l-' + (label + '-' + k).toLowerCase().replace(/\W+/g, '-') : null;
+      return h(
+        'button',
+        {
+          key: k,
+          class: 'l-choice' + (now === k ? ' on' : ''),
+          disabled: !!(off || never),
+          'aria-pressed': String(now === k),
+          'aria-label': name,
+          'aria-describedby': id,
+          onClick: () => now !== k && onPick(k),
+        },
+        h('span', { class: 'l-name' }, h('b', null, name), icon('check', 22)),
+        about && h('span', { class: 'l-does', id }, about),
+      );
+    }),
+  );
+const onOff = (label, now, onPick, off) =>
+  choices(
+    label,
+    [
+      [true, 'On'],
+      [false, 'Off'],
+    ],
+    now,
+    onPick,
+    off,
+  );
+const action = (text, onClick, off) => h('button', { key: text, class: 'hv plain', disabled: !!off, onClick }, text);
+
+// What each view is, for the settings.
+const SHOWS = {
+  Flow: 'One row of large posters that you spin through.',
+  Grid: 'Rows of posters, to see many at once.',
+  List: 'One title on each line, with its details beside it.',
+  Bookshelf: 'Cases on shelves. The chosen one stands beside them.',
+};
+
 extend(
   App,
   class {
-    prefs() {
-      const s = this.state,
-        film = this.footage();
-      const backs = BACKS.map((k) => [k, backName(k)]);
-      const options = (label, list, now, onPick, off) =>
-        h(
-          'div',
-          { class: 'seg' + (off ? ' off' : ''), role: 'group', 'aria-label': label },
-          list.map(([k, name]) =>
-            h(
-              'button',
-              { key: k, class: now === k ? 'on' : '', disabled: off, 'aria-pressed': String(now === k), onClick: () => onPick(k) },
-              name,
-            ),
-          ),
-        );
-      const onOff = (label, now, onPick, off) =>
-        options(
-          label,
-          [
-            [true, 'On'],
-            [false, 'Off'],
-          ],
-          now,
-          onPick,
-          off,
-        );
-      const brings = [
-        look.clips.intro && 'One while Lounge starts.',
-        look.clips.play && 'One when something is played.',
-        look.clips.change && 'One on the way to another category.',
-      ].filter(Boolean);
-      const { guest, folk } = s;
+    // The pages of the settings.
+    leaves() {
+      const { admin, folk, guest } = this.state;
       return [
-        !s.phone && h('header', { class: 'bar', key: 'bar' }, h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings')),
+        ['Theme', () => this.themeLeaf()],
+        ['Background', () => this.backgroundLeaf()],
+        ['Layout', () => this.layoutLeaf()],
+        ['Effects', () => this.effectsLeaf()],
+        !guest && ownPlayer.choice() && ['Player', () => this.playerLeaf()],
+        admin && folk && folk.length > 1 && ['Accounts', () => this.accountsLeaf()],
+      ].filter(Boolean);
+    }
+    // The button lights up at once. What was there leaves to one side, and the next page comes in from the other.
+    async leafTo(name) {
+      const names = this.leaves().map(([n]) => n),
+        way = names.indexOf(name) < names.indexOf(this.state.leaf) ? -1 : 1;
+      if (name === this.state.leaf) return;
+      this.turningTo = name;
+      this.setState({ leaf: name });
+      const box = () => this.mainBox.current && this.mainBox.current.querySelector('.l-leaf');
+      if (this.lively() && box()) await moves.leafOut(box(), way);
+      // Another one was chosen in the meantime, and brings itself in.
+      if (this.gone || this.turningTo !== name) return;
+      this.setState({ leafShown: name }, () => {
+        const now = box();
+        if (!now) return;
+        now.closest('.scroll').scrollTop = 0;
+        moves.leafIn(now, way, this.lively());
+      });
+    }
+    prefs() {
+      const { guest, leaf, leafShown, phone } = this.state,
+        leaves = this.leaves(),
+        // A page can stop being there, such as Player while someone else's settings are open.
+        there = (name) => leaves.find(([n]) => n === name) || leaves[0],
+        lit = there(leaf)[0],
+        [name, draw] = there(leafShown);
+      const bar = h(
+        'div',
+        { class: 'seg glass l-leaves l-by-' + (leaves.length === 4 ? 2 : 3), role: 'group', 'aria-label': 'Pages of the settings' },
+        leaves.map(([n]) =>
+          h('button', { key: n, class: n === lit ? 'on' : '', 'aria-pressed': String(n === lit), onClick: () => this.leafTo(n) }, n),
+        ),
+      );
+      return [
+        h(
+          'header',
+          { class: 'bar l-prefs', key: 'bar' },
+          !phone && h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings'),
+          bar,
+        ),
         h(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
             'div',
             { class: 'list glass' },
-            s.admin &&
-              folk &&
-              folk.length > 1 &&
+            guest &&
               h(
-                'section',
-                { key: 'whose' },
-                h('h2', null, 'Whose settings'),
-                h(
-                  'div',
-                  { class: 'themes l-folk', role: 'group', 'aria-label': 'Whose settings' },
-                  [{ id: null, name: 'Mine' }].concat(folk.filter((u) => u.id !== this.props.userId)).map((u) =>
-                    h(
-                      'button',
-                      {
-                        key: u.id || 'mine',
-                        class: 'hv' + ((guest ? guest.id : null) === u.id ? ' on' : ''),
-                        'aria-pressed': String((guest ? guest.id : null) === u.id),
-                        disabled: !!s.changing,
-                        onClick: () => (guest ? guest.id : null) !== u.id && this.become(u.id ? u : null),
-                      },
-                      u.name,
-                    ),
-                  ),
-                ),
+                'div',
+                { class: 'l-guest', key: 'guest', role: 'status' },
                 h(
                   'p',
                   null,
-                  guest && guest.fresh
-                    ? 'Nothing is set for ' + guest.name + ' yet. Press a theme to set it, even the one already marked.'
-                    : guest
-                      ? 'Everything below is saved for ' +
-                        guest.name +
-                        ', who sees it the next time Lounge opens there. Your own settings come back when you leave this page.'
-                      : 'Choose a person to set their theme and options.',
+                  h('b', null, 'You are changing the choices of ' + guest.name + '. '),
+                  guest.fresh
+                    ? 'Nothing is set for them yet. Press a theme to set it, even the one already marked.'
+                    : 'They see them the next time they open Lounge.',
                 ),
+                h('button', { class: 'hv plain', disabled: !!this.state.changing, onClick: () => this.become(null) }, 'Back to mine'),
               ),
-            h(
-              'section',
-              { key: 'looks', class: 'l-looks' },
-              h('h2', null, 'Theme'),
-              wardrobe(
-                s,
-                (id) => this.dress(id),
-                () => this.give(),
-              ),
-            ),
-            h(
-              'section',
-              null,
-              h('h2', null, 'Background'),
-              s.plain
-                ? [
-                    h('p', { key: 'plain' }, 'This device cannot show moving backgrounds.'),
-                    options(
-                      'Background',
-                      backs.filter(([k]) => k === 'art' || k === 'none'),
-                      s.back === 'none' ? 'none' : 'art',
-                      (k) => this.setBack(k),
-                    ),
-                  ]
-                : [
-                    options('Background', backs, s.back, (k) => this.setBack(k)),
-                    s.back === 'film' &&
-                      h(
-                        'p',
-                        { key: 'film' },
-                        film
-                          ? credited(film, true) + 'Each part of the library has its own.'
-                          : 'Slowly moving light. Each part of the library has its own colours.',
-                      ),
-                    s.back === 'art' && h('p', { key: 'art' }, 'The background changes with the title you choose.'),
-                    s.back === 'none' && h('p', { key: 'none' }, 'A plain colour gradient. Each part of the library has its own colour.'),
-                    s.back !== 'art' &&
-                      s.back !== 'none' &&
-                      h('button', { key: 'only', class: 'hv plain', onClick: () => this.watch('asked') }, 'Show only the background'),
-                  ],
-            ),
-            !s.plain && s.back === 'daily' && this.daily.settings(),
-            h(
-              'section',
-              null,
-              h('h2', null, 'Clutter'),
-              h(
-                'div',
-                { class: 'l-range' },
-                h('span', null, 'Less'),
-                slider({
-                  'aria-label': 'Clutter',
-                  max: ROOM,
-                  value: s.clutter,
-                  onInput: (e) => this.setState({ clutter: +e.target.value }),
-                }),
-                h('span', null, 'More'),
-              ),
-              h(
-                'p',
-                null,
-                'Less leaves more empty space and shows fewer titles at once. On the Bookshelf, the cases also lean to the side. Text and buttons keep their size.',
-              ),
-            ),
-            h(
-              'section',
-              null,
-              h('h2', null, 'Performance'),
-              h('p', null, 'Background detail'),
-              options(
-                'Background detail',
-                DETAIL.map(([k]) => [k, k]),
-                s.detail,
-                (detail) => this.setDetail(detail),
-                s.plain || s.back === 'none' || !!guest,
-              ),
-              h(
-                'p',
-                null,
-                guest
-                  ? 'Set on each computer by itself.'
-                  : s.back === 'none'
-                    ? 'There is no background to lighten.'
-                    : DETAIL.find(([k]) => k === s.detail)[1],
-              ),
-              h('p', null, 'Posters in Flow'),
-              options(
-                'Posters in Flow',
-                [
-                  ['Full', 'Full'],
-                  ['Simple', 'Simple'],
-                ],
-                s.posters,
-                (posters) => {
-                  trim(posters);
-                  this.setState({ posters });
-                },
-              ),
-              h('p', null, 'Simple leaves out the shaped edges, the shine and the floating.'),
-            ),
-            !guest &&
-              ownPlayer.choice() &&
-              h(
-                'section',
-                { key: 'player' },
-                h('h2', null, 'Player'),
-                options(
-                  'Player',
-                  [
-                    ['Web', 'Web player'],
-                    ['Native', 'Native player'],
-                  ],
-                  s.player || ownPlayer.usual,
-                  (player) => {
-                    ownPlayer.mine = player;
-                    this.setState({ player });
-                  },
-                ),
-                h('p', null, h('b', null, 'Web player: '), WEB_PLAYER),
-                h('p', null, h('b', null, 'Native player: '), NATIVE_PLAYER),
-              ),
-            h(
-              'section',
-              null,
-              h('h2', null, 'Sounds'),
-              options(
-                'Sounds',
-                sounds.names.map((n) => [n, n]),
-                s.sound,
-                (sound) => {
-                  sounds.level = sound;
-                  this.setState({ sound });
-                  if (sound !== 'Off') sounds.say('open');
-                },
-              ),
-              look.speaks && h('p', { key: 'lines' }, 'Voice lines'),
-              look.speaks &&
-                onOff(
-                  'Voice lines',
-                  s.speech,
-                  (speech) => {
-                    sounds.speech = speech;
-                    this.setState({ speech });
-                  },
-                  s.sound === 'Off',
-                ),
-            ),
-            h(
-              'section',
-              null,
-              h('h2', null, 'Animations'),
-              options(
-                'Animations',
-                [
-                  ['Full', 'Full'],
-                  ['Reduced', 'Reduced'],
-                ],
-                s.motion,
-                (motion) => {
-                  settle(motion);
-                  clips.prepare();
-                  this.setState({ motion });
-                },
-              ),
-              brings.length > 0 && h('p', { key: 'clips' }, 'Clips from the theme'),
-              brings.length > 0 &&
-                onOff(
-                  'Clips from the theme',
-                  s.clips,
-                  (on) => {
-                    clips.on = on;
-                    clips.prepare();
-                    this.setState({ clips: on });
-                  },
-                  !this.lively(),
-                ),
-              brings.length > 0 &&
-                h(
-                  'p',
-                  { key: 'which' },
-                  this.lively()
-                    ? brings.join(' ') + (touched() ? ' A tap skips a clip.' : ' A click or a key skips a clip.')
-                    : 'Reduced animations leaves them out.',
-                ),
-              look.clips.intro &&
-                h(
-                  'button',
-                  { key: 'intro', class: 'hv plain', disabled: !s.clips || !this.lively(), onClick: () => clips.intro() },
-                  'Show the intro',
-                ),
-            ),
+            h('div', { class: 'l-leaf', key: name }, draw()),
           ),
         ),
       ];
+    }
+    themeLeaf() {
+      const s = this.state;
+      return [
+        setting(
+          'Theme',
+          'A theme sets the colours, the background and the sounds. What you change on the other pages is remembered for each theme.',
+          wardrobe(
+            s,
+            (id) => this.dress(id),
+            () => this.give(),
+          ),
+        ),
+        setting(
+          'Your changes to this theme',
+          'Goes back to the background, sounds and other choices that the theme came with.',
+          s.undone && !this.differs()
+            ? action('Bring my changes back', () => this.redo(), s.changing)
+            : action('Undo my changes', () => this.undo(), s.changing || !this.differs()),
+        ),
+      ];
+    }
+    backgroundLeaf() {
+      const s = this.state,
+        film = this.footage(),
+        flat = s.back === 'none',
+        about = {
+          film: 'The theme’s own, for each part of the library.',
+          daily: 'A new picture or short video every day.',
+          art: 'Changes with the title you choose.',
+          none: 'A plain colour for each part of the library.',
+        };
+      return [
+        setting(
+          'Background',
+          s.plain ? 'This device cannot show moving backgrounds.' : 'What is behind the page.',
+          choices(
+            'Background',
+            BACKS.map((k) => [k, backName(k), about[k], s.plain && k !== 'art' && k !== 'none']),
+            s.plain && !flat ? 'art' : s.back,
+            (k) => this.setBack(k),
+          ),
+          action('Show only the background', () => this.watch('asked'), s.plain || flat || s.back === 'art'),
+        ),
+        setting(
+          'Background detail',
+          s.guest
+            ? 'Each device has its own, so it cannot be set for someone else.'
+            : 'Only for this device. Less detail is easier on a slow one.',
+          choices(
+            'Background detail',
+            DETAIL.map(([k, does]) => [k, k, does]),
+            s.detail,
+            (detail) => this.setDetail(detail),
+            s.plain || flat || s.guest,
+          ),
+        ),
+        // Last, because it is only there for some backgrounds and would move whatever is under it.
+        !s.plain && s.back === 'daily' && this.daily.settings(),
+        !s.plain && s.back === 'film' && film && credited(film, true) && setting('About this background', credited(film, true)),
+      ];
+    }
+    layoutLeaf() {
+      const s = this.state;
+      return [
+        setting(
+          'View',
+          'How titles are shown. You can also change it at any time in the library itself.',
+          choices(
+            'View',
+            VIEWS.map((v) => [v, v, SHOWS[v]]),
+            s.view,
+            (view) => this.setState({ view, shown: PAGE }),
+          ),
+        ),
+        setting(
+          'Spacing',
+          'How much empty space there is around titles. Text and buttons keep their size.',
+          h(
+            'div',
+            { class: 'l-range', key: 'range' },
+            h('span', null, 'Roomy'),
+            slider({
+              'aria-label': 'Spacing, from roomy to compact',
+              max: ROOM,
+              value: s.clutter,
+              onInput: (e) => this.setState({ clutter: +e.target.value }),
+            }),
+            h('span', null, 'Compact'),
+          ),
+        ),
+      ];
+    }
+    effectsLeaf() {
+      const s = this.state,
+        lively = this.lively();
+      const brings = [
+        look.clips.intro && 'while Lounge starts',
+        look.clips.play && 'when something is played',
+        look.clips.change && 'on the way to another category',
+      ].filter(Boolean);
+      return [
+        setting(
+          'Sounds',
+          'For buttons, sliders and moving between pages.',
+          choices(
+            'Sounds',
+            sounds.names.map((n) => [n, n]),
+            s.sound,
+            (sound) => {
+              sounds.level = sound;
+              this.setState({ sound });
+              if (sound !== 'Off') sounds.say('open');
+            },
+          ),
+        ),
+        look.speaks &&
+          setting(
+            'Voice lines',
+            s.sound === 'Off' ? 'What the theme says out loud. Turn on Sounds to hear it.' : 'What the theme says out loud.',
+            onOff(
+              'Voice lines',
+              s.speech,
+              (speech) => {
+                sounds.speech = speech;
+                this.setState({ speech });
+              },
+              s.sound === 'Off',
+            ),
+          ),
+        setting(
+          'Animations',
+          'How Lounge goes from one page to the next.',
+          choices(
+            'Animations',
+            [
+              ['Full', 'Full', 'Pages and posters move smoothly.'],
+              ['Reduced', 'Reduced', 'Pages change at once, without moving.'],
+            ],
+            s.motion,
+            (motion) => {
+              settle(motion);
+              clips.prepare();
+              this.setState({ motion });
+            },
+          ),
+        ),
+        setting(
+          'Posters in Flow',
+          'The look of the large posters in that view.',
+          choices(
+            'Posters in Flow',
+            [
+              ['Full', 'Full', 'With shaped edges, a shine and a gentle floating movement.'],
+              ['Simple', 'Simple', 'Without those. Easier on a slow device.'],
+            ],
+            s.posters,
+            (posters) => {
+              trim(posters);
+              this.setState({ posters });
+            },
+          ),
+        ),
+        brings.length > 0 &&
+          setting(
+            'Clips from the theme',
+            lively
+              ? 'Short videos ' + spoken(brings) + '. ' + (touched() ? 'A tap skips one.' : 'A click or a key skips one.')
+              : 'Reduced animations leaves them out.',
+            onOff(
+              'Clips from the theme',
+              s.clips,
+              (on) => {
+                clips.on = on;
+                clips.prepare();
+                this.setState({ clips: on });
+              },
+              !lively,
+            ),
+            look.clips.intro && action('Show the intro', () => clips.intro(), !s.clips || !lively),
+          ),
+      ];
+    }
+    playerLeaf() {
+      return setting(
+        'Player',
+        'What plays films in this app. Only for this device.',
+        choices(
+          'Player',
+          [
+            [
+              'Web',
+              'Web player',
+              'Has Lounge’s controls. The server may have to convert more films, for example those in HEVC or with DTS sound, and a slow server can then stutter.',
+            ],
+            [
+              'Native',
+              'Native player',
+              'Plays more films as they are, with less work for the server. Has the app’s own controls, without the theme.',
+            ],
+          ],
+          this.state.player || ownPlayer.usual,
+          (player) => {
+            ownPlayer.mine = player;
+            this.setState({ player });
+          },
+        ),
+      );
+    }
+    // For administrators: whose settings the other pages show.
+    accountsLeaf() {
+      const { folk, guest, changing } = this.state;
+      return setting(
+        'Whose settings',
+        'Choose a person, then use the other pages to set their theme and options. Your own come back when you leave the settings.',
+        choices(
+          'Whose settings',
+          [['', 'Mine']].concat(folk.filter((u) => u.id !== this.props.userId).map((u) => [u.id, u.name])),
+          guest ? guest.id : '',
+          (id) => this.become(folk.find((u) => u.id === id) || null),
+          changing,
+        ),
+      );
+    }
+    // Whether anything that belongs to the theme is not as the theme has it.
+    differs() {
+      const s = this.state,
+        its = untouched(look);
+      return Object.keys(its).some((k) => JSON.stringify(its[k]) !== JSON.stringify(s[k]));
+    }
+    // Back to what the theme came with, and back again if that was a mistake.
+    undo() {
+      const s = this.state,
+        its = untouched(look);
+      this.wearOwn(its, { undone: Object.keys(its).reduce((all, k) => ({ ...all, [k]: s[k] }), {}) });
+    }
+    redo() {
+      this.wearOwn(this.state.undone, { undone: null });
+    }
+    wearOwn(now, more) {
+      this.heed({ ...this.state, ...now });
+      this.setState({ ...now, ...more }, () => this.behind());
+      sounds.say('open');
     }
   },
 );

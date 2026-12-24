@@ -5,8 +5,8 @@ const backName = (k) => ({ film: look.backdrop, daily: 'Picture of the day', art
 // How much work a moving background may be, and what the settings say about it.
 const DETAIL = [
   ['Automatic', 'Full detail, lowered when this device cannot keep up.'],
-  ['Low', 'A softer picture at half the frame rate, from a smaller video.'],
-  ['Still', 'The background does not move. Least work for this device.'],
+  ['Low', 'Softer and less fluent, from a smaller video.'],
+  ['Still', 'Does not move. The least work for this device.'],
 ];
 // A finger in place of a mouse: start.js marks phones and tablets on the page. handheld is a screen too small for the menu
 // beside the page, so everything is in one column, or for a phone on its side, in two.

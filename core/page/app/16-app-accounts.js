@@ -87,6 +87,24 @@ extend(
         console.warn('Lounge could not check for changed settings.', e);
       }
     }
+    // Passes a set of choices on to everything outside the page that goes by them.
+    heed(now) {
+      sounds.level = now.sound;
+      sounds.speech = now.speech;
+      clips.on = now.clips;
+      settle(now.motion);
+      clips.prepare();
+      trim(now.posters);
+      this.filmOn = null;
+      this.daily.forget();
+    }
+    // Puts what those choices ask for behind the page.
+    behind() {
+      this.film(this.exhibit());
+      this.daily.ask();
+      const t = this.current();
+      if (t) this.tint(t);
+    }
     // Changes to another theme: the page fades, everything changes at once, and it fades back while the background blends over.
     // kept and more: used when switching to another account's settings: all of its choices, and any other state to change.
     async dress(id, kept, more) {
@@ -114,21 +132,11 @@ extend(
       }
       const { now, looks } = kept ? resumed(next, kept) : changed(look, next, id, this.state);
       wear(next);
-      sounds.level = now.sound;
-      sounds.speech = now.speech;
-      clips.on = now.clips;
-      settle(now.motion);
-      clips.prepare();
-      trim(now.posters);
-      this.filmOn = null;
-      this.daily.forget();
+      this.heed(now);
       this.reading = !!kept;
-      this.setState({ ...now, theme: next === look ? id : next.id, looks, changing: null, ...more }, () => {
+      this.setState({ ...now, theme: next === look ? id : next.id, looks, changing: null, undone: null, ...more }, () => {
         this.reading = false;
-        this.film(this.exhibit());
-        this.daily.ask();
-        const t = this.current();
-        if (t) this.tint(t);
+        this.behind();
         sounds.say('open');
         // The new look is laid out once while nothing can be seen of it.
         requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ fading: false })));

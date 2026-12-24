@@ -158,7 +158,12 @@ extend(
         h(
           'div',
           { class: 'foot' },
-          h('button', { class: 'hv', onClick: () => this.setState({ asking: true }) }, icon('settings'), 'Settings'),
+          h(
+            'button',
+            { class: 'hv' + (s.prefs ? ' on' : ''), 'aria-pressed': String(s.prefs), onClick: () => this.setState({ asking: true }) },
+            icon('settings'),
+            'Settings',
+          ),
           s.admin &&
             h(
               'button',
@@ -197,7 +202,7 @@ extend(
         glow.firstChild.style.animation = '';
       }
     }
-    // Confirmation before leaving for Jellyfin's own settings.
+    // Asks before leaving the library, and which settings are meant.
     confirm() {
       const shut = () => this.setState({ asking: false });
       return h(
@@ -218,7 +223,7 @@ extend(
             onKeyDown: (e) => {
               if (e.key !== 'Tab') return;
               const all = e.currentTarget.querySelectorAll('button');
-              all[document.activeElement === all[0] ? 1 : 0].focus();
+              all[(Array.from(all).indexOf(document.activeElement) + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus();
               e.preventDefault();
             },
           },
@@ -242,12 +247,21 @@ extend(
               'button',
               {
                 class: 'second hv',
+                // Back leads to the page that is open now.
+                onClick: () => this.setState({ asking: false, menu: false, prefs: true }),
+              },
+              'Lounge settings',
+            ),
+            h(
+              'button',
+              {
+                class: 'second hv',
                 onClick: () => {
                   shut();
                   go('#/mypreferencesmenu');
                 },
               },
-              'Open settings',
+              'Jellyfin settings',
             ),
           ),
         ),

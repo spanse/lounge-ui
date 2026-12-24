@@ -221,7 +221,7 @@ test.describe('in the Android app', () => {
   test('uses the web player, unless this phone chose the native one', async ({ lounge, page }) => {
     await lounge.open();
     expect(await taken(page)).toBe(false);
-    await lounge.openSettings();
+    await lounge.openSettings('Player');
     await choice(lounge, 'Native player').click();
     expect(await taken(page)).toBe(true);
     await lounge.open();
@@ -240,7 +240,7 @@ test.describe('in the Android app', () => {
     await saved;
     await lounge.open();
     await page.reload();
-    await lounge.openSettings();
+    await lounge.openSettings('Player');
     expect(await taken(page)).toBe(true);
     await expect(choice(lounge, 'Native player')).toHaveAttribute('aria-pressed', 'true');
     await choice(lounge, 'Web player').click();

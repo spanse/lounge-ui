@@ -442,6 +442,32 @@ window.LoungeMoves = (function () {
         { duration: 420 },
       );
     },
+    // From one page of the settings to another, inside a panel that stays. way: 1 to the next one, -1 to one before.
+    leafOut(leaf, way) {
+      if (leaf.going) leaf.going.cancel();
+      leaf.going = animate(
+        leaf,
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translateX(' + -way * 50 + 'px)' },
+        ],
+        { duration: 150, fill: 'both', easing: 'ease-in' },
+      );
+      return ended(leaf.going).catch(() => {});
+    },
+    leafIn(leaf, way, lively) {
+      // The same page again, if it was chosen back before it had left.
+      if (leaf.going) leaf.going.cancel();
+      if (!lively) return;
+      animate(
+        leaf,
+        [
+          { opacity: 0, transform: 'translateX(' + way * 50 + 'px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 320 },
+      );
+    },
     // An episode's picture travels from the row to its larger place underneath.
     lift(pic, row) {
       animate(pic, [{ transform: cover(pic.getBoundingClientRect(), row.getBoundingClientRect()) }, { transform: 'none' }], {

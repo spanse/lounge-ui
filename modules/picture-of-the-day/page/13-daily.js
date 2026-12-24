@@ -108,7 +108,7 @@ class Daily {
           'p',
           null,
           day.KeyRefused ? 'Pexels did not accept the key. ' : 'Videos need a free Pexels key. ',
-          h('button', { class: 'link', onClick: () => go('#/configurationpage?name=Lounge') }, 'Open the plugin page'),
+          h('button', { class: 'link', onClick: () => go('#/configurationpage?name=Lounge') }, 'Open the plugin’s settings'),
         ),
     );
   }

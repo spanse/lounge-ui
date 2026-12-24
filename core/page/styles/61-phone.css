@@ -906,28 +906,6 @@
   padding-top: 10px;
 }
 
-/* Lounge's own settings */
-#lounge .l-phone .bar h1 {
-  display: none;
-}
-#lounge .l-phone .tuning {
-  top: 0;
-}
-#lounge .l-phone .tuning .list {
-  padding: 4px 16px 20px;
-}
-#lounge .l-phone .tuning .seg {
-  display: flex;
-  flex-wrap: wrap;
-  border-radius: 22px;
-}
-#lounge .l-phone .tuning .seg button {
-  flex: 1 1 auto;
-  height: 46px;
-  margin: 2px;
-  padding: 0 12px;
-  text-align: center;
-}
 /* messages, the question before leaving, and the background on its own */
 #lounge .l-phone .note {
   width: calc(100% - 32px);

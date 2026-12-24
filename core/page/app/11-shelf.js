@@ -4,7 +4,7 @@ const WALL = 24, // the side of the bookcase
   BOARD = 16, // the thickness of a shelf
   ROOMY = 18, // the space above the cases
   FAR = 1500, // how far away the eye is from a case that is pulled out
-  LEAN = 5, // degrees the cases lean to the right for each step the Clutter slider is below its end
+  LEAN = 5, // degrees the cases lean to the right for each step the Spacing slider is below its end
   TURNED = 26; // degrees a case is turned while it stands beside the shelves, so its spine can still be seen
 
 // How the spines stand: as many shelves as fit, each filled from wall to wall. A series is thicker the more seasons it has.

@@ -123,6 +123,7 @@ test('leaves its clips out with reduced animations', async ({ lounge, page }) =>
 
 test('says in the settings what the theme is, and who made it', async ({ lounge }) => {
   await lounge.openSettings();
-  await expect(lounge.root.getByRole('button', { name: 'Plain colours' })).toBeVisible();
   await expect(lounge.root.getByText('Has every kind of file. By The tests.')).toBeVisible();
+  await lounge.leaf('Background');
+  await expect(lounge.root.getByRole('button', { name: 'Plain colours' })).toBeVisible();
 });

@@ -219,54 +219,6 @@
   color: #fff;
 }
 
-/* Lounge's own settings */
-#lounge .tuning .list {
-  max-width: 860px;
-  padding: 10px 32px 26px;
-}
-#lounge .tuning section {
-  padding: 20px 0 18px;
-}
-#lounge .tuning section + section {
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-#lounge .tuning h2 {
-  margin-bottom: 12px;
-  font: 600 26px/1.2 var(--big);
-}
-#lounge .tuning .seg {
-  display: inline-flex;
-  margin: 0;
-  background: rgba(var(--shadow), 0.34);
-}
-#lounge .tuning p {
-  margin: 12px 2px 0;
-  font-size: 17px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-#lounge .tuning .plain {
-  display: block;
-  height: 42px;
-  margin-top: 14px;
-  padding: 0 20px;
-  border-radius: 21px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.14);
-}
-#lounge .tuning .themes {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 -4px;
-}
-#lounge .tuning .themes button {
-  height: 40px;
-  margin: 4px;
-  padding: 0 17px;
-  border-radius: 20px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.12);
-}
 /* A title's own page: the way back, what the title is, and what else can be done with it */
 #lounge .title > .panel {
   grid-area: 1/2/3/3;
@@ -389,7 +341,7 @@
   animation: l-fade 0.2s;
 }
 #lounge .l-box {
-  width: 480px;
+  width: 640px;
   max-width: 90%;
   padding: 34px 38px 32px;
   border-radius: 36px;
@@ -408,6 +360,7 @@
   line-height: 1.25;
 }
 #lounge .l-box .acts {
+  align-items: center;
   justify-content: center;
   margin-top: 24px;
 }

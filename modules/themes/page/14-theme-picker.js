@@ -21,10 +21,14 @@ function seal(type, size = 20) {
 // Moves from one theme to another. The view and similar choices carry over, unless either theme sets them. What someone changed
 // is kept for the old theme, and comes back when they return to it.
 function changed(from, to, id, s) {
-  const themed = ['back', 'themes', 'sound', 'clips', 'speech', ...Object.keys(from.settings)],
-    looks = { ...s.looks, [s.theme]: themed.reduce((all, k) => ({ ...all, [k]: s[k] }), {}) },
-    { back, themes, sound, clips, speech } = USUAL;
-  return { looks, now: { ...fitting(s), back, themes, sound, clips, speech, ...to.settings, ...fitting(looks[id] || {}) } };
+  const themed = Object.keys(untouched(from)),
+    looks = { ...s.looks, [s.theme]: themed.reduce((all, k) => ({ ...all, [k]: s[k] }), {}) };
+  return { looks, now: { ...fitting(s), ...untouched(to), ...fitting(looks[id] || {}) } };
+}
+// The choices that belong to a theme, as it came.
+function untouched(theme) {
+  const { back, themes, sound, clips, speech } = USUAL;
+  return { back, themes, sound, clips, speech, ...theme.settings };
 }
 // Goes back to what an account has kept.
 const resumed = (to, kept) => ({
@@ -59,7 +63,8 @@ function credited(film, name) {
 // s: the page's state. choose and give: what a press does, the second for someone else's theme that is already marked.
 function wardrobe(s, choose, give) {
   const all = s.wardrobe && s.wardrobe.Themes;
-  const own = all && all.some((t) => !t.Official);
+  const own = all && all.some((t) => !t.Official),
+    wrong = all && s.admin ? all.filter((t) => t.Problems.length) : [];
   return [
     h(
       'div',
@@ -108,22 +113,19 @@ function wardrobe(s, choose, give) {
         h('span', null, seal('standard'), 'Standard: checked by Lounge'),
         h('span', null, seal('non-standard'), 'Non-standard: has its own styling, not checked'),
       ),
-    all &&
-      s.admin &&
-      all
-        .filter((t) => t.Problems.length)
-        .map((t) =>
-          h(
-            'div',
-            { key: 'bad' + t.Id },
-            h('p', null, 'The theme ' + t.Id + ' has something to correct:'),
-            h(
-              'ul',
-              null,
-              t.Problems.map((line) => h('li', { key: line }, line)),
-            ),
-          ),
+    // What is wrong with each is on the plugin's page.
+    wrong.length > 0 &&
+      h(
+        'div',
+        { key: 'wrong', class: 'l-wrong' },
+        h(
+          'p',
+          null,
+          (wrong.length === 1 ? 'A theme has something to correct: ' : 'Some themes have something to correct: ') +
+            wrong.map((t) => (t.Theme && t.Theme.name) || t.Id).join(', ') +
+            '.',
         ),
-    h('p', { key: 'keeps' }, 'A theme sets some of the choices below. What you change is kept for that theme.'),
+        h('button', { class: 'hv plain', onClick: () => go('#/configurationpage?name=Lounge') }, 'Open the plugin’s settings'),
+      ),
   ];
 }

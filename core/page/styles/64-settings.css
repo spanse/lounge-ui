@@ -1,0 +1,201 @@
+/* Lounge's own settings */
+/* The bar has the pages, and the panel has the same size on every one of them. */
+/* As wide as the panel, so the buttons end where it does, and stay there whatever the name beside them is. */
+#lounge .bar.l-prefs {
+  right: auto;
+  width: calc(100% - 64px - var(--air) * 2);
+  max-width: 860px;
+}
+#lounge .l-leaves {
+  margin-left: auto;
+}
+#lounge .tuning .list {
+  max-width: 860px;
+  min-height: 100%;
+  padding: 10px 32px 26px;
+  overflow: hidden;
+}
+#lounge .tuning section {
+  padding: 20px 0 22px;
+}
+#lounge .tuning section + section {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+#lounge .tuning h2 {
+  margin-bottom: 4px;
+  font: 600 26px/1.2 var(--big);
+}
+#lounge .tuning p {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#lounge .tuning .plain {
+  display: block;
+  height: 44px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border-radius: 22px;
+  font-size: 17px;
+  font-weight: 600;
+}
+#lounge .tuning .plain + p {
+  margin-top: 14px;
+}
+
+/* A choice is a button with its name and what it does. The mark of the chosen one always has its place. */
+#lounge .l-choices {
+  display: grid;
+  gap: 12px;
+}
+#lounge .l-by-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lounge .l-by-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#lounge .l-choice {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  transition: transform 0.2s;
+}
+#lounge .l-choice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+#lounge .l-name {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+#lounge .l-name b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#lounge .l-name svg {
+  margin-left: 8px;
+  opacity: 0;
+}
+#lounge .l-choice.on .l-name svg {
+  color: var(--acc);
+  opacity: 1;
+}
+#lounge .l-does {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+#lounge .l-range {
+  display: flex;
+  align-items: center;
+  max-width: 560px;
+  height: 48px;
+  font-size: 17px;
+  font-weight: 600;
+}
+/* the subjects of the picture of the day */
+#lounge .tuning .themes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -4px 10px;
+}
+#lounge .tuning .themes button {
+  height: 44px;
+  margin: 4px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 17px;
+  font-weight: 600;
+}
+/* Whose settings these are, for as long as they are someone else's. */
+#lounge .l-guest {
+  display: flex;
+  align-items: center;
+  margin: 16px 0 4px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--sunk);
+  box-shadow:
+    inset 5px 0 0 var(--acc),
+    var(--sunk-edge);
+}
+#lounge .tuning .l-guest p {
+  flex: 1;
+  margin: 0 18px 0 6px;
+}
+#lounge .tuning .l-guest .plain {
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 1150px) {
+  #lounge .tuning .l-by-3:not(.l-brief) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On a phone: the pages are always under the bar at the top. */
+#lounge .l-phone .bar .l-leaves {
+  position: static;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 6px;
+  border-radius: 28px;
+}
+#lounge .l-phone .bar .l-leaves button {
+  height: 44px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 22px;
+  text-align: center;
+}
+#lounge .l-phone .main > .l-prefs {
+  right: 0;
+  width: auto;
+  max-width: none;
+}
+#lounge .l-flat .main > .l-prefs {
+  height: 72px;
+}
+#lounge .l-phone .tuning {
+  top: 122px;
+  padding-top: 0;
+}
+#lounge .l-flat .bar .l-leaves {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+#lounge .l-flat .tuning {
+  top: 78px;
+}
+#lounge .l-phone .tuning .list {
+  padding: 2px 16px 20px;
+}
+#lounge .l-phone .l-choices {
+  gap: 10px;
+}
+#lounge .l-phone:not(.l-flat) .tuning .l-choices:not(.l-brief) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#lounge .l-phone .l-guest {
+  flex-wrap: wrap;
+}
+#lounge .l-phone .tuning .l-guest p {
+  flex: 1 0 100%;
+  margin: 0 0 12px 6px;
+}
+#lounge .l-phone .l-box .acts {
+  flex-wrap: wrap;
+}
