@@ -27,12 +27,18 @@ window.LoungeMoves = (function () {
   };
 
   // Sorting. Everything here moves what is on the page itself, and nothing on it changes until it has left.
-  const OUT = 430,
-    IN = 560,
+  const OUT = 520,
+    IN = 640,
     LEAVE = 'cubic-bezier(.45,0,.8,.55)';
   let sorting = [];
   const titles = (pane) => Array.from(pane.querySelectorAll('.tile,.line,.l-spine'));
   const meets = (r, room) => r.width > 0 && r.bottom > room.top && r.top < room.bottom && r.right > room.left && r.left < room.right;
+  // Resolves at the end of a movement. Animation.finished would do the same, but Jellyfin Media Player does not have it.
+  const ended = (a) =>
+    new Promise((done, stopped) => {
+      a.onfinish = done;
+      a.oncancel = stopped;
+    });
   const shuffle = (a) => {
     sorting.push(a);
     return a;
@@ -55,10 +61,14 @@ window.LoungeMoves = (function () {
       const lower = down.some(([x]) => x === el),
         turn = whim(el),
         line = el.classList.contains('line'),
-        side = line ? turn * 14 : ((middle(r)[0] - room.left) / wide - 0.5) * 150 + turn * 34;
+        // A line of the list is as wide as the page, so it leans less, but goes just as far to the side.
+        side = line ? turn * 260 : ((middle(r)[0] - room.left) / wide - 0.5) * 260 + turn * 110,
+        lean = turn * (line ? 2.5 : 9),
+        // Leaning, its corners reach further.
+        more = (r.width / 2) * Math.sin((Math.abs(lean) * Math.PI) / 180) * (lower ? 1 : -1);
       return {
         el,
-        to: 'translate(' + side.toFixed(1) + 'px,' + far[+lower].toFixed(1) + 'px) rotate(' + (turn * (line ? 0.6 : 5)).toFixed(2) + 'deg)',
+        to: 'translate(' + side.toFixed(1) + 'px,' + (far[+lower] + more).toFixed(1) + 'px) rotate(' + lean.toFixed(2) + 'deg)',
         // Those nearest to the edge go first, so that nobody is in the way.
         wait: Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
       };
@@ -337,9 +347,8 @@ window.LoungeMoves = (function () {
       }
       stopSorting();
       return Promise.all(
-        all.map(
-          ([el, from, to, delay]) =>
-            shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE })).finished,
+        all.map(([el, from, to, delay]) =>
+          ended(shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE }))),
         ),
       );
     },
@@ -398,7 +407,7 @@ window.LoungeMoves = (function () {
       pane.style.clipPath = 'inset(' + Math.max(0, gap) + 'px 0 0 0)';
       setTimeout(() => {
         if (pane.trimmed === mine) pane.style.clipPath = '';
-      }, 900);
+      }, 1100);
     },
     stopSorting,
     // Another season's episodes slide in where the last ones were.

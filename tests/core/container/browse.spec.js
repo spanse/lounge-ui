@@ -263,7 +263,13 @@ const watch = (page) =>
 // Once everything is still, every title is where it belongs.
 async function settled(lounge) {
   await expect
-    .poll(() => lounge.root.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length))
+    .poll(() =>
+      lounge.root.evaluate((el) =>
+        el.getAnimations
+          ? el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length
+          : +window.LoungeMoves.running,
+      ),
+    )
     .toBe(0);
 }
 
@@ -280,28 +286,36 @@ for (const [name, where, shows] of [
     test.describe('with full animations', () => {
       test.use({ choices: { view: name, motion: 'Full', back: 'none' } });
 
-      test('sends the old titles out before the new ones come in', async ({ lounge, page }) => {
-        await lounge.open();
-        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
-        await settled(lounge);
-        await watch(page);
-        await sort(lounge, 'Year').click();
-        await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
-        await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
-        const moved = await page.evaluate(() => window.moved),
-          out = moved.filter((m) => m.leaves),
-          come = moved.filter((m) => m.comes);
-        expect(out.length).toBeGreaterThan(2);
-        expect(come.length).toBeGreaterThan(2);
-        // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
-        expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
-        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
-        const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
-        expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
-        expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
-        expect(new Set(out.map((m) => Math.round(m.to.x - m.from.x))).size).toBeGreaterThan(name === 'Flow' ? 0 : 2);
-        await settled(lounge);
-      });
+      for (const browser of ['this browser', 'the one inside Jellyfin Media Player'])
+        test(`sends the old titles out before the new ones come in, in ${browser}`, async ({ lounge, page }) => {
+          // What came with Chromium 84, one version later.
+          if (browser !== 'this browser')
+            await page.addInitScript(() => {
+              delete Animation.prototype.finished;
+              delete Element.prototype.getAnimations;
+            });
+          await lounge.open();
+          await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+          await settled(lounge);
+          await watch(page);
+          await sort(lounge, 'Year').click();
+          await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+          await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+          const moved = await page.evaluate(() => window.moved),
+            out = moved.filter((m) => m.leaves),
+            come = moved.filter((m) => m.comes);
+          expect(out.length).toBeGreaterThan(2);
+          expect(come.length).toBeGreaterThan(2);
+          // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
+          expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+          // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
+          const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
+          expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
+          expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+          const aside = out.map((m) => m.to.x - m.from.x);
+          expect(Math.max(...aside) - Math.min(...aside)).toBeGreaterThan(name === 'Flow' ? -1 : 120);
+          await settled(lounge);
+        });
 
       test('ends in the right order after quick changes of mind', async ({ lounge }) => {
         await lounge.open();
