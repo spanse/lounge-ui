@@ -61,7 +61,7 @@ test('reads the library again only after something has changed', async ({ lounge
     await meanwhile();
     asked.length = 0;
     // The settings are asked for at every return, after which the library would have been as well.
-    const back = page.waitForResponse((r) => r.url().includes('/Lounge/Settings/'));
+    const back = page.waitForResponse((r) => /\/Lounge\/Settings\/(?!Device)/.test(r.url()));
     await page.evaluate(() => (location.hash = '#/home'));
     await (await back).finished();
     await expect(on(page)).toBeAttached();

@@ -121,7 +121,7 @@ test('asks for nothing while something else is behind the page', async ({ lounge
   page.on('request', (r) => isAsked(new URL(r.url())) && asked++);
   await lounge.openSettings();
   await expect.poll(() => asked).toBeGreaterThan(0);
-  const saved = page.waitForResponse((r) => r.url().includes('/Lounge/Settings/') && r.request().method() === 'POST');
+  const saved = page.waitForResponse((r) => /\/Lounge\/Settings\/(?!Device)/.test(r.url()) && r.request().method() === 'POST');
   await lounge.root.getByRole('group', { name: 'Background', exact: true }).getByRole('button', { name: 'No background' }).click();
   await expect(section(lounge)).toHaveCount(0);
   await saved;
