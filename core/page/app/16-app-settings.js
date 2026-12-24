@@ -1,3 +1,6 @@
+const WEB_PLAYER =
+  'has Lounge’s controls. The server may have to convert more films, for example those in HEVC or with DTS sound, and a slow server can then stutter.';
+const NATIVE_PLAYER = 'plays more films as they are, with less work for the server. It has the app’s own controls, without the theme.';
 // Lounge's own settings.
 extend(
   App,
@@ -188,22 +191,17 @@ extend(
                 options(
                   'Player',
                   [
-                    ['Lounge', 'Lounge'],
-                    ['App', 'Jellyfin app'],
+                    ['Web', 'Web player'],
+                    ['Native', 'Native player'],
                   ],
-                  s.player,
+                  s.player || ownPlayer.usual,
                   (player) => {
-                    ownPlayer.on = player === 'Lounge';
+                    ownPlayer.mine = player;
                     this.setState({ player });
                   },
                 ),
-                h(
-                  'p',
-                  null,
-                  s.player === 'Lounge'
-                    ? 'The controls match the theme. If films stutter on this phone, choose Jellyfin app.'
-                    : 'The app’s own player. It plays more kinds of files directly, but its controls cannot match the theme.',
-                ),
+                h('p', null, h('b', null, 'Web player: '), WEB_PLAYER),
+                h('p', null, h('b', null, 'Native player: '), NATIVE_PLAYER),
               ),
             h(
               'section',

@@ -187,7 +187,7 @@
       host.id = 'lounge';
       document.body.appendChild(host);
     }
-    await window.Lounge.ready(user, theme, choices);
+    await window.Lounge.ready(user, theme, choices, me);
     if (failed || !permitted() || !atHome() || standard.on) {
       cover(false);
       return;
@@ -214,7 +214,7 @@
       return;
     }
     await load();
-    await window.Lounge.ready(user, theme, choices);
+    await window.Lounge.ready(user, theme, choices, me);
     if (permitted() && !failed && inPlayer() && !standard.on) window.Lounge.player(true);
   }
 

@@ -19,7 +19,7 @@
 - A film that stops as soon as it starts no longer opens Jellyfin's own page. Lounge stays where it is and says what happened.
 - **Back works while a film is loading.** It stops the film and returns to the page in Lounge, also with the Back button of an Android phone. A film that takes long to load no longer opens Jellyfin's own page.
 - **A film starts although the phone was asleep.** The app's connection to the server breaks then, and the command to play got lost. Lounge now notices and starts the film itself. If nothing starts at all, Lounge says so and no longer opens Jellyfin's own page.
-- **Lounge's playback controls in the Android app.** That app has a player of its own that a theme cannot change, so Lounge uses the other one. Lounge's settings have a choice between the two on such a phone.
+- **Lounge's playback controls in the Android app.** That app has a player of its own that a theme cannot change, so Lounge uses the one in the page. The plugin's settings have a choice between the two, with what each is good at, and every phone can choose for itself.
 - On a phone, a part of the library that is chosen while Lounge is still loading stays chosen.
 - **On a phone, a title's page is shorter.** Shuffle, Trailer, Favourite, Watched and Rate are behind More.
 - **On a phone, Bookshelf shows about twice as many titles**, and Flow shows all the information about a title.

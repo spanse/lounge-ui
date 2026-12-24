@@ -70,10 +70,12 @@ async function play(item, wanted = () => true) {
   if (!came && wanted()) await playHere(item);
 }
 
-// Jellyfin's app for Android has a player of its own, outside the page, which cannot be given a theme. While Lounge's is
-// chosen, the app is told that its player cannot play anything, and then Jellyfin uses the one in the page.
+// Jellyfin's app for Android has a player of its own, outside the page, which cannot be given a theme. While the web
+// player is chosen, the app is told that its player cannot play anything, and then Jellyfin uses the one in the page.
 const ownPlayer = {
-  on: true, // whether Lounge's is chosen
+  usual: 'Web', // the administrator's choice
+  mine: undefined, // this device's
+  now: () => ownPlayer.mine || ownPlayer.usual,
   // Whether there is a choice: the app's settings can also name the page's player.
   choice() {
     try {
@@ -88,7 +90,7 @@ const ownPlayer = {
     const real = app.canPlayItem;
     app.lounge = true;
     app.canPlayItem = function () {
-      return !(ownPlayer.on && window.LoungeHere()) && real.apply(this, arguments);
+      return !(ownPlayer.now() === 'Web' && window.LoungeHere()) && real.apply(this, arguments);
     };
   },
 };

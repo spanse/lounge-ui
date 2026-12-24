@@ -1,5 +1,5 @@
 // Playing a film: Lounge asks Jellyfin's own player, and dresses its controls.
-import { ADMIN, must, signIn } from '../../support/server.js';
+import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
 import { change, library } from '../../support/library.js';
 
@@ -201,20 +201,51 @@ test('shuffles a series although the connection to the server is gone', async ({
   await expect(player(page)).toBeAttached({ timeout: 20000 });
 });
 
-test('uses the player with Lounge’s controls in the Android app, unless the app’s own is chosen', async ({ lounge, page }) => {
-  await page.addInitScript(() => {
-    window.NativePlayer = { isEnabled: () => true };
-    window.ExoPlayer = { canPlayItem: () => true };
+test.describe('in the Android app', () => {
+  const path = `/Plugins/${PLUGIN}/Configuration`,
+    taken = (page) => page.evaluate(() => window.ExoPlayer.canPlayItem({}, {})),
+    choice = (lounge, name) => lounge.root.getByRole('group', { name: 'Player', exact: true }).getByRole('button', { name });
+  let before;
+  test.beforeEach(async ({ page }) => {
+    before = await must(path, { token: (await signIn(ADMIN)).token });
+    await page.addInitScript(() => {
+      window.NativePlayer = { isEnabled: () => true };
+      window.ExoPlayer = { canPlayItem: () => true };
+    });
   });
-  const taken = () => page.evaluate(() => window.ExoPlayer.canPlayItem({}, {}));
-  await lounge.open();
-  expect(await taken()).toBe(false);
-  await lounge.openSettings();
-  const choices = lounge.root.getByRole('group', { name: 'Player', exact: true });
-  await choices.getByRole('button', { name: 'Jellyfin app' }).click();
-  expect(await taken()).toBe(true);
-  await lounge.open();
-  expect(await taken()).toBe(true);
+  test.afterEach(async () => {
+    const { token } = await signIn(ADMIN);
+    await must(path, { token, method: 'POST', body: before });
+  });
+
+  test('uses the web player, unless this phone chose the native one', async ({ lounge, page }) => {
+    await lounge.open();
+    expect(await taken(page)).toBe(false);
+    await lounge.openSettings();
+    await choice(lounge, 'Native player').click();
+    expect(await taken(page)).toBe(true);
+    await lounge.open();
+    await page.reload();
+    await expect(lounge.titles().first()).toBeVisible();
+    expect(await taken(page)).toBe(true);
+  });
+
+  test('uses the player that the administrator chose, unless this phone chose another', async ({ lounge, page }) => {
+    await page.goto('/web/#/configurationpage?name=Lounge');
+    await page.locator('#LoungeUsers input').first().waitFor();
+    await expect(page.locator('#LoungePlayer')).toHaveValue('web');
+    await page.locator('#LoungePlayer').selectOption('Native player');
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/Configuration'));
+    await page.locator('#LoungeForm button[type=submit]').click();
+    await saved;
+    await lounge.open();
+    await page.reload();
+    await lounge.openSettings();
+    expect(await taken(page)).toBe(true);
+    await expect(choice(lounge, 'Native player')).toHaveAttribute('aria-pressed', 'true');
+    await choice(lounge, 'Web player').click();
+    expect(await taken(page)).toBe(false);
+  });
 });
 
 // Makes the server slow to answer this, until it is let go.
