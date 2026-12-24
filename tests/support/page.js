@@ -9,7 +9,17 @@ export const test = base.extend({
   lounge: async ({ page, choices }, use) => {
     for (const who of [ADMIN, VIEWER]) {
       const { token, id } = await signIn(who);
-      const usual = { theme: 'default', looks: {}, view: 'Flow', back: 'film', sound: 'Off', motion: 'Reduced', clips: true, ...choices };
+      const usual = {
+        theme: 'default',
+        looks: {},
+        view: 'Flow',
+        back: 'film',
+        sound: 'Off',
+        motion: 'Reduced',
+        clips: true,
+        subjects: [],
+        ...choices,
+      };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });
     }
     const errors = [];

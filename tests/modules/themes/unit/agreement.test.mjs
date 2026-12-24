@@ -62,7 +62,7 @@ test('the settings a theme can start with', () => {
   same(new Set([...preset.matchAll(/\bs\.(\w+)/g)].map((m) => m[1])), Object.keys(rule('settings').properties));
 });
 test('the subjects of the picture of the day', () => {
-  const found = [...read('plugin/Daily/DailySources.cs').matchAll(/^\s+new\("(\w+)", "/gm)].map((m) => m[1]);
+  const found = [...read('modules/picture-of-the-day/server/DailySources.cs').matchAll(/^\s+new\("(\w+)", "/gm)].map((m) => m[1]);
   same(found, rule('settings.pictureOfTheDay').items.enum);
   same(code.SUBJECTS, found);
 });

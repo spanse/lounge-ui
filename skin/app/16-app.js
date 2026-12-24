@@ -52,8 +52,7 @@ class App extends Component {
     settle(this.state.motion);
     trim(this.state.posters);
     if (tank) tank.detail = this.state.detail;
-    this.state.skips = was.skips && was.skips.day === today() ? was.skips : { day: today(), n: 0 };
-    this.state.day = null;
+    this.daily = new Daily(this, was.skips);
     this.curating = {};
     this.search = createRef();
     this.row = createRef();
@@ -139,7 +138,7 @@ class App extends Component {
         this.stirred = Date.now();
         return;
       }
-      if (this.state.back === 'daily' && this.state.skips.day !== today()) this.pickDay({ skips: { day: today(), n: 0 } });
+      this.daily.turn();
       if (this.state.watching) {
         if (this.state.back !== 'daily' && Date.now() - this.since > 45000) this.tour(1);
       } else if (Date.now() - this.stirred > 240000 && !touched() && !this.state.busy && !this.state.prefs) this.watch('idle');
@@ -148,7 +147,7 @@ class App extends Component {
     this.part = this.exhibit();
     clips.prepare(this.state.detail === 'Low');
     this.gauge();
-    this.daily();
+    this.daily.ask();
     this.load();
     this.measure();
   }
@@ -164,7 +163,7 @@ class App extends Component {
     removeEventListener('wheel', this.onStir);
     removeEventListener('touchmove', this.onTouch);
     clearInterval(this.idleTimer);
-    clearTimeout(this.dayTimer);
+    this.daily.stop();
     clearTimeout(this.toastTimer);
     clearTimeout(this.playTimer);
     clearTimeout(this.tintTimer);
@@ -446,12 +445,13 @@ class App extends Component {
     settle(now.motion);
     clips.prepare();
     trim(now.posters);
-    this.filmOn = this.dayOn = null;
+    this.filmOn = null;
+    this.daily.forget();
     this.reading = !!kept;
     this.setState({ ...now, theme: next === look ? id : next.id, looks, changing: null, ...more }, () => {
       this.reading = false;
       this.film(this.exhibit());
-      this.daily();
+      this.daily.ask();
       const t = this.current();
       if (t) this.tint(t);
       sounds.say('open');
@@ -471,10 +471,10 @@ class App extends Component {
   setBack(back) {
     if (back === this.state.back) return;
     this.filmOn = null;
-    this.dayOn = null;
+    this.daily.forget();
     this.setState({ back }, () => {
       this.film();
-      this.daily();
+      this.daily.ask();
       const t = this.current();
       if (t) this.tint(t);
     });
@@ -559,10 +559,7 @@ class App extends Component {
   /* ---------------------------------------------------------- its settings */
   prefs() {
     const s = this.state,
-      { day, themes } = s,
-      item = day && day.Item,
-      film = this.footage(),
-      said = !day ? 'Loading' : day.Error ? day.Error : !day.Ready ? 'Getting a new one' : null;
+      film = this.footage();
     const backs = BACKS.map((k) => [k, backName(k)]);
     const options = (label, list, now, onPick, off) =>
       h(
@@ -576,8 +573,6 @@ class App extends Component {
           ),
         ),
       );
-    const theme = (key, name, on, act) =>
-      h('button', { key, class: 'hv' + (on ? ' on' : ''), 'aria-pressed': String(on), onClick: act }, name);
     const onOff = (label, now, onPick, off) =>
       options(
         label,
@@ -680,38 +675,7 @@ class App extends Component {
                     h('button', { key: 'only', class: 'hv plain', onClick: () => this.watch('asked') }, 'Show only the background'),
                 ],
           ),
-          !s.plain &&
-            s.back === 'daily' &&
-            h(
-              'section',
-              { key: 'day', class: 'day' },
-              h('h2', null, 'Picture of the day'),
-              day &&
-                day.Themes &&
-                h(
-                  'div',
-                  { class: 'themes', role: 'group', 'aria-label': 'Themes' },
-                  theme('all', 'All', !themes.length, () => this.pickDay({ themes: [], skips: { day: today(), n: 0 } })),
-                  day.Themes.map((t) => theme(t.Key, t.Name, themes.includes(t.Key), () => this.pickTheme(t.Key))),
-                ),
-              item && h('p', null, item.Title),
-              item && this.dayCredit(item),
-              said && h('p', { role: 'status' }, said),
-              h(
-                'button',
-                { class: 'hv plain', disabled: !day || (!day.Ready && !day.Error), onClick: () => this.skipDay(1) },
-                'Show another',
-              ),
-              day &&
-                s.admin &&
-                (day.KeyRefused || !day.HasKey) &&
-                h(
-                  'p',
-                  null,
-                  day.KeyRefused ? 'Pexels did not accept the key. ' : 'Videos need a free Pexels key. ',
-                  h('button', { class: 'link', onClick: () => go('#/configurationpage?name=Lounge') }, 'Open the plugin page'),
-                ),
-            ),
+          !s.plain && s.back === 'daily' && this.daily.settings(),
           h(
             'section',
             null,
@@ -847,56 +811,6 @@ class App extends Component {
       ),
     ];
   }
-  dayCredit(item) {
-    return h(
-      'p',
-      { class: 'by' },
-      item.By === item.Source ? null : item.By + ', ',
-      item.LicenceUrl ? web(item.Licence, item.LicenceUrl) : item.Licence,
-      ', ',
-      web(item.Source, item.Page),
-    );
-  }
-  // Today's picture or video. The server fetches it, which can take a minute the first time each day.
-  async daily() {
-    clearTimeout(this.dayTimer);
-    if (this.state.back !== 'daily' || this.state.plain || !tank) return;
-    const asked = (this.dayAsked = {});
-    let day = null;
-    try {
-      day = await get('Lounge/Daily', { themes: this.state.themes.join(','), skip: this.state.skips.n });
-    } catch (e) {
-      console.warn('Lounge could not ask for the picture of the day.', e);
-    }
-    if (this.gone || this.dayAsked !== asked || this.state.back !== 'daily') return;
-    if (!day) {
-      this.setState({ day: { ...this.state.day, Error: 'The server did not answer.' } });
-      this.dayTimer = setTimeout(() => this.daily(), 60000);
-      return;
-    }
-    this.setState({ day });
-    if (!day.Ready) this.dayTimer = setTimeout(() => this.daily(), day.Error ? 600000 : 3000);
-    const item = day.Item;
-    if (!item || item.File === this.dayOn) return;
-    this.dayOn = item.File;
-    const at = (name) => api().getUrl('Lounge/Daily/' + name);
-    const [img, tone] = await Promise.all([item.Video ? null : picture(at(item.File)), palette('day-' + item.File, at(item.Still))]);
-    if (this.gone || this.dayOn !== item.File || this.state.back !== 'daily') return;
-    if (item.Video) tank.backing(this.reel(at(item.File)));
-    else if (img) tank.backing(this.still(img), true);
-    this.setState({ tone });
-  }
-  pickDay(change) {
-    this.setState(change, () => this.daily());
-  }
-  skipDay(n) {
-    this.since = Date.now();
-    this.pickDay({ skips: { day: today(), n: Math.max(0, Math.min(50, this.state.skips.n + n)) } });
-  }
-  pickTheme(key) {
-    const { themes } = this.state;
-    this.pickDay({ themes: themes.includes(key) ? themes.filter((k) => k !== key) : [...themes, key], skips: { day: today(), n: 0 } });
-  }
   reel(src) {
     const v = document.createElement('video');
     v.muted = v.loop = v.playsInline = true;
@@ -944,6 +858,10 @@ class App extends Component {
     if (closeMenu) closeMenu();
     if (!how) this.shownExhibit = null;
     this.setState({ watching: how || null, on: tank.name });
+  }
+  another(n) {
+    if (this.state.back === 'daily') this.daily.skip(n);
+    else this.tour(n);
   }
   tour(n) {
     const all = PLACES,
@@ -1405,8 +1323,7 @@ class App extends Component {
     document.documentElement.classList.add('lounge-keys');
     this.stirred = Date.now();
     if (this.state.watching) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-        this[this.state.back === 'daily' ? 'skipDay' : 'tour'](e.key === 'ArrowLeft' ? -1 : 1);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.another(e.key === 'ArrowLeft' ? -1 : 1);
       else if (!e.ctrlKey && e.key !== 'Shift') this.watch(false);
       e.preventDefault();
       e.stopPropagation();
@@ -2602,10 +2519,9 @@ class App extends Component {
     const name = s.watching ? s.on : this.exhibit(),
       sign = s.watching,
       shown = s.watching && s.back === 'film' && this.footage(s.on),
-      day = s.back === 'daily' && s.day && s.day.Item,
+      day = this.daily.item(),
       tone = (s.back === 'daily' && s.tone) || s.colours,
-      air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px',
-      step = (n) => (s.back === 'daily' ? this.skipDay(n) : this.tour(n));
+      air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px';
     return h(
       'div',
       {
@@ -2673,13 +2589,13 @@ class App extends Component {
             null,
             h('h2', null, s.back === 'daily' ? 'Picture of the day' : words(shown && shown.credit.title) || look.name),
             s.back === 'daily'
-              ? day && [h('p', { key: 't' }, day.Title), this.dayCredit(day)]
+              ? day && [h('p', { key: 't' }, day.Title), this.daily.credit(day)]
               : shown && shown.credit.detail && h('p', { class: 'latin' }, words(shown.credit.detail)),
             shown && h('p', null, credited(shown)),
             h('p', null, touched() ? 'Tap anywhere to go back' : 'Click anywhere to go back'),
           ),
-          h('button', { class: 'round hv', 'aria-label': 'Previous', onClick: () => step(-1) }, icon('left', 26)),
-          h('button', { class: 'round hv', 'aria-label': 'Next', onClick: () => step(1) }, icon('right', 26)),
+          h('button', { class: 'round hv', 'aria-label': 'Previous', onClick: () => this.another(-1) }, icon('left', 26)),
+          h('button', { class: 'round hv', 'aria-label': 'Next', onClick: () => this.another(1) }, icon('right', 26)),
         ),
     );
   }
