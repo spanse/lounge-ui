@@ -184,7 +184,9 @@ extend(
         ),
         setting(
           'Background Detail',
-          s.guest && 'Each device has its own, so it cannot be set for someone else.',
+          s.guest
+            ? 'Each device has its own, so it cannot be set for someone else.'
+            : 'Reduce background video resolution or set to a still picture, improves performance when there is no hardware acceleration.',
           choices('Background Detail', DETAIL, s.detail, (detail) => this.setDetail(detail), s.plain || flat || s.guest),
         ),
         // Last on the page, because it is only there for some backgrounds and would move whatever is under it.

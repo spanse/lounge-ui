@@ -198,7 +198,8 @@ test('says what every choice does, on buttons that are large enough', async ({ l
         .map((el) => el.textContent),
     );
   expect(small).toEqual([]);
-  await expect(lounge.root.getByRole('button', { name: 'Fast', exact: true })).toHaveAccessibleDescription(/slow devices/);
+  await expect(lounge.root.getByText('Reduce background video resolution or set to a still picture')).toBeVisible();
+  await expect(lounge.root.getByRole('button', { name: 'Reduced', exact: true })).toHaveAccessibleDescription(/fast responses/);
 });
 
 test('starts with the choices a theme makes', async ({ lounge }) => {

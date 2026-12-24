@@ -42,7 +42,6 @@
 - An administrator whose own device cannot show a moving background can now still choose one for someone else.
 - Lounge no longer reads the whole library again when it comes back into view, unless something in it has changed.
 - **A theme can have a still picture beside each video.** It is shown when Background Detail is on Fast, which fetched the whole video before to show one frame of it, and on devices without hardware acceleration. Aquarium has them.
-- Background Detail says what Detailed, Simple and Fast do.
 - **With hardware acceleration, the browser's compositor turns Flow** on its own, instead of a script in every frame. It moves as before, with less work for the CPU.
 - Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
 
