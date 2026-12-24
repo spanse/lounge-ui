@@ -100,6 +100,9 @@ const ownPlayer = {
 function unplay() {
   undone();
   document.addEventListener('play', holdBack, true);
+  // One that is still waiting for its first picture has already been told to play, and could show it before the first look below.
+  const begun = document.querySelector('.videoPlayerContainer video');
+  if (begun) begun.pause();
   let turns = 0,
     seen = false;
   undoing = setInterval(async () => {
