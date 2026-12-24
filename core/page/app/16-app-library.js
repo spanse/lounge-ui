@@ -271,11 +271,16 @@ extend(
       this.shifting = null;
       moves.stopSorting();
     }
-    // Which of the titles in sight will still be in sight in the new list: those in the first rows, or all if all fit.
+    // Which of the titles in sight will still be in sight in the new list: those in its first rows, or in all of it if it fits.
     staying(next) {
       const pane = this.pane.current,
         seen = pane ? Array.from(moves.places(this.mainBox.current).keys()) : [];
-      if (seen.length >= next.length) return () => true;
+      if (seen.length >= next.length) {
+        const all = new Set(next.map((t) => t.id)),
+          same = next.length === this.list().length;
+        // The shelves do not say which title a case belongs to.
+        return (el) => (el.dataset.id ? all.has(el.dataset.id) : same);
+      }
       if (!pane || this.state.view === 'Bookshelf' || !seen.length) return () => false;
       const { top, height } = seen[seen.length - 1].getBoundingClientRect(),
         row = seen.filter((el) => Math.abs(el.getBoundingClientRect().top - top) < 4).length,

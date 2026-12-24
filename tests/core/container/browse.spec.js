@@ -348,6 +348,23 @@ for (const [name, where, shows] of [
         await expect(lounge.root.locator('.leaving')).toHaveCount(0);
       });
 
+      test('sends the old titles out for a list with a single title as well', async ({ lounge, page }) => {
+        await big(page, { favourites: 1 });
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        await settled(lounge);
+        await watch(page);
+        await lounge.row('Favourites').click();
+        await expect(lounge.root.locator('.bar .n')).toHaveText('1 title');
+        await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+        const moved = await page.evaluate(() => window.moved),
+          out = moved.filter((m) => m.leaves);
+        expect(out.length).toBeGreaterThan(2);
+        expect(moved.find((m) => m.comes).began).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+        await settled(lounge);
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide')).toHaveCount(1);
+      });
+
       test('shows a choice in the menu at once, and keeps it when a title is opened meanwhile', async ({ lounge, page }) => {
         await lounge.open();
         await lounge.row('Series').click();
