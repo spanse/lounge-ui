@@ -325,6 +325,43 @@ for (const [name, where, shows] of [
           await settled(lounge);
         });
 
+      test('does the same from one part of the library to another', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        for (const choose of [
+          () => lounge.row('Series').click(),
+          () => lounge.root.getByRole('button', { name: /^Comedy/ }).click(),
+          () => lounge.root.getByRole('checkbox', { name: 'Films' }).click(),
+        ]) {
+          await settled(lounge);
+          await watch(page);
+          await choose();
+          await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+          const moved = await page.evaluate(() => window.moved),
+            out = moved.filter((m) => m.leaves),
+            come = moved.filter((m) => m.comes);
+          expect(out.length).toBeGreaterThan(2);
+          expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+        }
+        await settled(lounge);
+        await expect(lounge.root.locator('.leaving')).toHaveCount(0);
+      });
+
+      test('shows a choice in the menu at once, and keeps it when a title is opened meanwhile', async ({ lounge, page }) => {
+        await lounge.open();
+        await lounge.row('Series').click();
+        await expect(heading(lounge)).toHaveText('Series', { timeout: 300 });
+        await expect(lounge.row('Series')).toHaveAttribute('aria-pressed', 'true', { timeout: 300 });
+        await page.evaluate(() =>
+          document.querySelector('#lounge .tile, #lounge .line, #lounge .cap .second, #lounge .l-desk .second').click(),
+        );
+        await expect(lounge.root.locator('.title .panel')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(lounge.root.locator('.title')).toHaveCount(0);
+        await expect(heading(lounge)).toHaveText('Series');
+        await expect(lounge.root.locator('.bar .n')).toHaveText('600 titles');
+      });
+
       test('ends in the right order after quick changes of mind', async ({ lounge }) => {
         await lounge.open();
         for (const by of ['Year', 'Rating', 'Added', 'Added', 'Year']) await sort(lounge, by).click();

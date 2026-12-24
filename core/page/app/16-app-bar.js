@@ -3,7 +3,7 @@ extend(
   App,
   class {
     heading() {
-      const s = this.state;
+      const s = this.chosen();
       if (s.q.trim()) return 'Results';
       if (s.only) return s.only.name;
       const name =
@@ -32,7 +32,7 @@ extend(
       );
     }
     sorts(off) {
-      const s = this.state,
+      const s = this.chosen(),
         up = !!sortOf(s.sort).down === s.flip,
         way = (on) => h('span', { class: 'way' + (on ? '' : ' off') + (up ? '' : ' down') }, icon('rise', 16));
       const words = (n, on) => ({
@@ -87,10 +87,11 @@ extend(
     // The bar at the top. What does not apply is dimmed, not taken away. On a title's page the bar fades out and its space
     // stays empty, to prevent leaving the title through a misclick.
     bar(list, found, name) {
-      const s = this.state,
+      const s = this.chosen(),
+        total = s.soon ? s.soon.total : list.length,
         people = found === 'people' && !s.open,
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
-      if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, list.length));
+      if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, total));
       return h(
         'header',
         { class: 'bar' + (s.open ? ' l-away' : ''), key: 'bar', 'aria-hidden': s.open ? 'true' : null },
@@ -99,10 +100,10 @@ extend(
           h(
             'span',
             { class: 'n' },
-            plural(list.length, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
+            plural(total, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
               (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : ''),
           ),
-        found && this.finds(found, list.length),
+        found && this.finds(found, total),
         this.infos(people),
         this.sorts(people || !ordered),
         this.seg('View', VIEWS, 'view', people),

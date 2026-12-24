@@ -26,7 +26,7 @@ extend(
       if (this.state.q) this.filter({ q: '' });
     }
     handBar() {
-      const s = this.state,
+      const s = this.chosen(),
         list = this.list(),
         found = s.data && this.finding(list),
         listed = !!s.data && !s.open && !s.prefs && !s.curator,
@@ -85,7 +85,7 @@ extend(
                     null,
                     // While filtering in the menu: what it comes to.
                     (s.menu ? this.heading() + ', ' : '') +
-                      plural(list.length, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
+                      plural(s.soon ? s.soon.total : list.length, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
                       (ordered && !s.menu && s.sort !== 'A to Z' ? ', by ' + s.sort.toLowerCase() : ''),
                   ),
               ),
@@ -109,7 +109,7 @@ extend(
     }
     // How the list is shown and sorted. It stays open while things are tried, so what each does can be seen above it.
     handOptions(ordered, shut) {
-      const s = this.state,
+      const s = this.chosen(),
         up = !!sortOf(s.sort).down === s.flip;
       const one = (text, on, act, more) =>
         h(
@@ -157,7 +157,7 @@ extend(
     }
     // Along the bottom, or down the side when the phone is on its side.
     handTabs() {
-      const s = this.state,
+      const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         has = (film) => !s.data || every.some((t) => t.film === film),
         quiet = s.menu || s.q || s.curator || s.prefs || (s.only && !s.only.set);

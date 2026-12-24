@@ -11,7 +11,7 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
-- **Sorting is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
+- **Sorting, and switching between categories, libraries, genres and collections, is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
 - **Buttons no longer look like information.** Buttons are light and raised, and panels with information are dark and flat.
 - **Sliders have a handle to hold.** It lights up, grows while it is held, and makes a sound at every step.
 - **Scroll bars have one size everywhere.** Those in the menu and in the sorting list were too narrow to aim at.

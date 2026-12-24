@@ -185,6 +185,8 @@ class App extends Component {
     const s = this.state;
     this.measure();
     this.turn(prev, copy);
+    // Another page was opened before the titles that were chosen had come in: they are there when it is left again.
+    if (s.soon && !this.shifting) this.setState((x) => (x.soon ? { ...x.soon.to, sel: x.open ? x.sel : x.soon.to.sel, soon: null } : null));
     this.leaf();
     if (KEPT.some((k) => prev[k] !== s[k])) this.keep(prev);
     // Leaving the settings also leaves the other person.
@@ -341,6 +343,7 @@ class App extends Component {
                 key: 'gate',
                 id: s.q ? 'search' + s.view : [s.view, s.kind, s.genre, s.picks, s.only && s.only.name].join('|'),
                 urls: this.first(list, t),
+                now: this.landing,
                 onShow: (real) => this.arrive(real),
                 ghost: this.ghosts(s.view),
               },

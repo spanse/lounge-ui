@@ -168,7 +168,11 @@ window.LoungeMoves = (function () {
         ],
         180,
       );
-      main.querySelectorAll('.bar h1,.msg').forEach((el) =>
+      api.name(main, way);
+    },
+    // The name of a list, and what is said when there is nothing in it.
+    name(main, way, what = '.bar h1,.msg') {
+      main.querySelectorAll(what).forEach((el) =>
         animate(
           el,
           [
@@ -338,7 +342,8 @@ window.LoungeMoves = (function () {
         { duration: 440 },
       );
     },
-    // A new order, first half: titles for which there will be no room leave. stays: which ones will still be in sight.
+    // Another order or another list, first half: titles for which there will be no room leave. stays: which ones are still in
+    // sight afterwards.
     // Resolves once all of them are gone.
     sortOut(main, stays) {
       const flow = main.querySelector('.stage .flow'),
@@ -355,9 +360,12 @@ window.LoungeMoves = (function () {
         api.trim(pane);
       }
       stopSorting();
+      const words = main.querySelector('.msg');
       return Promise.all(
-        all.map(([el, from, to, delay]) =>
-          ended(shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE }))),
+        (words ? [ended(shuffle(animate(words, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' })))] : []).concat(
+          all.map(([el, from, to, delay]) =>
+            ended(shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE }))),
+          ),
         ),
       );
     },
@@ -378,6 +386,7 @@ window.LoungeMoves = (function () {
       stopSorting();
       const flow = main.querySelector('.stage .flow'),
         pane = main.querySelector('.scroll');
+      api.name(main, 1, '.msg');
       if (flow)
         cards(flow, main.getBoundingClientRect().top).forEach((c) =>
           shuffle(animate(c.el, [{ transform: c.up }, { transform: 'none' }], { duration: IN + 60 })),
