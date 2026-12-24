@@ -41,6 +41,16 @@ class Lounge {
     await this.page.goto('/web/#/home');
     await expect(this.root.locator('.bar h1, .l-phone').first()).toBeAttached({ timeout: 30000 });
   }
+  // Opens the home page where Lounge should not be shown, once the server has said who may see it.
+  async stayAway() {
+    const asked = this.page.waitForResponse((r) => r.url().endsWith('/Lounge/Me'));
+    await this.page.goto('/web/#/home');
+    await (await asked).finished();
+    await expect(this.page.locator('.homePage:not(.hide)').first()).toBeAttached({ timeout: 30000 });
+    await this.page.evaluate(() => new Promise((done) => requestIdleCallback(done)));
+    expect(await this.page.evaluate(() => window.LoungeHere())).toBe(false);
+    await expect(this.page.locator('html.lounge-on, #lounge, #lounge-cover, script[src*="lounge.js"]')).toHaveCount(0);
+  }
   // Through the entry that Lounge adds to Jellyfin's own settings.
   async openSettings() {
     await this.open();

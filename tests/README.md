@@ -4,11 +4,14 @@
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
 | Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 8 minutes |
+| Speed | How much work Lounge is for a browser: downloads, memory and movement | The same as container | About 3 minutes |
 
 ```sh
 tests/run.sh unit
 tests/run.sh container
-tests/run.sh             # both
+tests/run.sh             # unit and container
+tests/run.sh speed
+tests/run.sh lint        # finds mistakes in the JavaScript without running it
 ```
 
 ## Structure
@@ -18,7 +21,8 @@ tests/
 ├── run.sh           Runs them
 ├── core/            Everything that is not a module: starting, the library, playing, settings
 │   ├── unit/
-│   └── container/
+│   ├── container/
+│   └── speed/
 ├── modules/         One folder for each module, named as in the main modules folder
 │   ├── themes/
 │   │   ├── unit/
@@ -40,12 +44,28 @@ tests/
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
-| [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, and Back |
+| [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, letters, and Back |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |
 | [container/install.spec.js](core/container/install.spec.js) | Installing from a plugin catalog, and updating the last release with someone's own themes and settings in place. Uses a second server, and downloads the last release |
+
+## Speed
+
+Lounge has to stay light on old computers and phones. These tests use a made-up library of 2,000 titles, and list every number with its limit.
+
+| File | What it covers |
+|---|---|
+| [speed/start.spec.js](core/speed/start.spec.js) | Size of the download, requests, time to the first titles, and that Lounge does nothing while nobody uses it |
+| [speed/smooth.spec.js](core/speed/smooth.spec.js) | Work and late frames in every view, while scrolling, opening, sorting and searching, and on a slow phone. Movement may only use what the graphics card can do by itself |
+| [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the graphics card, and that it stops for a film |
+| [speed/memory.spec.js](core/speed/memory.spec.js) | Nothing is left behind after many pages |
+
+- **Limits are about two to three times what was measured**, so they catch something that became slow, not small differences.
+- Limits in milliseconds grow on a slower computer. The tests time a fixed sum first to know how much.
+- If a limit is passed, look for the cause first. Raise it only for something that is worth the work.
+- The demo server has no graphics card. How smooth the background looks on a real one is still checked by hand.
 
 ## Modules: Themes
 
@@ -98,7 +118,7 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 | To | Use |
 |---|---|
 | Keep the server after the tests | `KEEP=1 tests/run.sh container`, then open `http://localhost:8199`. The account and its password are in `support/server.js` |
-| Run some of the tests again | `cd tests && npx playwright test -g "phone"` |
+| Run some of the tests again | `cd tests && npx playwright test --project=container -g "phone"` |
 | Test another version of Jellyfin | `JELLYFIN=12.0 tests/run.sh container` |
 
 ## Adding a test
@@ -108,9 +128,10 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 - **Every fixed bug gets a test** that fails without the fix.
 - Test what someone would notice, not how the code does it.
 - Every test works by itself, in any order.
+- **Wait for something to happen**, never for a number of seconds.
 - Measure the page instead of comparing screenshots. Small differences between computers would make those fail for no reason.
 
-Both kinds run on every pull request.
+All of these run on every pull request.
 
 ## Not tested here
 

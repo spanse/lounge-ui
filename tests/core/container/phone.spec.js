@@ -103,16 +103,13 @@ for (const [name, size] of [
     });
   });
 
-test('can be left to Jellyfin on phones', async ({ lounge, page }) => {
-  expect(lounge).toBeTruthy();
+test('can be left to Jellyfin on phones', async ({ lounge }) => {
   const path = `/Plugins/${PLUGIN}/Configuration`,
     { token } = await signIn(ADMIN),
     before = await must(path, { token });
   await must(path, { token, method: 'POST', body: { ...before, Phones: false } });
   try {
-    await page.goto('/web/#/home');
-    await page.waitForTimeout(5000);
-    await expect(page.locator('html.lounge-on')).toHaveCount(0);
+    await lounge.stayAway();
   } finally {
     const again = await signIn(ADMIN);
     await must(path, { token: again.token, method: 'POST', body: before });

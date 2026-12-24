@@ -32,44 +32,31 @@ test('is on Jellyfin’s home page and nowhere else', async ({ lounge, page }) =
   await expect(on(page)).toHaveCount(0);
 });
 
-test('is shown only to the accounts that were chosen', async ({ page, lounge }) => {
-  expect(lounge).toBeTruthy();
+test('is shown only to the accounts that were chosen', async ({ lounge }) => {
   const viewer = await signIn(VIEWER);
   await withSettings(
     ({ UserIds }) => ({ UserIds: UserIds.filter((id) => id.replace(/-/g, '') === viewer.id.replace(/-/g, '')) }),
     async () => {
       const { token } = await signIn(ADMIN);
       expect((await call('/Lounge/Me', { token })).data).toMatchObject({ Enabled: false });
-      await page.goto('/web/#/home');
-      await expect(standard(page)).toBeVisible({ timeout: 30000 });
-      await page.waitForTimeout(1500);
-      await expect(on(page)).toHaveCount(0);
-      await expect(page.locator('#lounge, #lounge-cover')).toHaveCount(0);
+      await lounge.stayAway();
     },
   );
 });
 
-test('can be left to the desktop app only', async ({ page, lounge }) => {
-  expect(lounge).toBeTruthy();
+test('can be left to the desktop app only', async ({ lounge }) => {
   await withSettings(
     () => ({ DesktopAppOnly: true }),
     async () => {
-      await page.goto('/web/#/home');
-      await expect(standard(page)).toBeVisible({ timeout: 30000 });
-      await page.waitForTimeout(1500);
-      await expect(on(page)).toHaveCount(0);
-      expect(await page.evaluate(() => window.LoungeHere())).toBe(false);
+      await lounge.stayAway();
     },
   );
 });
 
 test('leaves televisions to Jellyfin', async ({ page, lounge }) => {
-  expect(lounge).toBeTruthy();
   await page.addInitScript(() => localStorage.setItem('layout', 'tv'));
-  await page.goto('/web/#/home');
-  await expect(page.locator('html.layout-tv')).toBeAttached({ timeout: 30000 });
-  await page.waitForTimeout(2500);
-  await expect(on(page)).toHaveCount(0);
+  await lounge.stayAway();
+  await expect(page.locator('html.layout-tv')).toBeAttached();
 });
 
 for (const [name, file] of [

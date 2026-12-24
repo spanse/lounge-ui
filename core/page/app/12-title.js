@@ -599,7 +599,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, genre, onPlayTitle, onSave, onWatched, onPlay, onRate }, s) {
+  render({ t, phone, onPlayTitle, onSave, onWatched, onPlay, onRate }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = s.tab || tabs[0],

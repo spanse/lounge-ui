@@ -54,7 +54,7 @@ test('the steps of Clutter', () =>
   ));
 test('the sounds', () => {
   const text = read('core/page/sounds.js'),
-    plain = [...text.match(/const PLAIN = {\n(.*?)\n  };/s)[1].matchAll(/^    (\w+):/gm)].map((m) => m[1]);
+    plain = [...text.match(/const PLAIN = {\n(.*?)\n {2}};/s)[1].matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]);
   same([...plain, ...words(text, 'EXTRA'), 'voice'], Object.keys(rule('sounds').properties));
 });
 test('the settings a theme can start with', () => {

@@ -20,8 +20,9 @@ export function everything() {
   return parts.sort(([a], [b]) => (a < b ? -1 : 1)).map(([, path]) => path);
 }
 
-/** Joins the scripts in the given order, as the plugin does, and hands back what is named. client: Jellyfin's own, if it is needed. */
-export function run(scripts, wanted, preact, client) {
+/** Joins the scripts in the given order, as the plugin does, and hands back what is named. client: Jellyfin's own, if it is needed.
+ * kept: what the browser remembers. */
+export function run(scripts, wanted, preact, client, kept = {}) {
   const nothing = () => {};
   const window = {
     preact: { h: nothing, render: nothing, Component: class {}, createRef: () => ({ current: null }), ...preact },
@@ -34,7 +35,11 @@ export function run(scripts, wanted, preact, client) {
     documentElement: { classList: { contains: () => false, add: nothing, remove: nothing, toggle: nothing } },
     addEventListener: nothing,
   };
-  const storage = { getItem: () => null, setItem: nothing, removeItem: nothing };
+  const storage = {
+    getItem: (k) => (k in kept ? kept[k] : null),
+    setItem: (k, v) => (kept[k] = v),
+    removeItem: (k) => delete kept[k],
+  };
   const context = vm.createContext({
     ...window,
     window,

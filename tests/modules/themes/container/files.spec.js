@@ -84,7 +84,7 @@ test.describe('with full animations', () => {
     await expect(clip(page)).toHaveCount(0);
     await page.reload();
     await expect(lounge.root.locator('.bar h1')).toBeVisible({ timeout: 30000 });
-    await page.waitForTimeout(1500);
+    await expect(page.locator('#lounge-cover')).toHaveCount(0);
     await expect(clip(page)).toHaveCount(0);
   });
 
@@ -116,7 +116,7 @@ test('leaves its clips out with reduced animations', async ({ lounge, page }) =>
   page.on('request', (r) => /made\/(intro|play|change)\.webm/.test(r.url()) && asked.push(r.url()));
   await lounge.open();
   await section(lounge, 'Series').click();
-  await page.waitForTimeout(1000);
+  await expect(lounge.root.locator('.bar h1')).toHaveText('Series');
   await expect(page.locator('.l-clip, .l-sweep')).toHaveCount(0);
   expect(asked).toEqual([]);
 });

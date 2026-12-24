@@ -1,5 +1,6 @@
 // Finding something: the menu, the four views, sorting, search, the keyboard, and the way back.
 import { ADMIN, VIEWER, must, signIn } from '../../support/server.js';
+import { big } from '../../support/big.js';
 import { expect, test } from '../../support/page.js';
 import { change, library, unwatched } from './library.js';
 
@@ -86,7 +87,7 @@ test.describe('in the grid', () => {
       () => lounge.root.getByRole('button', { name: 'Back', exact: true }).click(),
     ]) {
       await lounge.openTitle('Amber');
-      await page.waitForTimeout(500);
+      await expect(lounge.root.locator('.leaving')).toHaveCount(0);
       await back();
       await expect(lounge.root.locator('.title')).toHaveCount(0);
       await expect(lounge.titles()).toHaveText(ALL);
@@ -125,6 +126,58 @@ test.describe('in the grid', () => {
     await ask.getByRole('button', { name: 'Open settings' }).click();
     await expect(page).toHaveURL(/#\/mypreferencesmenu/);
     await expect(page.locator('html.lounge-on')).toHaveCount(0);
+  });
+});
+
+test.describe('in a large library', () => {
+  test.beforeEach(({ page }) => big(page));
+  const letters = (lounge) => lounge.root.getByRole('group', { name: 'Jump to a letter' });
+  const current = (lounge) => letters(lounge).locator('[aria-current]');
+
+  for (const name of ['Grid', 'List'])
+    test.describe('in ' + name, () => {
+      test.use({ choices: { view: name } });
+      test('goes to a letter, and shows which one is there', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(current(lounge)).toHaveText('A');
+        await letters(lounge).getByRole('button', { name: 'R', exact: true }).click();
+        await expect(current(lounge)).toHaveText('R');
+        const first = lounge
+          .titles()
+          .filter({ hasText: /^R title/ })
+          .first();
+        await expect(first).toBeInViewport();
+        await expect(
+          lounge
+            .titles()
+            .filter({ hasText: /^A title/ })
+            .first(),
+        ).not.toBeInViewport();
+        await page.mouse.move(600, 400);
+        await page.mouse.wheel(0, -300000);
+        await expect(current(lounge)).toHaveText('A');
+        await sort(lounge, 'Year').click();
+        await expect(letters(lounge)).toHaveCount(0);
+      });
+    });
+
+  test('goes along the letters while the mouse is held down', async ({ lounge, page }) => {
+    await lounge.open();
+    const box = (name) => letters(lounge).getByRole('button', { name, exact: true }).boundingBox();
+    const from = await box('C'),
+      to = await box('M');
+    await page.mouse.move(from.x + 5, from.y + 5);
+    await page.mouse.down();
+    await expect(lounge.root.locator('.cap h2')).toHaveText(/^C title/);
+    await page.mouse.move(from.x - 60, to.y + 5, { steps: 5 });
+    await expect(lounge.root.locator('.cap h2')).toHaveText(/^M title/);
+    await page.mouse.up();
+  });
+
+  test('leaves the letters out that no title begins with', async ({ lounge }) => {
+    await lounge.open();
+    await expect(letters(lounge).getByRole('button', { name: 'Numbers and symbols' })).toBeDisabled();
+    await expect(letters(lounge).getByRole('button', { name: 'Z', exact: true })).toBeEnabled();
   });
 });
 

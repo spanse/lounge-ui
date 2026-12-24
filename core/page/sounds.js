@@ -5,7 +5,6 @@ window.LoungeSounds = (function () {
   const LEVELS = { Off: 0, Quiet: 0.45, Normal: 1 };
   let level = 'Normal',
     ctx = null,
-    out = null,
     rest = 0,
     until = 0,
     waiting = 0,

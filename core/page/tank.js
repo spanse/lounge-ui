@@ -458,8 +458,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     resize();
     uploads++;
     used = null;
-    const t = targets,
-      asp = aspect();
+    const t = targets;
     gl.activeTexture(gl.TEXTURE0);
     putBack(back.now, tex.backA);
     putBack(back.was, tex.backB);
