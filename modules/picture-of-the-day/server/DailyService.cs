@@ -30,7 +30,7 @@ public sealed class DailyService : IDisposable
     private readonly Dictionary<string, (string Text, DateTime At, string With)> _failed = [];
     private readonly HashSet<string> _seen;
     private string? _making;
-    private bool _refused;
+    private string? _refused; // the key that Pexels did not accept, so another one is not blamed for it
 
     public DailyService(IHttpClientFactory http, IMediaEncoder encoder, IApplicationPaths paths, ILogger<DailyService> logger)
     {
@@ -74,7 +74,7 @@ public sealed class DailyService : IDisposable
 
             return new
             {
-                Day = day, Ready = item is not null, Item = item ?? _ready.Values.Where(r => File.Exists(Path.Combine(_folder, r.File))).MaxBy(r => r.At), Error = failed, KeyRefused = _refused && Key().Length > 0,
+                Day = day, Ready = item is not null, Item = item ?? _ready.Values.Where(r => File.Exists(Path.Combine(_folder, r.File))).MaxBy(r => r.At), Error = failed, KeyRefused = Key().Length > 0 && _refused == Key(),
                 HasKey = Key().Length > 0, Themes = DailySources.Themes.Select(t => new { t.Key, t.Name })
             };
         }
@@ -140,7 +140,7 @@ public sealed class DailyService : IDisposable
                     error = source + " could not be reached.";
                     if (e is KeyRefusedException && source == DailySources.Pexels)
                     {
-                        _refused = true;
+                        _refused = Key();
                         error = "Pexels did not accept the key.";
                     }
 
@@ -195,7 +195,7 @@ public sealed class DailyService : IDisposable
         var found = await _sources.Find(source, words, Key(), _ending).ConfigureAwait(false);
         if (source == DailySources.Pexels)
         {
-            _refused = false;
+            _refused = null;
         }
 
         if (found.Count > 0)
@@ -226,7 +226,7 @@ public sealed class DailyService : IDisposable
             var length = Math.Min(20, shot.Seconds - 0.6);
             string At(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
             var shape = $"[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,format=yuv420p,setsar=1,settb=1/30,split[a][b];[a]trim=start={At(Fade)}:end={At(length)},setpts=PTS-STARTPTS,fps=30[m];[b]trim=end={At(Fade)},setpts=PTS-STARTPTS,fps=30[h];[m][h]xfade=transition=fade:duration={At(Fade)}:offset={At(length - (2 * Fade))}[v]";
-            await Encode(part, film, ["-filter_complex", shape, "-map", "[v]", "-an", "-map_metadata", "-1", "-c:v", "libvpx-vp9", "-b:v", "4M", "-maxrate", "7M", "-bufsize", "10M", "-g", "120", "-row-mt", "1", "-tile-columns", "2", "-threads", "4", "-deadline", "realtime", "-cpu-used", "5"]).ConfigureAwait(false);
+            await Encode(part, film, ["-filter_complex", shape, "-map", "[v]", "-an", "-map_metadata", "-1", "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-b:v", "4M", "-maxrate", "7M", "-bufsize", "10M", "-g", "120", "-row-mt", "1", "-tile-columns", "2", "-threads", "4", "-deadline", "realtime", "-cpu-used", "5"]).ConfigureAwait(false);
             await Encode(Path.Combine(_folder, film), still, ["-vf", "scale=640:-2", "-frames:v", "1", "-q:v", "4"]).ConfigureAwait(false);
             return Made(film, still);
         }

@@ -22,11 +22,12 @@ tests/
 │   ├── themes/
 │   │   ├── unit/
 │   │   └── container/
-│   └── curator/
+│   ├── curator/
+│   └── picture-of-the-day/
 └── support/         The demo server, and what the tests share
 ```
 
-The tests move here one module at a time. Themes and Curator are done, and core has only just begun.
+The tests move here one module at a time. The three modules are done, and core has only just begun.
 
 ## Core
 
@@ -66,6 +67,18 @@ A new option has to come with tests: the unit tests fail until `cases.json` has 
 | [container/page.spec.js](modules/curator/container/page.spec.js) | Using the page: lists, files, Hide, search, sources, themes and phones |
 
 A new kind of problem has to come with tests: they fail until it is in `problems.json`, with a library that has it and words on the page.
+
+## Modules: Picture of the day
+
+| File | What it covers |
+|---|---|
+| [unit/DailySourcesTests.cs](modules/picture-of-the-day/unit/DailySourcesTests.cs) | What is taken from each source: licences, sizes, lengths and credit |
+| [unit/DailyServiceTests.cs](modules/picture-of-the-day/unit/DailyServiceTests.cs) | Choosing one for each day, what is kept, and sources that do not answer |
+| [unit/page.test.mjs](modules/picture-of-the-day/unit/page.test.mjs) | Going on to another, changing subjects, and a new day |
+| [container/server.spec.js](modules/picture-of-the-day/container/server.spec.js) | A picture and a video, fetched and prepared by a real server |
+| [container/page.spec.js](modules/picture-of-the-day/container/page.spec.js) | The picture behind the page, its credit, and its part of the settings |
+
+No other site is contacted. [container/pictures.js](modules/picture-of-the-day/container/pictures.js) gives the server search results that lead to its own files.
 
 ## The demo server
 

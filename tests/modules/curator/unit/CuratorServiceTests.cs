@@ -9,6 +9,7 @@ using Xunit;
 namespace Lounge.UnitTests.Curator;
 
 /// <summary>Running the checks, keeping the result and what was hidden, and the sources with their keys.</summary>
+[Collection("settings")]
 public sealed class CuratorServiceTests : IDisposable
 {
     private readonly Library _library = new();

@@ -12,6 +12,8 @@
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
 - On a phone, Curator's bars for how much of a series is there stay within the screen.
 - "3 daies ago" is now "3 days ago".
+- **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.
+- After another Pexels key is entered, the settings no longer say that it was not accepted.
 
 ## 1.11.0.0
 
