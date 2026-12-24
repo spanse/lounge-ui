@@ -51,7 +51,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 #lounge .l-brief {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 }
 #lounge .l-choice {
   display: flex;
