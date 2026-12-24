@@ -2,6 +2,7 @@
 
 ## 1.12.0.0
 
+- **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.
 - **Every standard theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.

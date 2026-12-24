@@ -4,9 +4,9 @@ import { expect, test } from '../../../support/page.js';
 
 test('shows every theme with an icon for its type', async ({ lounge }) => {
   await lounge.openSettings();
-  await expect(lounge.root.locator('.l-card')).toHaveCount(9);
+  await expect(lounge.root.locator('.l-card')).toHaveCount(10);
   for (const [type, names] of [
-    ['Official', ['Aquarium', 'Deep Space', 'Default']],
+    ['Official', ['Accessible (Minimal)', 'Aquarium', 'Deep Space', 'Default']],
     ['Standard', ['Bad values', 'Brass', 'Full']],
     ['Non-standard', ['Free']],
   ])
@@ -112,7 +112,7 @@ test('the plugin’s page in the dashboard lists every theme that can be read', 
   await lounge.open();
   await page.evaluate(() => (location.hash = '#/configurationpage?name=Lounge'));
   const list = page.locator('#LoungeTheme');
-  await expect(list.locator('option')).toHaveCount(8);
+  await expect(list.locator('option')).toHaveCount(9);
   await expect(list).toHaveValue('default');
   await expect(page.locator('#LoungeThemeFolder')).toHaveText('/config/data/lounge-themes');
 });

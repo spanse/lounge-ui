@@ -22,7 +22,7 @@ public sealed class ThemesTests : IDisposable
     public void Installs_the_official_themes_without_a_problem()
     {
         var all = _themes.All();
-        Assert.Equal(["aquarium", "deep-space", "default"], all.Select(t => t.Id));
+        Assert.Equal(["accessible", "aquarium", "deep-space", "default"], all.Select(t => t.Id));
         Assert.All(all, t => Assert.Empty(t.Problems));
         Assert.All(all, t => Assert.True(t.Official));
         Assert.All(all, t => Assert.Equal("standard", t.Theme!["type"]!.GetValue<string>()));
@@ -104,7 +104,7 @@ public sealed class ThemesTests : IDisposable
     public void A_broken_theme_does_not_hide_the_others()
     {
         Add("broken", "nonsense");
-        Assert.Equal(4, _themes.All().Count);
+        Assert.Equal(5, _themes.All().Count);
     }
 
     [Fact]

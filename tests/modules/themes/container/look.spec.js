@@ -3,7 +3,7 @@ import { expect, test } from '../../../support/page.js';
 
 const WHITE = 'rgb(255, 255, 255)';
 
-for (const name of ['Aquarium', 'Deep Space', 'Default'])
+for (const name of ['Accessible (Minimal)', 'Aquarium', 'Deep Space', 'Default'])
   test(`official theme ${name} works in every view`, async ({ lounge, page }) => {
     await lounge.openSettings();
     if (name !== 'Default') await lounge.choose(name);

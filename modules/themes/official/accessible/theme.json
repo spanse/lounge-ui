@@ -1,0 +1,70 @@
+{
+  // For anyone who finds clutter or small differences hard to follow. Animations stay on: they show where things go.
+  "type": "standard",
+  "name": "Accessible (Minimal)",
+  "about": "Plain dark panels, clear letters, and one colour for what is selected. Things move only to show where they go.",
+  "author": "Lounge",
+  "preview": "preview.jpg",
+  "settings": {
+    "background": "none",
+    "sounds": "Normal",
+    "clutter": 1,
+    "view": "Grid"
+  },
+  "fonts": {
+    "headings": {
+      "files": ["fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2", "fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2"],
+      "weight": "200 800"
+    },
+    "text": {
+      "files": ["fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2", "fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2"],
+      "weight": "200 800"
+    }
+  },
+  // One accent everywhere, so that it always means the same: selected, or the button to press.
+  "colours": {
+    "accent": "#f5c451",
+    "accent2": "#f5c451",
+    "light": "#f5c451",
+    "ink": "#14161b",
+    "deep": "#12161d",
+    "button": "linear-gradient(180deg, #f5c451, #f5c451)",
+    "shade": "#1c222c",
+    "shadow": "#0a0c10",
+    "floor": "#12161d",
+    "titles": "#ffffff",
+    "headings": "#ffffff"
+  },
+  "panels": { "opacity": 1, "frost": 0, "edge": "#aab6c8" },
+  "bookcase": { "shelves": "#3a4454", "trim": "#8592a6", "back": "#12161d" },
+  "corners": "soft",
+  "posters": { "shape": "rounded", "hover": "glow", "float": false, "shine": false },
+  // No picture for the pointer: that would replace a larger one that someone has chosen on their computer.
+  "pointer": { "trail": "none", "click": "ring", "colour": "#f5c451" },
+  "loading": { "colours": ["#12161d", "#12161d"] },
+  "background": { "name": "Plain dark" },
+  "categories": {
+    // For whoever turns the background on: one flat colour, without waves, rays or dust.
+    "shared": {
+      "light": {
+        "top": "#1a202a",
+        "middle": "#12161d",
+        "bottom": "#0e1117",
+        "lamp": "#1a202a",
+        "lampPower": 0,
+        "waves": 0,
+        "rays": 0,
+        "dust": 0,
+        "spots": 0,
+        "glow": 0
+      }
+    },
+    "everything": { "icon": "icons/everything.svg" },
+    "continue": { "icon": "icons/continue.svg" },
+    "films": { "icon": "icons/films.svg" },
+    "series": { "icon": "icons/series.svg" },
+    "favourites": { "icon": "icons/favourites.svg" },
+    "collections": { "icon": "icons/collections.svg" },
+    "curator": { "icon": "icons/curator.svg" }
+  }
+}

@@ -97,6 +97,7 @@ test('keeps someone’s own themes and settings through an update', async ({ pag
   expect(files()).toBe(before);
   const { Themes } = await must('/Lounge/Themes', { token, at: AT });
   expect(Themes.map((t) => [t.Id, t.Official])).toEqual([
+    ['accessible', true],
     ['aquarium', true],
     ['deep-space', true],
     ['default', true],

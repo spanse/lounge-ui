@@ -4,11 +4,12 @@ A theme changes how Lounge looks and sounds. It never changes where things are, 
 
 ## Official Themes
 
-Default, Aquarium and Deep Space come with Lounge, are supported, and are updated with each release. Lounge Settings marks them as **Official**. Compatibility of other themes is not guaranteed.
+Default, Accessible (Minimal), Aquarium and Deep Space come with Lounge, are supported, and are updated with each release. Lounge Settings marks them as **Official**. Compatibility of other themes is not guaranteed.
 
 | Theme | Look | Files |
 |---|---|---|
 | Default | Neutral dark panels, with a colour for each part of the library | [official/default](official/default) |
+| Accessible (Minimal) | Plain dark panels, clear letters, more space, and one colour for whatever is selected | [official/accessible](official/accessible) |
 | Aquarium | Footage from real aquariums, jellyfish in the menu, bubbles | [official/aquarium](official/aquarium) |
 | Deep Space | Photographs from NASA, planets and satellites in the menu | [official/deep-space](official/deep-space) |
 
