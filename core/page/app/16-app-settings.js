@@ -1,4 +1,4 @@
-// Lounge's own settings, all on one page: the theme over the whole width, and the rest in two columns where there is room.
+// Lounge's own settings, all on one page, one under the other.
 // Every choice says what it does on its own button, so no text comes or goes when another one is chosen.
 
 /* ----------------------------------------------------------- its parts */
@@ -9,7 +9,9 @@ const choices = (label, list, now, onPick, off) =>
   h(
     'div',
     {
-      class: 'l-choices ' + (list.some((c) => c[2]) ? 'l-by-' + (list.length % 3 ? 2 : 3) : 'l-brief'),
+      class:
+        'l-choices ' +
+        (list.some((c) => c[2]) ? 'l-by-' + (list.length % 3 ? 2 : 3) : list.every((c) => c[1].length < 7) ? 'l-brief l-short' : 'l-brief'),
       key: 'choices',
       role: 'group',
       'aria-label': label,
@@ -45,14 +47,6 @@ const onOff = (label, now, onPick, off) =>
   );
 const action = (text, onClick, off) => h('button', { key: text, class: 'hv plain', disabled: !!off, onClick }, text);
 
-// What each view is, for the settings.
-const SHOWS = {
-  Flow: 'One row of large posters that you spin through.',
-  Grid: 'Rows of posters, to see many at once.',
-  List: 'One title on each line, with its details beside it.',
-  Bookshelf: 'Cases on shelves. The chosen one stands beside them.',
-};
-
 extend(
   App,
   class {
@@ -69,18 +63,10 @@ extend(
             { class: 'list glass' },
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
-            h(
-              'div',
-              { class: 'l-cols', key: 'cols' },
-              h('div', { class: 'l-col', key: 'looks' }, this.viewSettings(), this.backgroundSettings()),
-              h(
-                'div',
-                { class: 'l-col', key: 'effects' },
-                this.spacingSettings(),
-                this.effectsSettings(),
-                !guest && ownPlayer.choice() && this.playerSettings(),
-              ),
-            ),
+            this.viewSettings(),
+            this.effectsSettings(),
+            !guest && ownPlayer.choice() && this.playerSettings(),
+            this.backgroundSettings(),
           ),
         ),
       ];
@@ -99,68 +85,74 @@ extend(
           'div',
           { class: 'l-undo', key: 'undo' },
           s.undone && !this.differs()
-            ? action('Bring my changes back', () => this.redo(), s.changing)
-            : action('Undo my changes', () => this.undo(), s.changing || !this.differs()),
-          h('p', null, 'Goes back to the background, sounds and other choices that this theme came with.'),
+            ? action('Bring My Changes Back', () => this.redo(), s.changing)
+            : action('Revert To Defaults', () => this.undo(), s.changing || !this.differs()),
+          h('p', null, 'The background, sounds and other choices that this theme came with.'),
         ),
       );
     }
     backgroundSettings() {
       const s = this.state,
         film = this.footage(),
-        flat = s.back === 'none',
-        about = {
-          film: 'The theme’s own, for each part of the library.',
-          daily: 'A new picture or short video every day.',
-          art: 'Changes with the title you choose.',
-          none: 'A plain colour for each part of the library.',
-        };
+        flat = s.back === 'none';
       return [
         setting(
           'Background',
-          s.plain ? 'This device cannot show moving backgrounds.' : 'What is behind the page.',
+          s.plain && 'This device cannot show moving backgrounds.',
           choices(
             'Background',
-            BACKS.map((k) => [k, backName(k), about[k], s.plain && k !== 'art' && k !== 'none']),
+            BACKS.map((k) => [k, backName(k), null, s.plain && k !== 'art' && k !== 'none']),
             s.plain && !flat ? 'art' : s.back,
             (k) => this.setBack(k),
           ),
           action('Show only the background', () => this.watch('asked'), s.plain || flat || s.back === 'art'),
         ),
         setting(
-          'Background detail',
-          s.guest
-            ? 'Each device has its own, so it cannot be set for someone else.'
-            : 'Only for this device. Less detail is easier on a slow one.',
-          choices(
-            'Background detail',
-            DETAIL.map(([k, does]) => [k, k, does]),
-            s.detail,
-            (detail) => this.setDetail(detail),
-            s.plain || flat || s.guest,
-          ),
+          'Background Detail',
+          s.guest ? 'Each device has its own, so it cannot be set for someone else.' : 'Only for this device.',
+          choices('Background Detail', DETAIL, s.detail, (detail) => this.setDetail(detail), s.plain || flat || s.guest),
         ),
-        // Last in its column, because it is only there for some backgrounds and would move whatever is under it.
+        // Last on the page, because it is only there for some backgrounds and would move whatever is under it.
         !s.plain &&
           h(
             'div',
             { class: 'l-late', key: 'late' },
             s.back === 'daily' && this.daily.settings(),
-            s.back === 'film' && film && credited(film, true) && setting('About this background', credited(film, true)),
+            s.back === 'film' && film && credited(film, true) && setting('About This Background', credited(film, true)),
           ),
       ];
     }
     viewSettings() {
-      return setting(
-        'View',
-        'How titles are shown. You can also change it at any time in the library itself.',
-        choices(
-          'View',
-          VIEWS.map((v) => [v, v, SHOWS[v]]),
-          this.state.view,
-          (view) => this.setState({ view, shown: PAGE }),
+      const { view, posters } = this.state;
+      return [
+        setting(
+          'Library View',
+          null,
+          choices(
+            'Library View',
+            VIEWS.map((v) => [v, v]),
+            view,
+            (v) => this.setState({ view: v, shown: PAGE }),
+          ),
         ),
-      );
+        setting(
+          'Title Posters',
+          'The large posters in Flow.',
+          choices(
+            'Title Posters',
+            [
+              ['Full', 'Detailed'],
+              ['Simple', 'Simple'],
+            ],
+            posters,
+            (kind) => {
+              trim(kind);
+              this.setState({ posters: kind });
+            },
+          ),
+        ),
+        this.spacingSettings(),
+      ];
     }
     spacingSettings() {
       const s = this.state;
@@ -195,7 +187,8 @@ extend(
           'For buttons, sliders and moving between pages.',
           choices(
             'Sounds',
-            sounds.names.map((n) => [n, n]),
+            // The loudest first.
+            sounds.names.map((n) => [n, n]).reverse(),
             s.sound,
             (sound) => {
               sounds.level = sound;
@@ -206,10 +199,10 @@ extend(
         ),
         look.speaks &&
           setting(
-            'Voice lines',
+            'Voice Lines',
             s.sound === 'Off' ? 'What the theme says out loud. Turn on Sounds to hear it.' : 'What the theme says out loud.',
             onOff(
-              'Voice lines',
+              'Voice Lines',
               s.speech,
               (speech) => {
                 sounds.speech = speech;
@@ -224,8 +217,8 @@ extend(
           choices(
             'Animations',
             [
-              ['Full', 'Full', 'Pages and posters move smoothly.'],
-              ['Reduced', 'Reduced', 'Pages change at once, without moving.'],
+              ['Full', 'Full', 'Smooth movements, easy on the eyes'],
+              ['Reduced', 'Reduced', 'Instant movements, fast responses'],
             ],
             s.motion,
             (motion) => {
@@ -235,30 +228,14 @@ extend(
             },
           ),
         ),
-        setting(
-          'Posters in Flow',
-          'The look of the large posters in that view.',
-          choices(
-            'Posters in Flow',
-            [
-              ['Full', 'Full', 'With shaped edges, a shine and a gentle floating movement.'],
-              ['Simple', 'Simple', 'Without those. Easier on a slow device.'],
-            ],
-            s.posters,
-            (posters) => {
-              trim(posters);
-              this.setState({ posters });
-            },
-          ),
-        ),
         brings.length > 0 &&
           setting(
-            'Clips from the theme',
+            'Clips From The Theme',
             lively
               ? 'Short videos ' + spoken(brings) + '. ' + (touched() ? 'A tap skips one.' : 'A click or a key skips one.')
               : 'Reduced animations leaves them out.',
             onOff(
-              'Clips from the theme',
+              'Clips From The Theme',
               s.clips,
               (on) => {
                 clips.on = on;
@@ -301,15 +278,15 @@ extend(
     whose() {
       const { folk, guest, changing } = this.state;
       return setting(
-        'Whose settings',
+        'Change Settings For...',
         !guest
           ? 'Choose a person to set their theme and options. Your own come back when you leave the settings.'
           : guest.fresh
             ? 'Nothing is set for ' + guest.name + ' yet. Press a theme to set it, even the one already marked.'
             : 'You are changing the choices of ' + guest.name + ', who sees them the next time they open Lounge.',
         choices(
-          'Whose settings',
-          [['', 'Mine']].concat(folk.filter((u) => u.id !== this.props.userId).map((u) => [u.id, u.name])),
+          'Change Settings For...',
+          [['', 'Me']].concat(folk.filter((u) => u.id !== this.props.userId).map((u) => [u.id, u.name])),
           guest ? guest.id : '',
           (id) => this.become(folk.find((u) => u.id === id) || null),
           changing,

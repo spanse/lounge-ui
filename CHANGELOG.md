@@ -9,10 +9,10 @@
 - **More for themes to change without a stylesheet:** how solid and how frosted the panels are, a line around them, the colour of titles and headings, and the bookcase.
 - A button gradient in the main `colours` of a theme now works. It was ignored before.
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
-- **Lounge's settings use the width of the window**, so more of them can be seen at once. Every choice says on its button what it does.
+- **Lounge's settings use more of the width of the window**, with smaller buttons and shorter texts. Nothing moves any more when something else is chosen.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
-- **Undo my changes** returns a theme to the way it came, and can itself be undone.
-- The view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.
+- **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
+- The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.
 - **The plugin's settings are grouped and reworded**, and Save is always in sight. They also list what is wrong with a theme, which was in Lounge's settings before.
 - The plugin's settings can no longer be saved when they could not be loaded. That would have taken Lounge away from everyone.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.

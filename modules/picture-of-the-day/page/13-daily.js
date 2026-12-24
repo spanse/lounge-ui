@@ -88,7 +88,7 @@ class Daily {
     return h(
       'section',
       { key: 'day', class: 'day' },
-      h('h2', null, 'Picture of the day'),
+      h('h2', null, 'Picture Of The Day'),
       day &&
         day.Themes &&
         h(

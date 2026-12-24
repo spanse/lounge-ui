@@ -99,19 +99,25 @@ function wardrobe(s, choose, give) {
             );
           }),
     ),
-    all &&
-      all
-        .filter((t) => s.theme === t.Id)
-        .map((t) => tailor(t.Id, t.Version, t.Theme))
-        .filter((its) => its.about)
-        .map((its) => h('p', { key: 'about' }, its.about + (own && its.author ? ' By ' + its.author + '.' : ''))),
+    // The chosen theme, and what the badges mean, each in a panel that keeps its place.
     all &&
       h(
-        'p',
-        { key: 'types', class: 'l-types' },
-        h('span', null, seal('official'), 'Official: comes with Lounge'),
-        h('span', null, seal('standard'), 'Standard: checked by Lounge'),
-        h('span', null, seal('non-standard'), 'Non-standard: has its own styling, not checked'),
+        'div',
+        { class: 'l-facts', key: 'facts' },
+        h(
+          'div',
+          { class: 'l-fact', key: 'about' },
+          h('h3', null, look.name),
+          h('p', null, [look.about, own && look.author && 'By ' + look.author + '.'].filter(Boolean).join(' ')),
+        ),
+        h(
+          'div',
+          { class: 'l-fact l-types', key: 'types' },
+          h('h3', null, 'Theme Badges'),
+          h('p', null, seal('official'), h('span', null, h('b', null, 'Official'), ' comes with Lounge')),
+          h('p', null, seal('standard'), h('span', null, h('b', null, 'Standard'), ' is checked by Lounge')),
+          h('p', null, seal('non-standard'), h('span', null, h('b', null, 'Non-standard'), ' has its own styling, not checked')),
+        ),
       ),
     // What is wrong with each is on the plugin's page.
     wrong.length > 0 &&

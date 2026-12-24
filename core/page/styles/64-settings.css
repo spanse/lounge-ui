@@ -1,13 +1,13 @@
 /* Lounge's own settings */
 #lounge .tuning .list {
-  max-width: 1400px;
+  max-width: 1200px;
   padding: 4px 28px 16px;
 }
 #lounge .tuning section {
   padding: 16px 0 18px;
 }
 #lounge .tuning section + section,
-#lounge .l-cols section {
+#lounge .l-late section {
   border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
 #lounge .tuning h2 {
@@ -36,13 +36,9 @@
   margin-bottom: 0;
 }
 
-/* Two columns, each as long as it needs, so nothing in one moves what is in the other. */
-#lounge .l-cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 36px;
+#lounge .tuning h2 + .l-choices {
+  margin-top: 9px;
 }
-
 /* A choice is a button with its name and what it does. The mark of the chosen one always has its place. */
 #lounge .l-choices {
   display: grid;
@@ -55,7 +51,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 #lounge .l-brief {
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 #lounge .l-choice {
   display: flex;
@@ -64,6 +60,7 @@
   min-height: 42px;
   padding: 8px 14px;
   border-radius: 14px;
+  white-space: normal;
   transition: transform 0.2s;
 }
 #lounge .l-brief .l-choice {
@@ -117,14 +114,11 @@
 #lounge .tuning .l-undo .plain {
   flex: none;
   /* As wide as the longer of its two names, so the text beside it stays where it is. */
-  min-width: 212px;
+  min-width: 222px;
   margin: 0 16px 0 0;
 }
 #lounge .tuning .l-undo p {
   margin: 0;
-}
-#lounge .tuning .l-themes + p {
-  margin-top: 10px;
 }
 /* the subjects of the picture of the day */
 #lounge .tuning .themes {
@@ -140,7 +134,7 @@
   font-size: 16px;
   font-weight: 600;
 }
-@media (max-width: 1500px) {
+@media (max-width: 1000px) {
   /* Too narrow for three beside each other: one under the other, with what each does beside its name. */
   #lounge .l-by-3 {
     grid-template-columns: minmax(0, 1fr);
@@ -159,20 +153,6 @@
     order: 2;
   }
 }
-/* One column. What only some backgrounds have goes to the end, where it moves nothing. */
-@media (max-width: 1150px) {
-  #lounge .l-cols {
-    display: flex;
-    flex-direction: column;
-  }
-  #lounge .l-col {
-    display: contents;
-  }
-  #lounge .l-late {
-    order: 1;
-  }
-}
-
 /* On a phone */
 #lounge .l-phone .tuning {
   top: 0;
@@ -187,6 +167,9 @@
   min-height: 46px;
 }
 #lounge .l-phone .l-brief {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+#lounge .l-phone .l-short {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 }
 #lounge .l-phone .l-by-3 .l-name {

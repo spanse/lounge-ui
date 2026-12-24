@@ -39,7 +39,7 @@ test.describe('for someone who is not an administrator', () => {
     await expect(lounge.card('Brass')).toBeVisible();
     await expect(lounge.root.getByText('something to correct')).toHaveCount(0);
     await expect(lounge.root.getByRole('group', { name: 'Background', exact: true })).toBeVisible();
-    await expect(lounge.root.getByRole('group', { name: 'Whose settings' })).toHaveCount(0);
+    await expect(lounge.root.getByRole('group', { name: 'Change Settings For...' })).toHaveCount(0);
   });
 });
 
@@ -77,7 +77,7 @@ test('keeps a very long name inside its card', async ({ lounge }) => {
 
 test('an administrator can choose a theme for someone else', async ({ lounge }) => {
   await lounge.openSettings();
-  await lounge.root.getByRole('group', { name: 'Whose settings' }).getByText(VIEWER.name).click();
+  await lounge.root.getByRole('group', { name: 'Change Settings For...' }).getByText(VIEWER.name).click();
   await expect(lounge.root.getByText('Settings for ' + VIEWER.name)).toBeVisible();
   await expect(lounge.root.locator('.l-card.busy, .l-card:disabled:not(:has-text("broken"))')).toHaveCount(0);
   await lounge.choose('Brass');
@@ -86,7 +86,7 @@ test('an administrator can choose a theme for someone else', async ({ lounge }) 
   const theme = async ({ token, id }) => (await call('/Lounge/Settings/' + id, { token })).data.Settings.theme;
   await expect.poll(() => theme(viewer)).toBe('brass');
   expect(await theme(admin)).toBe('default');
-  await lounge.root.getByRole('button', { name: 'Mine', exact: true }).click();
+  await lounge.root.getByRole('button', { name: 'Me', exact: true }).click();
   await expect(lounge.root.locator('.bar h1')).toHaveText('Lounge settings');
   await expect(lounge.card('Default')).toHaveAttribute('aria-pressed', 'true');
 });
@@ -107,8 +107,8 @@ test('takes back what was changed in a theme, and brings it back after a mistake
     const { token, id } = await signIn(ADMIN);
     return (await call('/Lounge/Settings/' + id, { token })).data.Settings.back;
   };
-  const undo = lounge.root.getByRole('button', { name: 'Undo my changes' }),
-    redo = lounge.root.getByRole('button', { name: 'Bring my changes back' });
+  const undo = lounge.root.getByRole('button', { name: 'Revert To Defaults' }),
+    redo = lounge.root.getByRole('button', { name: 'Bring My Changes Back' });
   // The tests start with the sounds off, which the theme has on.
   await expect(undo).toBeEnabled();
   await lounge.root.getByRole('button', { name: 'No background' }).click();
@@ -139,11 +139,11 @@ for (const [size, width] of [
     for (const [group, name] of [
       ['Background', 'Picture of the day'],
       ['Background', 'Artwork from the title'],
-      ['Background detail', 'Low'],
-      ['View', 'List'],
+      ['Background Detail', 'Simple'],
+      ['Library View', 'List'],
       ['Sounds', 'Quiet'],
       ['Animations', 'Full'],
-      ['Posters in Flow', 'Simple'],
+      ['Title Posters', 'Simple'],
     ]) {
       await press(group, name);
       await expect(buttons).toHaveCount(count);
@@ -161,7 +161,7 @@ test('says what every choice does, on buttons that are large enough', async ({ l
         .map((el) => el.textContent),
     );
   expect(small).toEqual([]);
-  await expect(lounge.root.getByRole('button', { name: 'Grid', exact: true })).toHaveAccessibleDescription(/many at once/);
+  await expect(lounge.root.getByRole('button', { name: 'Fast', exact: true })).toHaveAccessibleDescription(/slow devices/);
 });
 
 test('starts with the choices a theme makes', async ({ lounge }) => {
