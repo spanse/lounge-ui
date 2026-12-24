@@ -235,21 +235,33 @@ test.describe('for someone who is no administrator', () => {
   });
 });
 
-// Notes each movement as it starts: how far up or down it goes, in and out, and what it belongs to.
+// Notes each movement as it starts: when, how far, and whether the title was out of sight at its far end.
 const watch = (page) =>
   page.evaluate(() => {
-    const real = Element.prototype.animate,
-      height = (f) => new DOMMatrix(f.transform === 'none' ? '' : f.transform).f;
+    const real = Element.prototype.animate;
     window.moved = [];
     Element.prototype.animate = function (frames, o) {
-      if (this.matches('.tile, .line, .l-spine, .slide .poster'))
-        window.moved.push({ from: height(frames[0]), to: height(frames[1]), delay: o.delay || 0, old: !!this.closest('.leaving') });
-      return real.call(this, frames, o);
+      const a = real.call(this, frames, o);
+      if (!this.matches('.tile, .line, .l-spine, .slide .poster')) return a;
+      const at = (time) => {
+          a.currentTime = time;
+          const r = this.getBoundingClientRect();
+          return { x: r.left, y: r.top, bottom: r.bottom };
+        },
+        end = (o.delay || 0) + o.duration;
+      a.pause();
+      const from = at(0),
+        to = at(end - 0.01);
+      a.currentTime = 0;
+      a.play();
+      const pane = (document.querySelector('#lounge .scroll') || document.querySelector('#lounge .main')).getBoundingClientRect(),
+        out = (p) => p.bottom < pane.top - 20 || p.y > pane.bottom + 20;
+      window.moved.push({ from, to, began: performance.now(), ends: performance.now() + end, leaves: out(to), comes: out(from) });
+      return a;
     };
   });
-// Once everything is still, nothing of the last order is left, and every title is where it belongs.
+// Once everything is still, every title is where it belongs.
 async function settled(lounge) {
-  await expect(lounge.root.locator('.leaving')).toHaveCount(0);
   await expect
     .poll(() => lounge.root.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length))
     .toBe(0);
@@ -275,15 +287,19 @@ for (const [name, where, shows] of [
         await watch(page);
         await sort(lounge, 'Year').click();
         await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+        await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
         const moved = await page.evaluate(() => window.moved),
-          out = moved.filter((m) => m.delay === 0),
-          come = moved.filter((m) => m.delay > 200);
+          out = moved.filter((m) => m.leaves),
+          come = moved.filter((m) => m.comes);
         expect(out.length).toBeGreaterThan(2);
         expect(come.length).toBeGreaterThan(2);
-        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest.
+        // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
+        expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
         const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
-        expect(ways(out, (m) => m.to - m.from)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
-        expect(ways(come, (m) => m.to - m.from)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+        expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
+        expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+        expect(new Set(out.map((m) => Math.round(m.to.x - m.from.x))).size).toBeGreaterThan(name === 'Flow' ? 0 : 2);
         await settled(lounge);
       });
 
@@ -293,6 +309,15 @@ for (const [name, where, shows] of [
         await settled(lounge);
         await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
         await expect(lounge.root.locator(where).first()).toContainText(shows);
+      });
+
+      test('gives way when another page is opened meanwhile', async ({ lounge }) => {
+        await lounge.open();
+        await sort(lounge, 'Year').click();
+        await lounge.row('Series').click();
+        await settled(lounge);
+        await expect(heading(lounge)).toHaveText('Series');
+        await expect(lounge.root.locator('.tile, .line, .l-spine.on, .slide').first()).toBeInViewport();
       });
     });
 
@@ -306,7 +331,6 @@ for (const [name, where, shows] of [
         await sort(lounge, 'Year').click();
         await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
         expect(await page.evaluate(() => window.moved)).toEqual([]);
-        await expect(lounge.root.locator('.leaving')).toHaveCount(0);
       });
     });
   });

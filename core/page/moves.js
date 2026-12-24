@@ -26,55 +26,57 @@ window.LoungeMoves = (function () {
     return 'translate(' + (b[0] - a[0]) + 'px,' + (b[1] - a[1]) + 'px) scale(' + to.width / r.width + ')';
   };
 
-  // Sorting: how long titles take to leave, and the movements that a new order would interrupt.
-  const OUT = 320,
-    LEAVE = 'cubic-bezier(.5,0,.85,.5)';
+  // Sorting. Everything here moves what is on the page itself, and nothing on it changes until it has left.
+  const OUT = 430,
+    IN = 560,
+    LEAVE = 'cubic-bezier(.45,0,.8,.55)';
   let sorting = [];
-  const titles = (pane) => Array.from(pane.querySelectorAll('.tile,.line,.l-spine')).filter((el) => !el.closest('.leaving'));
+  const titles = (pane) => Array.from(pane.querySelectorAll('.tile,.line,.l-spine'));
   const meets = (r, room) => r.width > 0 && r.bottom > room.top && r.top < room.bottom && r.right > room.left && r.left < room.right;
-  // A title moved from where it is now to where it was, and further by so much. null: to where it is now.
-  const shift = (t, further) =>
-    further === null ? leaning(t.el).trim() || 'none' : 'translate(' + t.x + 'px,' + (t.y + further) + 'px)' + leaning(t.el);
-  // How far each title is from being out of sight: up for those above the middle, down for those below it.
-  const past = (all, room) => {
+  const shuffle = (a) => {
+    sorting.push(a);
+    return a;
+  };
+  // Always the same for the same title, from -1 to 1.
+  const whim = (el) => {
+    let n = 7;
+    for (const c of el.dataset.id || el.getAttribute('aria-label') || el.textContent) n = (n * 31 + c.charCodeAt(0)) % 9973;
+    return (n % 201) / 100 - 1;
+  };
+  // Where a title goes to be out of sight, past the nearest edge, each in a direction of its own. seen: how far it has been
+  // moved already. What sticks out of it, such as its shadow, has to be out of sight as well.
+  const beyond = (all, room) => {
     const half = (room.top + room.bottom) / 2,
-      upper = all.filter((t) => middle(t.at)[1] < half),
-      lower = all.filter((t) => !upper.includes(t)),
-      up = room.top - Math.max(...upper.map((t) => t.at.bottom)) - 12,
-      down = room.bottom - Math.min(...lower.map((t) => t.at.top)) + 12;
-    return upper.map((t) => [t, up]).concat(lower.map((t) => [t, down]));
-  };
-  // Titles that are no longer in the list are held in front of it, in a box of the same kind, while they leave.
-  const hold = (pane, gone, places) => {
-    const list = pane.querySelector('.grid,.list,.l-bookcase'),
-      shelves = list.classList.contains('l-bookcase'),
-      layer = shelves ? document.createElement('div') : pane.cloneNode(false),
-      inner = shelves ? layer : layer.appendChild(list.cloneNode(false)),
-      heads = pane.querySelector('.l-heads');
-    layer.classList.add('leaving');
-    inner.classList.remove('glass');
-    layer.setAttribute('aria-hidden', 'true');
-    gone.forEach((el) => {
-      if (!shelves) el.style.cssText += ';position:absolute;top:0;left:0;width:' + places.get(el).width + 'px';
-      inner.appendChild(el);
+      wide = room.right - room.left,
+      up = all.filter(([, r]) => middle(r)[1] < half),
+      down = all.filter(([, r]) => middle(r)[1] >= half),
+      far = [room.top - Math.max(...up.map(([, r]) => r.bottom)) - 90, room.bottom - Math.min(...down.map(([, r]) => r.top)) + 90];
+    return all.map(([el, r]) => {
+      const lower = down.some(([x]) => x === el),
+        turn = whim(el),
+        line = el.classList.contains('line'),
+        side = line ? turn * 14 : ((middle(r)[0] - room.left) / wide - 0.5) * 150 + turn * 34;
+      return {
+        el,
+        to: 'translate(' + side.toFixed(1) + 'px,' + far[+lower].toFixed(1) + 'px) rotate(' + (turn * (line ? 0.6 : 5)).toFixed(2) + 'deg)',
+        // Those nearest to the edge go first, so that nobody is in the way.
+        wait: Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
+      };
     });
-    // They pass behind the names of the columns, and between the boards of the bookcase.
-    if (heads) layer.style.clipPath = 'inset(' + (heads.getBoundingClientRect().bottom - pane.getBoundingClientRect().top) + 'px 0 0 0)';
-    (shelves ? list : pane.parentElement).appendChild(layer);
-    return layer;
   };
-  // The row of posters as it stands, even halfway through a movement.
-  const still = (flow) => {
-    const copy = flow.cloneNode(true),
-      parts = '.float,.poster,img',
-      to = copy.querySelectorAll(parts);
-    flow.querySelectorAll(parts).forEach((el, i) => {
-      if (el.tagName === 'IMG') to[i].decoding = 'sync';
-      else to[i].style.transform = getComputedStyle(el).transform;
-    });
-    copy.classList.add('leaving');
-    copy.setAttribute('aria-hidden', 'true');
-    return copy;
+  const now = (el) => {
+    const t = getComputedStyle(el).transform;
+    return t === 'none' ? 'none' : t;
+  };
+  // In Flow: each poster that can be seen, and how far up it has to go. Those further back are smaller, so they have further
+  // to go in their own size.
+  const cards = (flow, top) =>
+    Array.from(flow.querySelectorAll('.slide'), (el) => ({ el, r: el.getBoundingClientRect(), poster: el.querySelector('.poster') }))
+      .filter((c) => c.poster && onScreen(c.r))
+      .map((c) => ({ el: c.poster, up: 'translateY(' + -Math.ceil(((c.r.bottom - top) * c.el.offsetHeight) / c.r.height + 90) + 'px)' }));
+  const stopSorting = () => {
+    sorting.forEach((a) => a.cancel());
+    sorting = [];
   };
 
   const api = {
@@ -93,7 +95,6 @@ window.LoungeMoves = (function () {
     },
     // A copy of the page as it is now, and where the poster of the title concerned is on it.
     copy(main, id) {
-      main.querySelectorAll('.leaving').forEach((el) => el.remove());
       const page = main.cloneNode(true),
         a = main.querySelectorAll('img'),
         b = page.querySelectorAll('img');
@@ -318,96 +319,88 @@ window.LoungeMoves = (function () {
         { duration: 440 },
       );
     },
-    // What can be seen before a new order: where each title is, or in Flow a copy of the row.
-    before(main) {
-      const flow = main.querySelector('.stage .flow:not(.leaving)'),
-        pane = main.querySelector('.scroll:not(.leaving)'),
-        places = new Map();
-      if (flow) return { flow: still(flow) };
-      if (!pane) return null;
+    // A new order, first half: titles for which there will be no room leave. stays: which ones will still be in sight.
+    // Resolves once all of them are gone.
+    sortOut(main, stays) {
+      const flow = main.querySelector('.stage .flow'),
+        pane = main.querySelector('.scroll'),
+        leave = (el, to, wait) => [el, now(el), to, wait];
+      let all = [];
+      if (flow) all = cards(flow, main.getBoundingClientRect().top).map((c) => leave(c.el, c.up, 0));
+      else if (pane) {
+        const room = pane.getBoundingClientRect(),
+          seen = titles(pane)
+            .map((el) => [el, el.getBoundingClientRect()])
+            .filter(([el, r]) => meets(r, room) && !stays(el));
+        all = beyond(seen, room).map((t) => leave(t.el, t.to + leaning(t.el), t.wait));
+        api.trim(pane);
+      }
+      stopSorting();
+      return Promise.all(
+        all.map(
+          ([el, from, to, delay]) =>
+            shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE })).finished,
+        ),
+      );
+    },
+    // Where the titles that stay are, just before the page changes.
+    places(main) {
+      const pane = main.querySelector('.scroll'),
+        all = new Map();
+      if (!pane) return all;
       const room = pane.getBoundingClientRect();
       titles(pane).forEach((el) => {
         const r = el.getBoundingClientRect();
-        if (meets(r, room)) places.set(el, r);
+        if (meets(r, room)) all.set(el, r);
       });
-      return { places };
+      return all;
     },
-    // Titles that stay in sight travel to their new places. The others leave past the nearest edge, and the ones that replace
-    // them come in from there. Nothing travels through the rest of the list, however far down a title now is.
-    sort(main, { places, flow }) {
-      sorting.forEach((a) => a.cancel());
-      sorting = [];
-      if (flow) {
-        api.sortFlow(main, flow);
-        return;
-      }
-      const pane = main.querySelector('.scroll:not(.leaving)');
-      if (!pane) return;
-      pane.style.clipPath = '';
+    // Second half: those that stayed go to their new places, and the others come in from past the nearest edge.
+    sortIn(main, places) {
+      stopSorting();
+      const flow = main.querySelector('.stage .flow'),
+        pane = main.querySelector('.scroll');
+      if (flow)
+        cards(flow, main.getBoundingClientRect().top).forEach((c) =>
+          shuffle(animate(c.el, [{ transform: c.up }, { transform: 'none' }], { duration: IN + 60 })),
+        );
+      if (flow || !pane) return;
       const room = pane.getBoundingClientRect(),
-        gone = Array.from(places.keys()).filter((el) => !el.isConnected),
-        layer = gone.length ? hold(pane, gone, places) : null;
-      const stay = [],
-        out = [],
-        come = [];
-      titles(pane)
-        .concat(gone)
-        .forEach((el) => {
-          const was = places.get(el),
-            now = el.getBoundingClientRect(),
-            seen = !gone.includes(el) && meets(now, room);
-          if (was) (seen ? stay : out).push({ el, at: was, x: was.left - now.left, y: was.top - now.top });
-          else if (seen) come.push({ el, at: now, x: 0, y: 0 });
-        });
-      const move = (t, from, to, o) => {
-        const a = animate(t.el, [{ transform: shift(t, from) }, { transform: shift(t, to) }], o);
-        // What has left the list finishes leaving, even if the order changes again meanwhile.
-        if (!gone.includes(t.el)) sorting.push(a);
-      };
-      stay.forEach((t) => {
-        if (t.x || t.y) move(t, 0, null, { duration: 560, delay: out.length ? 110 : 0, easing: 'cubic-bezier(.4,0,.15,1)' });
+        seen = titles(pane)
+          .map((el) => [el, el.getBoundingClientRect()])
+          .filter(([, r]) => meets(r, room)),
+        rest = (el) => leaning(el).trim() || 'none';
+      api.trim(pane);
+      beyond(
+        seen.filter(([el]) => !places.has(el)),
+        room,
+      ).forEach((t) =>
+        shuffle(
+          animate(t.el, [{ transform: t.to + leaning(t.el) }, { transform: 'translate(0,0) rotate(0deg)' + leaning(t.el) }], {
+            duration: IN,
+            delay: 90 - t.wait,
+          }),
+        ),
+      );
+      seen.forEach(([el, r]) => {
+        const was = places.get(el);
+        if (!was || (was.left === r.left && was.top === r.top)) return;
+        const from = 'translate(' + (was.left - r.left) + 'px,' + (was.top - r.top) + 'px)' + leaning(el);
+        shuffle(animate(el, [{ transform: from }, { transform: rest(el) }], { duration: IN, easing: 'cubic-bezier(.4,0,.15,1)' }));
       });
-      // Everything above the middle moves as one, and so does everything below it.
-      past(out, room).forEach(([t, edge]) =>
-        move(t, 0, edge, { duration: OUT, easing: LEAVE, fill: gone.includes(t.el) ? 'both' : 'backwards' }),
-      );
-      past(come, room).forEach(([t, edge]) => move(t, edge, 0, { duration: 500, delay: out.length ? OUT : 0 }));
-      if (layer) setTimeout(() => layer.remove(), OUT + 20);
-      // The gap above the names of the columns stays empty too.
+    },
+    // The list has a gap above the names of its columns, which stays empty while titles pass behind them.
+    trim(pane) {
       const list = pane.querySelector('.l-heads') && pane.querySelector('.list');
-      if (!list || !sorting.length) return;
-      pane.style.clipPath = 'inset(' + Math.max(0, list.getBoundingClientRect().top - room.top) + 'px 0 0 0)';
-      sorting[sorting.length - 1].finished.then(
-        () => (pane.style.clipPath = ''),
-        () => {},
-      );
+      if (!list) return;
+      const mine = (pane.trimmed = {}),
+        gap = list.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      pane.style.clipPath = 'inset(' + Math.max(0, gap) + 'px 0 0 0)';
+      setTimeout(() => {
+        if (pane.trimmed === mine) pane.style.clipPath = '';
+      }, 900);
     },
-    // In Flow the whole row leaves upwards, and the new one comes down in its place.
-    sortFlow(main, flow) {
-      const row = main.querySelector('.stage .flow:not(.leaving)');
-      if (!row) return;
-      flow.style.position = 'absolute';
-      flow.style.top = row.offsetTop + 'px';
-      flow.style.left = 0;
-      row.parentElement.appendChild(flow);
-      const top = main.getBoundingClientRect().top;
-      const cards = (of) =>
-        Array.from(of.querySelectorAll('.slide'), (el) => ({ el: el.querySelector('.poster'), r: el.getBoundingClientRect(), box: el }))
-          .filter((c) => c.el && onScreen(c.r))
-          // Cards further back are smaller, so they have further to go in their own size.
-          .map((c) => ({ ...c, up: 'translateY(' + -Math.ceil(((c.r.bottom - top) * c.box.offsetHeight) / c.r.height + 30) + 'px)' }));
-      const old = cards(flow),
-        fresh = cards(row);
-      old.forEach(({ el, up }) =>
-        animate(el, [{ transform: el.style.transform || 'none' }, { transform: up }], {
-          duration: OUT + 60,
-          fill: 'both',
-          easing: LEAVE,
-        }),
-      );
-      fresh.forEach(({ el, up }) => sorting.push(animate(el, [{ transform: up }, { transform: 'none' }], { duration: 560, delay: OUT })));
-      setTimeout(() => flow.remove(), OUT + 80);
-    },
+    stopSorting,
     // Another season's episodes slide in where the last ones were.
     swap(row) {
       animate(

@@ -118,8 +118,9 @@ extend(
     inPicks(t, picks) {
       return !picks.length || picks.some((id) => t.libs.has(id));
     }
-    list(s = this.state) {
-      if (!s.data) return [];
+    list(given = this.state) {
+      if (!given.data) return [];
+      const s = this.held && given.held !== false && this.held.of === this.holding(given) ? { ...given, ...this.held } : given;
       const same = this.cache;
       if (same && ['data', 'stamp', 'kind', 'genre', 'picks', 'only', 'q', 'sort', 'flip', 'marks'].every((k) => same.was[k] === s[k]))
         return same.list;
@@ -170,20 +171,63 @@ extend(
       return s.data.titles.get(s.open || s.sel) || s.data.sets.get(s.sel) || null;
     }
     sortBy(name) {
-      const to = sortOf(name).same || name;
+      const to = sortOf(name).same || name,
+        main = this.mainBox.current,
+        s = this.state,
+        flip = s.sort === to ? !s.flip : false;
       this.jumped = null;
-      // Taken before the list goes back to its top.
-      this.order = this.mainBox.current && this.lively() ? moves.before(this.mainBox.current) : null;
-      this.setState((s) => ({
-        sort: to,
-        flip: s.sort === to ? !s.flip : false,
-        shown: PAGE,
-      }));
-      if (this.pane.current) this.pane.current.scrollTop = 0;
+      if (!main || !(this.pane.current || this.row.current) || !this.lively() || !this.visible()) {
+        this.setState({ sort: to, flip, shown: PAGE });
+        if (this.pane.current) this.pane.current.scrollTop = 0;
+        return;
+      }
+      // The page keeps the old order until the titles that leave are gone. The button shows the new one straight away.
+      const turn = (this.held = { ...(this.held || { sort: s.sort, flip: s.flip }), of: this.held ? this.held.of : this.holding(s) });
+      this.setState({ sort: to, flip });
+      const next = this.list({ ...s, sort: to, flip, held: false }),
+        t = next.find((x) => x.id === s.sel) || next[0];
+      const pictures = Promise.all(this.first(next, t).map(warm));
+      moves
+        .sortOut(main, this.staying(next))
+        // New pictures get a moment to load, so that they come in complete.
+        .then(() => Promise.race([pictures, new Promise((done) => setTimeout(done, 250))]))
+        .then(() => {
+          if (this.held !== turn || this.gone) return;
+          const places = moves.places(main);
+          this.held = null;
+          if (this.pane.current) this.pane.current.scrollTop = 0;
+          this.setState({ shown: PAGE }, () =>
+            // The shelves first draw what is on them now.
+            Promise.resolve().then(() => {
+              if (!this.held && !this.gone && this.mainBox.current) moves.sortIn(this.mainBox.current, places);
+            }),
+          );
+        })
+        // Another order was chosen meanwhile, or another page.
+        .catch(() => {});
+    }
+    // What is on the page while titles leave: it only holds for the same list.
+    holding(s) {
+      return [this.page(s).join(), s.q, s.picks, s.stamp, s.marks, s.data && s.data.titles.size].join('|');
+    }
+    unhold() {
+      this.held = null;
+      moves.stopSorting();
+    }
+    // Which of the titles in sight will still be in sight in another order: those in the first rows, or all if all fit.
+    staying(next) {
+      const pane = this.pane.current,
+        seen = pane ? Array.from(moves.places(this.mainBox.current).keys()) : [];
+      if (seen.length >= next.length) return () => true;
+      if (!pane || this.state.view === 'Bookshelf' || !seen.length) return () => false;
+      const { top, height } = seen[seen.length - 1].getBoundingClientRect(),
+        row = seen.filter((el) => Math.abs(el.getBoundingClientRect().top - top) < 4).length,
+        first = new Set(next.slice(0, Math.max(1, Math.floor((pane.clientHeight - 60) / (height + 8))) * row).map((t) => t.id));
+      return (el) => first.has(el.dataset.id);
     }
     // The letters only apply when the list is sorted by name.
     lettered(list) {
-      const s = this.state;
+      const s = { ...this.state, ...this.held };
       return s.sort === 'A to Z' && s.kind !== 'resume' && !s.only && !s.q.trim() && list.length > 20;
     }
     // Libraries narrow whatever is being browsed. A genre the chosen libraries do not have is dropped.

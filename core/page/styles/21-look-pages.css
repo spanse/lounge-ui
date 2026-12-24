@@ -487,13 +487,3 @@
     margin: 0 2px;
   }
 }
-/* Titles on their way out after sorting. */
-#lounge .scroll.leaving {
-  overflow: hidden;
-}
-#lounge .scroll.leaving > * {
-  position: static;
-  background: none;
-  box-shadow: none;
-  border-color: transparent;
-}

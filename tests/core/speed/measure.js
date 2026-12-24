@@ -152,10 +152,14 @@ class Meter {
       own: ms('ScriptDuration') + ms('LayoutDuration') + ms('RecalcStyleDuration'),
     };
   }
-  /** What the page still holds on to, after everything unused was thrown away. */
-  async kept() {
+  /** What the page still holds on to, once that stays the same and everything unused was thrown away. */
+  async kept(before) {
     for (let i = 0; i < 3; i++) await this.cdp.send('HeapProfiler.collectGarbage');
     const { JSHeapUsedSize, Nodes, JSEventListeners, textures } = await this.now();
+    if (Nodes !== before) {
+      await this.wait(1000);
+      return this.kept(Nodes);
+    }
     return { heap: Math.round(JSHeapUsedSize / 1e5) / 10, nodes: Nodes, listeners: JSEventListeners, textures };
   }
 }

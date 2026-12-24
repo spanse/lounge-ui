@@ -15,7 +15,7 @@ function palette(id, url) {
             const c = document.createElement('canvas');
             c.width = 24;
             c.height = 36;
-            const x = c.getContext('2d');
+            const x = c.getContext('2d', { willReadFrequently: true }); // read back at once, so it is not worth sending to the graphics card
             x.drawImage(img, 0, 0, 24, 36);
             resolve(mix(x.getImageData(0, 0, 24, 36).data));
           } catch (e) {

@@ -39,7 +39,7 @@ function calmed(el) {
   const c = document.createElement('canvas');
   c.width = 32;
   c.height = 18;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true }); // read back at once, so it is not worth sending to the graphics card
   x.drawImage(el, 0, 0, 32, 18);
   const { data } = x.getImageData(0, 0, 32, 18);
   let sum = 0;
