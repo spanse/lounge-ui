@@ -5,18 +5,122 @@ async function ownSession() {
     sessions = await c.getSessions({ deviceId: c.deviceId() });
   return sessions.find((s) => s.UserId === c.getCurrentUserId()) || sessions[0];
 }
-async function play(item) {
-  const c = api();
-  const mine = await ownSession();
-  if (!mine) throw new Error('This app has no session on the server.');
-  const { id, at, shuffle, ...picked } = item;
-  await c.sendPlayCommand(mine.Id, {
-    ItemIds: id,
-    PlayCommand: shuffle ? 'PlayShuffle' : 'PlayNow',
-    StartPositionTicks: at || 0,
-    ...picked,
-  });
+let undoing = null;
+const undone = () => {
+  clearInterval(undoing);
+  undoing = null;
+  document.removeEventListener('play', holdBack, true);
+};
+// Paused before its first picture, Jellyfin does not go to its page for the player.
+const holdBack = (e) => {
+  if (e.target.closest('.videoPlayerContainer')) e.target.pause();
+};
+// A film that was given up may still have to be stopped, and would otherwise get in the way of the next one.
+async function undoneFirst() {
+  for (let i = 0; undoing && i < 40; i++) await new Promise((done) => setTimeout(done, 100));
 }
+// The page's line to the server, over which the server sends its commands. It breaks when a phone sleeps, and Jellyfin can
+// take minutes to make a new one. A command that is sent meanwhile is lost.
+const line = () => (api()._sdk || {}).webSocket;
+// Hands Jellyfin a play command within the page, exactly as if it had come over that line. Returns whether that worked.
+async function playHere({ id, at, shuffle, ...picked }) {
+  const waiting = line() && line().subscriptions,
+    takes = [...((waiting && waiting.get('Play')) || [])];
+  if (!takes.length) return false;
+  let ItemIds = id.split(',');
+  // The server is what shuffles, so without it the order is asked for.
+  if (shuffle) {
+    const inside = { ParentId: id, Recursive: true, IncludeItemTypes: 'Movie,Episode,Video', IsMissing: false };
+    const { Items } = await get('Items', { userId: api().getCurrentUserId(), ...inside, SortBy: 'Random', Limit: 300 });
+    ItemIds = Items.map((i) => i.Id);
+  }
+  takes.forEach((take) => take({ MessageType: 'Play', Data: { ItemIds, PlayCommand: 'PlayNow', StartPositionTicks: at || 0, ...picked } }));
+  return true;
+}
+// wanted: whether it still is, as Back can be pressed at any time.
+async function play(item, wanted = () => true) {
+  undone();
+  ownPlayer.look();
+  const c = api(),
+    open = line() && line().socketStatus === WebSocket.OPEN;
+  if (line() && !open && (await playHere(item))) return;
+  const mine = await ownSession();
+  if (!wanted()) return;
+  if (!mine) {
+    if (await playHere(item)) return;
+    throw new Error('This app has no session on the server.');
+  }
+  const { id, at, shuffle, ...picked } = item;
+  let came = false;
+  // Listening while the line is broken would make Jellyfin open a second one.
+  const deaf = open && c.subscribe ? c.subscribe(['Play'], () => (came = true)) : null;
+  try {
+    await c.sendPlayCommand(mine.Id, {
+      ItemIds: id,
+      PlayCommand: shuffle ? 'PlayShuffle' : 'PlayNow',
+      StartPositionTicks: at || 0,
+      ...picked,
+    });
+    if (!deaf) return;
+    for (let i = 0; !came && i < 30 && wanted(); i++) await new Promise((done) => setTimeout(done, 100));
+  } finally {
+    if (deaf) deaf();
+  }
+  // The line looked open, but nothing came through.
+  if (!came && wanted()) await playHere(item);
+}
+
+// Jellyfin's app for Android has a player of its own, outside the page, which cannot be given a theme. While the web
+// player is chosen, the app is told that its player cannot play anything, and then Jellyfin uses the one in the page.
+const ownPlayer = {
+  usual: 'Web', // the administrator's choice
+  mine: undefined, // this device's
+  now: () => ownPlayer.mine || ownPlayer.usual,
+  // Whether there is a choice: the app's settings can also name the page's player.
+  choice() {
+    try {
+      return !!window.ExoPlayer && window.NativePlayer.isEnabled();
+    } catch (e) {
+      return false;
+    }
+  },
+  look() {
+    const app = window.ExoPlayer;
+    if (!app || app.lounge) return;
+    const real = app.canPlayItem;
+    app.lounge = true;
+    app.canPlayItem = function () {
+      return !(ownPlayer.now() === 'Web' && window.LoungeHere()) && real.apply(this, arguments);
+    };
+  },
+};
+
+// Ends what was asked for and is still loading. Jellyfin only stops a film that has started, so its video is held back until
+// then, and is never seen. A phone's own player has no video on the page, but the server knows of it.
+function unplay() {
+  undone();
+  document.addEventListener('play', holdBack, true);
+  let turns = 0,
+    seen = false;
+  undoing = setInterval(async () => {
+    const mine = undoing,
+      video = document.querySelector('.videoPlayerContainer video'),
+      // What is started from one of Jellyfin's own pages is wanted.
+      elsewhere = !document.documentElement.classList.contains('lounge-on') && !location.hash.startsWith('#/video');
+    if (video && !video.paused) video.pause();
+    if ((seen && !video) || elsewhere || ++turns > 600) undone();
+    else if (turns % 10 === 0)
+      try {
+        const own = await ownSession();
+        if (mine !== undoing || !own || !own.NowPlayingItem) return;
+        await api().sendPlayStateCommand(own.Id, 'Stop');
+        seen = true;
+      } catch (e) {
+        console.warn('Lounge could not stop what was loading.', e);
+      }
+  }, 100);
+}
+const loadingFilm = () => !!document.querySelector('.videoPlayerContainer, .mdlSpinnerActive');
 
 // When any of these was last started, by the server's clock.
 async function lastStarted(ids, userId) {

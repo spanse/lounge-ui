@@ -5,11 +5,11 @@ extend(
     // Every row has a fixed place: one with nothing in it for the current choice fades back but is never removed, so nothing
     // moves under the mouse. The menu counts every title, so keep the last drawing until something it shows has changed.
     side() {
-      const s = this.state,
+      const s = this.chosen(),
         now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.prefs, s.phone];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
-      const deep = !!(s.prefs || s.open || s.curator || s.q || s.only);
+      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.q || s.only);
       return h(
         'nav',
         {
@@ -34,7 +34,7 @@ extend(
       );
     }
     drawSide() {
-      const s = this.state,
+      const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         all = every.filter((t) => this.inPicks(t, s.picks)),
         quiet = s.q || s.curator || s.prefs || (s.only && !s.only.set);
@@ -241,7 +241,7 @@ extend(
             h(
               'button',
               {
-                class: 'second glass hv',
+                class: 'second hv',
                 onClick: () => {
                   shut();
                   go('#/mypreferencesmenu');

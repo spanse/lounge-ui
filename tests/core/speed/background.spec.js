@@ -5,9 +5,15 @@ test.use({ choices: { motion: 'Full', view: 'Flow', back: 'film' } });
 const canvas = (lounge) => lounge.root.locator('.scene canvas').first();
 const share = (lounge) => canvas(lounge).evaluate((el) => el.width / el.clientWidth);
 
-test('asks little of the graphics card for each picture', async ({ meter, lounge }) => {
+test('asks little of the graphics card for each picture', async ({ meter, page, lounge }) => {
   await meter.open();
   await expect(canvas(lounge)).toBeVisible();
+  // A slow computer is still loading posters when the page is there. That is not what is measured here.
+  const quiet = () => expect.poll(async () => (await meter.during(() => meter.wait(1000))).uploads, { timeout: 30000 }).toBe(0);
+  await quiet();
+  // Nor is another size for the background, which such a computer still tries now and then.
+  await page.evaluate(() => (window.LoungeTank.fixed = true));
+  await quiet();
   const did = await meter.during(() => meter.wait(3000));
   expect(did.draws, 'the background moves').toBeGreaterThan(50);
   // It moves slowly, so 30 pictures a second are enough whatever the screen shows.

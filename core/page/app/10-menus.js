@@ -38,6 +38,26 @@ function glide(e) {
   requestAnimationFrame(move);
 }
 
+// A slider. Its handle is held like a button, and sounds like one: when it is taken, at every step, and when it is let go.
+const filled = (el) => el.style.setProperty('--at', el.value / Math.max(1, el.max));
+const slider = ({ value, max, onInput, ref, ...more }) =>
+  h('input', {
+    type: 'range',
+    ref,
+    min: 0,
+    max,
+    value,
+    style: { '--at': value / Math.max(1, max) },
+    onPointerDown: () => sounds.tap(),
+    onPointerUp: () => sounds.tap(),
+    onInput: (e) => {
+      filled(e.target);
+      sounds.step();
+      onInput(e);
+    },
+    ...more,
+  });
+
 // On a phone a menu is outside the page that it was opened from, where nothing can cut it off or be drawn over it.
 class Sheet extends Component {
   constructor() {
@@ -111,7 +131,7 @@ class Menu extends Component {
       h(
         'button',
         {
-          class: 'second glass hv ' + (cls || ''),
+          class: 'second hv ' + (cls || ''),
           'aria-label': name,
           title: name,
           'aria-haspopup': 'true',

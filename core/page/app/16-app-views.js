@@ -55,7 +55,7 @@ extend(
         const room = this.space();
         if (wide > high) return Math.max(150, room - 44);
         return Math.round(
-          Math.max(140, Math.min(wide * 0.93, 620, room - (room < 500 ? 206 : 316) - (info.length ? (room < 500 ? 64 : 92) : 0))),
+          Math.max(140, Math.min(wide * 0.93, 620, room - (room < 500 ? 230 : 341) - (info.length ? (room < 500 ? 64 : 92) : 0))),
         );
       }
       return Math.max(230, Math.round(Math.min(620, high - (info.length ? 576 : 502)) * (1 - 0.04 * (ROOM - clutter))));
@@ -120,7 +120,7 @@ extend(
           s.info.length > 0 &&
             h(
               'div',
-              { class: 'l-info' + (t.set ? '' : ' glass') },
+              { class: 'l-info' + (t.set ? '' : ' l-holds') },
               !t.set &&
                 info(t, s.info).map(([n, v, more]) =>
                   h(
@@ -141,7 +141,7 @@ extend(
               icon('play'),
               h('span', null, playText(t)),
             ),
-            h('button', { class: 'second glass hv', onClick: () => this.openCard(t.id) }, 'Open'),
+            h('button', { class: 'second hv', onClick: () => this.openCard(t.id) }, 'Open'),
           ),
         ),
         list.length > 1 &&
@@ -155,12 +155,10 @@ extend(
                 icon('left', 26),
               ),
             h('span', { ref: this.count }, at + 1),
-            h('input', {
-              type: 'range',
+            slider({
               id: 'lounge-scrub',
               ref: this.slider,
               'aria-label': 'Jump through titles',
-              min: 0,
               max: list.length - 1,
               value: at,
               onInput: (e) => {
@@ -193,14 +191,16 @@ extend(
           flat = s.wide > s.high,
           side = flat ? Math.min(330, Math.round(s.wide * 0.38)) : 0,
           above = flat ? 8 : 246,
-          full = this.room ? this.room.wide : s.wide;
+          full = this.room ? this.room.wide : s.wide,
+          letters = this.lettered(list) ? 38 : 0;
         return {
           above,
           high: Math.max(230, room - above - 8),
           left: side + 10,
-          desk: (flat ? side : full) - 32,
-          thin,
-          wide: Math.max(200, full - side - 20 - (this.lettered(list) ? 38 : 0)),
+          desk: (flat ? side : full - letters) - 32,
+          thin: Math.min(1, thin),
+          small: true,
+          wide: Math.max(200, full - side - 20 - letters),
           spot: { x: 20, y: 12, w: 104, h: 156 },
         };
       }
@@ -254,7 +254,7 @@ extend(
             'div',
             { key: t.id, class: 'l-words' },
             h('h2', { class: t.t.length > 26 ? 'l-long' : '' }, h('span', null, t.t)),
-            h('p', { class: 'facts' }, s.phone ? whole(facts(t, s.genre)) : facts(t, s.genre)),
+            h('p', { class: 'facts' }, s.phone ? whole(facts(t, s.genre, 1)) : facts(t, s.genre)),
           ),
           s.info.length > 0 &&
             !s.phone &&
@@ -275,7 +275,7 @@ extend(
               icon('play'),
               h('span', null, playText(t)),
             ),
-            h('button', { class: 'second glass hv', onClick: () => this.openCard(t.id) }, 'Open'),
+            h('button', { class: 'second hv', onClick: () => this.openCard(t.id) }, 'Open'),
           ),
         ),
       );

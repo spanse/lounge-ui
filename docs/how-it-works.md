@@ -7,7 +7,7 @@ Jellyfin's desktop app has no interface of its own. It opens the web interface t
 1. Jellyfin sends its web page. `PageInjector.cs` adds one script tag to it on the way out. Jellyfin's files on disk are never changed.
 2. That script, `start.js`, runs for everyone. It asks the server whether this account should see Lounge, and leaves televisions out. Phones and tablets can be left out in the plugin's settings.
 3. If so, it loads the interface and shows it over Jellyfin's home page. Every other page stays Jellyfin's own.
-4. To play something, Lounge asks the server to tell this app to play it. Jellyfin's own player does the rest. Its controls stay Jellyfin's own: `16-player.js` gives each button a name and an icon, and `50-player.css` arranges them in the theme. Both are taken off again when the film ends.
+4. To play something, Lounge asks the server to tell this app to play it. Jellyfin's own player does the rest. Its controls stay Jellyfin's own: `16-player.js` gives each button a name and an icon, and `50-player.css` arranges them in the theme. Both are taken off again when the film ends. If the connection that brings the server's command is broken, as it is after a phone has slept, `08-playback.js` gives the command to Jellyfin's page itself. The Android app also has a player outside the page, which is only used when it is chosen in the plugin's settings or on that phone.
 
 If any step fails, standard Jellyfin is shown.
 

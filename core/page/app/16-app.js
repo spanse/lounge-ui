@@ -52,6 +52,7 @@ class App extends Component {
       watching: null,
       // A phone has a small screen, a battery and perhaps a slow connection, so it starts with the smaller videos.
       detail: DETAIL.some(([k]) => k === was.detail) ? was.detail : DETAIL[touched() ? 1 : 0][0],
+      player: ['Web', 'Native'].find((k) => k === was.player), // none: as the administrator has it
       ...dress,
     };
     sounds.level = this.state.sound;
@@ -59,6 +60,8 @@ class App extends Component {
     clips.on = this.state.clips;
     settle(this.state.motion);
     trim(this.state.posters);
+    ownPlayer.mine = this.state.player;
+    ownPlayer.look();
     if (tank) tank.detail = this.state.detail;
     this.daily = new Daily(this, was.skips);
     this.curating = {};
@@ -185,6 +188,8 @@ class App extends Component {
     const s = this.state;
     this.measure();
     this.turn(prev, copy);
+    // Another page was opened before the titles that were chosen had come in: they are there when it is left again.
+    if (s.soon && !this.shifting) this.setState((x) => (x.soon ? { ...x.soon.to, sel: x.open ? x.sel : x.soon.to.sel, soon: null } : null));
     this.leaf();
     if (KEPT.some((k) => prev[k] !== s[k])) this.keep(prev);
     // Leaving the settings also leaves the other person.
@@ -248,7 +253,7 @@ class App extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.load() }, 'Try again'),
-          h('button', { class: 'second glass hv', onClick: this.props.options.standard }, 'Use standard Jellyfin'),
+          h('button', { class: 'second hv', onClick: this.props.options.standard }, 'Use standard Jellyfin'),
         ),
       );
     if (!s.data)
@@ -329,7 +334,7 @@ class App extends Component {
                   { class: 'acts' },
                   h(
                     'button',
-                    { class: 'second glass hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
+                    { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
                     'Search episodes, people and music',
                   ),
                 ),
@@ -341,6 +346,7 @@ class App extends Component {
                 key: 'gate',
                 id: s.q ? 'search' + s.view : [s.view, s.kind, s.genre, s.picks, s.only && s.only.name].join('|'),
                 urls: this.first(list, t),
+                now: this.landing,
                 onShow: (real) => this.arrive(real),
                 ghost: this.ghosts(s.view),
               },

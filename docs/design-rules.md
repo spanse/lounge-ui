@@ -20,10 +20,14 @@ I check every change to Lounge against this page.
 
 ## How I apply them
 
+- **What can be pressed is raised, and what only tells something is sunk.** A button is lighter than what is behind it, with a bright upper edge and a shadow under it. Information about a title is on a dark, flat panel without a bright edge.
+- **Everything answers when it is used.** It lights up under the pointer, looks pushed in while it is pressed, and makes a sound when sounds are on.
+- **The handle of a slider is a button that is held.** It lights up under the pointer and grows while it is held. It makes a sound when it is taken, at every step and when it is let go.
 - **Opening a title does not reload the page.** What is no longer needed slides or fades out, the poster travels to its new place, and the title's details slide or fade in.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it.
+- **Back also stops a film that is still loading**, and leads to the page it was started from.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
 - **Settings asks before leaving the library.** Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
 - **What is selected now is highlighted**, in the menu and among the episodes.
@@ -44,12 +48,14 @@ The same rules apply with less room:
 
 - Back is always at the top left, also during playback. Search and Options are always at the top right.
 - The most used parts of the library are always along the bottom, or on the left when the phone is on its side. The rest of the menu is one press away.
-- Everything behind **More...** on a computer is shown directly on a title's page, each button with its name.
+- **More...** beside Play opens everything else that can be done with a title, each button with its name.
 - A menu covers the lower part of the page until it is closed, and its heading says what it is for.
 - Only Search, Options and the buttons beside a film's name are icons without words.
 
 ## In numbers
 
 - Buttons are at least 40 pixels high and wide. The A to Z letters are smaller, because 27 of them have to fit in the height of a window.
+- The handle of a slider is 54 pixels wide and 40 high.
+- Every scroll bar is 26 pixels wide with a handle at least 90 pixels long, also in menus and lists. Phones have none, because the page itself is moved there.
 - Text on buttons is at least 16 pixels.
 - Solid colour marks a button that is used often. A lit outline marks what is selected now.

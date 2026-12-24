@@ -256,14 +256,29 @@ const watch = (page) =>
       a.play();
       const pane = (document.querySelector('#lounge .scroll') || document.querySelector('#lounge .main')).getBoundingClientRect(),
         out = (p) => p.bottom < pane.top - 20 || p.y > pane.bottom + 20;
-      window.moved.push({ from, to, began: performance.now(), ends: performance.now() + end, leaves: out(to), comes: out(from) });
+      window.moved.push({
+        from,
+        to,
+        wait: o.delay || 0,
+        began: performance.now(),
+        ends: performance.now() + end,
+        leaves: out(to),
+        comes: out(from),
+      });
       return a;
     };
   });
 // Once everything is still, every title is where it belongs.
 async function settled(lounge) {
+  await expect(lounge.root.locator('.main .ghost')).toHaveCount(0);
   await expect
-    .poll(() => lounge.root.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length))
+    .poll(() =>
+      lounge.root.evaluate((el) =>
+        el.getAnimations
+          ? el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length
+          : +window.LoungeMoves.running,
+      ),
+    )
     .toBe(0);
 }
 
@@ -280,27 +295,103 @@ for (const [name, where, shows] of [
     test.describe('with full animations', () => {
       test.use({ choices: { view: name, motion: 'Full', back: 'none' } });
 
-      test('sends the old titles out before the new ones come in', async ({ lounge, page }) => {
+      for (const browser of ['this browser', 'the one inside Jellyfin Media Player'])
+        test(`sends the old titles out before the new ones come in, in ${browser}`, async ({ lounge, page }) => {
+          // What came with Chromium 84, one version later.
+          if (browser !== 'this browser')
+            await page.addInitScript(() => {
+              delete Animation.prototype.finished;
+              delete Element.prototype.getAnimations;
+            });
+          await lounge.open();
+          await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+          await settled(lounge);
+          await watch(page);
+          await sort(lounge, 'Year').click();
+          await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+          await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+          const moved = await page.evaluate(() => window.moved),
+            out = moved.filter((m) => m.leaves),
+            come = moved.filter((m) => m.comes);
+          expect(out.length).toBeGreaterThan(2);
+          expect(come.length).toBeGreaterThan(2);
+          // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
+          expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+          // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest.
+          const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
+          expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
+          expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+          const aside = out.map((m) => m.to.x - m.from.x);
+          expect(Math.max(...aside) - Math.min(...aside)).toBeGreaterThan(['Flow', 'List'].includes(name) ? -1 : 120);
+          await settled(lounge);
+        });
+
+      test('does the same from one part of the library to another', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        for (const choose of [
+          () => lounge.row('Series').click(),
+          () => lounge.root.getByRole('button', { name: /^Comedy/ }).click(),
+          () => lounge.root.getByRole('checkbox', { name: 'Films' }).click(),
+        ]) {
+          await settled(lounge);
+          await watch(page);
+          await choose();
+          await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+          const moved = await page.evaluate(() => window.moved),
+            out = moved.filter((m) => m.leaves),
+            come = moved.filter((m) => m.comes);
+          expect(out.length).toBeGreaterThan(2);
+          expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+        }
+        await settled(lounge);
+        await expect(lounge.root.locator('.leaving')).toHaveCount(0);
+      });
+
+      test('sends the old titles out for a list with a single title as well', async ({ lounge, page }) => {
+        await big(page, { favourites: 1 });
         await lounge.open();
         await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
         await settled(lounge);
         await watch(page);
-        await sort(lounge, 'Year').click();
-        await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+        await lounge.row('Favourites').click();
+        await expect(lounge.root.locator('.bar .n')).toHaveText('1 title');
         await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
         const moved = await page.evaluate(() => window.moved),
-          out = moved.filter((m) => m.leaves),
-          come = moved.filter((m) => m.comes);
+          out = moved.filter((m) => m.leaves);
         expect(out.length).toBeGreaterThan(2);
-        expect(come.length).toBeGreaterThan(2);
-        // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
-        expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
-        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
-        const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
-        expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
-        expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
-        expect(new Set(out.map((m) => Math.round(m.to.x - m.from.x))).size).toBeGreaterThan(name === 'Flow' ? 0 : 2);
+        expect(moved.find((m) => m.comes).began).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
         await settled(lounge);
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide')).toHaveCount(1);
+      });
+
+      test('shows a choice in the menu at once, and keeps it when a title is opened meanwhile', async ({ lounge, page }) => {
+        await lounge.open();
+        await lounge.row('Series').click();
+        await expect(heading(lounge)).toHaveText('Series', { timeout: 300 });
+        await expect(lounge.row('Series')).toHaveAttribute('aria-pressed', 'true', { timeout: 300 });
+        await page.evaluate(() =>
+          document.querySelector('#lounge .tile, #lounge .line, #lounge .cap .second, #lounge .l-desk .second').click(),
+        );
+        await expect(lounge.root.locator('.title .panel')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(lounge.root.locator('.title')).toHaveCount(0);
+        await expect(heading(lounge)).toHaveText('Series');
+        await expect(lounge.root.locator('.bar .n')).toHaveText('600 titles');
+      });
+
+      test('sorts at once while the pictures are still loading', async ({ lounge, page }) => {
+        await page.route(/\/Images\//, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.fallback();
+        });
+        await lounge.open();
+        await expect(lounge.root.locator('.main .ghost')).toHaveCount(1);
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await settled(lounge);
+        expect(await page.evaluate(() => window.moved.filter((m) => m.leaves).length)).toBe(0);
+        await expect(lounge.root.locator(where).first()).toContainText(shows);
       });
 
       test('ends in the right order after quick changes of mind', async ({ lounge }) => {
@@ -334,3 +425,24 @@ for (const [name, where, shows] of [
       });
     });
   });
+
+test.describe('sorting in List', () => {
+  test.use({ choices: { view: 'List', motion: 'Full', back: 'none' } });
+
+  test('sends the lines out one by one, faster and faster', async ({ lounge, page }) => {
+    await big(page);
+    await lounge.open();
+    await expect(lounge.root.locator('.line').first()).toBeVisible();
+    await settled(lounge);
+    await watch(page);
+    await sort(lounge, 'Year').click();
+    await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+    const out = (await page.evaluate(() => window.moved)).filter((m) => m.leaves),
+      up = out.filter((m) => m.to.y < m.from.y).sort((a, b) => a.from.y - b.from.y),
+      gaps = up.slice(1).map((m, n) => m.wait - up[n].wait);
+    // Straight up or down, those nearest to the edge first, and each sooner after the one before.
+    expect(Math.max(...out.map((m) => Math.abs(m.to.x - m.from.x)))).toBeLessThan(1);
+    expect(gaps.length).toBeGreaterThan(1);
+    gaps.forEach((gap, n) => expect(gap).toBeGreaterThan(gaps[n + 1] || 0));
+  });
+});

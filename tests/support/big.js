@@ -59,8 +59,13 @@ const films = many(FILMS, (n) => title('a', n)),
     UserData: { Played: false, PlaybackPositionTicks: 0 },
   }));
 
-/** Answers in place of the server, for the library only. Every poster is a real JPEG of the size that was asked for. */
-export async function big(page) {
+/** Answers in place of the server, for the library only. Every poster is a real JPEG of the size that was asked for.
+    favourites: how many there are, if not one in forty. */
+export async function big(page, { favourites } = {}) {
+  const liked = (list) =>
+    favourites === undefined
+      ? list
+      : list.map((t, n) => ({ ...t, UserData: { ...t.UserData, IsFavorite: t.Type === 'Movie' && n >= 700 && n < 700 + favourites } }));
   const views = [
     { Id: 'films', Name: 'Films', CollectionType: 'movies' },
     { Id: 'shows', Name: 'Shows', CollectionType: 'tvshows' },
@@ -78,7 +83,7 @@ export async function big(page) {
     const q = new globalThis.URL(route.request().url()).searchParams,
       types = q.get('IncludeItemTypes') || '',
       parent = q.get('ParentId');
-    if (types === 'Movie,Series') return json(route, parent === 'films' ? films : series);
+    if (types === 'Movie,Series') return json(route, liked(parent === 'films' ? films : series));
     if (types === 'Season') return json(route, parent ? seasons.filter((s) => s.SeriesId === parent) : seasons);
     if (types === 'Episode') return json(route, parent ? episodes.filter((e) => e.SeriesId === parent) : episodes);
     return json(route, []);

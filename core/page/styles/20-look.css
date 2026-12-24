@@ -366,17 +366,7 @@
 #lounge .scrub {
   width: 560px;
 }
-#lounge input[type='range'] {
-  border-radius: 4px;
-  background: linear-gradient(180deg, rgba(var(--shadow), 0.4), rgba(255, 255, 255, 0.3));
-}
 #lounge input[type='range']::-webkit-slider-thumb {
-  width: var(--thumb-w, 46px);
-  height: var(--thumb-h, 30px);
-  border-radius: 15px;
-  background: var(--thumb, var(--pill)) center/100% 100% no-repeat;
-  box-shadow: none;
-  filter: drop-shadow(0 3px 5px rgba(var(--shadow), 0.5));
   cursor: grab;
 }
 

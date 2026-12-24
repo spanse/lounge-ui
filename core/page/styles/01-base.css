@@ -66,8 +66,6 @@ html.lounge-on,
   box-sizing: border-box;
 }
 #lounge * {
-  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
-  scrollbar-width: thin;
 }
 #lounge h1,
 #lounge h2,
@@ -116,9 +114,20 @@ html.lounge-on,
   fill: currentColor;
   stroke: none;
 }
+/* Jellyfin's player covers everything while a film loads, also Back. It is seen once the film starts. */
+.lounge-on .videoPlayerContainer-onTop {
+  z-index: 2;
+}
+/* Every scroll bar is wide enough to take hold of without aiming, and shows without pointing at it. */
+/* Jellyfin asks for thin ones, and in newer browsers that would undo every size and colour below. */
+#lounge,
+#lounge * {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
 #lounge ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 26px;
+  height: 26px;
   background: none;
 }
 #lounge ::-webkit-scrollbar-track,
@@ -131,53 +140,26 @@ html.lounge-on,
 #lounge ::-webkit-scrollbar-button {
   display: none;
 }
-#lounge ::-webkit-scrollbar-thumb {
-  background: transparent;
-  border: 0;
-  border-radius: 3px;
-}
-#lounge :hover::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.35);
-}
-/* The bar of a whole page is wide enough to take hold of without aiming, and reaches the very edge of the window. */
-#lounge .scroll,
-#lounge .title,
-#lounge .finds {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
-}
-#lounge .scroll::-webkit-scrollbar,
-#lounge .title::-webkit-scrollbar,
-#lounge .finds::-webkit-scrollbar {
-  width: 26px;
-}
-#lounge .scroll::-webkit-scrollbar-track,
-#lounge .title::-webkit-scrollbar-track,
-#lounge .finds::-webkit-scrollbar-track {
+#lounge ::-webkit-scrollbar-track {
   margin: 12px 0;
   border: 4px solid transparent;
   border-radius: 13px;
   background: rgba(var(--shade), 0.4);
   background-clip: padding-box;
 }
-#lounge .scroll::-webkit-scrollbar-thumb,
-#lounge .title::-webkit-scrollbar-thumb,
-#lounge .finds::-webkit-scrollbar-thumb {
+#lounge ::-webkit-scrollbar-thumb {
+  min-width: 90px;
   min-height: 90px;
   border: 4px solid transparent;
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.5);
   background-clip: padding-box;
 }
-#lounge .scroll::-webkit-scrollbar-thumb:hover,
-#lounge .title::-webkit-scrollbar-thumb:hover,
-#lounge .finds::-webkit-scrollbar-thumb:hover {
+#lounge ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.75);
   background-clip: padding-box;
 }
-#lounge .scroll::-webkit-scrollbar-thumb:active,
-#lounge .title::-webkit-scrollbar-thumb:active,
-#lounge .finds::-webkit-scrollbar-thumb:active {
+#lounge ::-webkit-scrollbar-thumb:active {
   background: var(--acc);
   background-clip: padding-box;
 }

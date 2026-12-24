@@ -63,7 +63,7 @@ class Sources extends Component {
       h(
         'div',
         { class: 'acts' },
-        h('button', { class: 'second glass hv', type: 'submit', disabled: !!trying }, trying === s.Name ? 'Testing' : 'Save key'),
+        h('button', { class: 'second hv', type: 'submit', disabled: !!trying }, trying === s.Name ? 'Testing' : 'Save key'),
         web(s.Name === 'AniDB' ? 'Register a client' : 'Get a key', s.KeySite),
       ),
     );
@@ -127,7 +127,7 @@ class Sources extends Component {
           h(
             'button',
             {
-              class: 'second glass hv round up',
+              class: 'second hv round up',
               disabled: i === 0,
               'aria-label': 'Move ' + s.Name + ' up',
               title: 'Move up',
@@ -138,7 +138,7 @@ class Sources extends Component {
           h(
             'button',
             {
-              class: 'second glass hv round',
+              class: 'second hv round',
               disabled: i === l.length - 1,
               'aria-label': 'Move ' + s.Name + ' down',
               title: 'Move down',
@@ -183,10 +183,10 @@ class Sources extends Component {
         { class: 'acts' },
         h(
           'button',
-          { class: 'second glass hv', disabled: busy, onClick: () => onSave({ shows: text(Shows), films: text(Films), all: All }) },
+          { class: 'second hv', disabled: busy, onClick: () => onSave({ shows: text(Shows), films: text(Films), all: All }) },
           'Save and check again',
         ),
-        h('button', { class: 'second glass hv', onClick: onClose }, 'Cancel'),
+        h('button', { class: 'second hv', onClick: onClose }, 'Cancel'),
       ),
     );
   }

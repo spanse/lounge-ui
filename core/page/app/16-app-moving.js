@@ -27,12 +27,14 @@ extend(
         now = this.page(s),
         main = this.mainBox.current;
       if (was.join() === now.join()) return null;
-      this.unhold();
+      if (!this.landing) this.unhold();
       // Worked out here because a list says it has arrived before the page as a whole has changed.
       const lists = was[0] === 'list' && now[0] === 'list';
       this.way = lists && this.depth(s) < this.depth(prev) ? -1 : 1;
       this.dealt = !lists;
-      if (was[0] === 'list' && this.pane.current) this.tops[was[1]] = { top: this.pane.current.scrollTop, shown: prev.shown };
+      if (was[0] === 'list' && !this.landing) this.keepTop(prev);
+      // Those titles have already left.
+      if (this.landing) return { was, now, landed: true };
       if (!main || !this.visible() || prev.watching || s.watching || (!prev.data && !prev.prefs) || !this.lively()) return { was, now };
       return { was, now, ...moves.copy(main, now[0] === 'title' && now[1]) };
     }
@@ -54,7 +56,7 @@ extend(
         if (at.shown > s.shown) this.setState({ shown: at.shown }, put);
         else put();
       }
-      if (this.visible() && prev.data && !clips.skip)
+      if (this.visible() && prev.data && !clips.skip && !copy.landed)
         sounds.say(from === 'list' && to === 'list' ? (this.way > 0 ? 'down' : 'up') : deeper ? 'open' : 'back');
       if (!copy.page) return;
       // The new page is already there. If its movement fails, it is shown without one.
@@ -84,7 +86,7 @@ extend(
     // A list has its pictures and is on the page.
     arrive(real) {
       // Coming back to a list, it is simply there: only the poster that was opened moves.
-      if (this.dealt) {
+      if (this.dealt || this.landing) {
         this.dealt = false;
         return;
       }
@@ -94,7 +96,7 @@ extend(
        entry in the history, which Back uses up. Jellyfin's router never hears of it. */
     deep() {
       const s = this.state;
-      return !!(s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.q || s.only);
+      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.q || s.only);
     }
     leaf() {
       if (window.jmpInfo || !this.visible() || this.unmarking) return;
@@ -124,7 +126,8 @@ extend(
     // Leaves whatever is on top. Returns false when there is nothing to leave.
     back() {
       const s = this.state;
-      if (s.asking) this.setState({ asking: false });
+      if (s.busy) this.cancel();
+      else if (s.asking) this.setState({ asking: false });
       else if (closeMenu) closeMenu();
       else if (s.menu) this.setState({ menu: false });
       else if (s.seek) this.unseek();
@@ -138,9 +141,13 @@ extend(
     }
     leave() {
       const { open, ...back } = this.state.only.back;
+      if (!open) {
+        this.filter({ genre: null, ...back }, false, true);
+        return;
+      }
       this.leaving = true;
-      this.filter({ genre: null, ...back });
-      if (open) this.setState({ open });
+      this.settle({ genre: null, ...back });
+      this.setState({ open });
     }
   },
 );

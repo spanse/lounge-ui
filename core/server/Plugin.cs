@@ -17,6 +17,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether phones and tablets see Lounge too.</summary>
     public bool Phones { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the Android app plays in its web page, where Lounge's controls show.</summary>
+    public bool WebPlayer { get; set; } = true;
+
     /// <summary>Gets or sets the theme for accounts that have not chosen one, by the name of its folder.</summary>
     public string Theme { get; set; } = Themes.First;
 

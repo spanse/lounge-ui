@@ -15,6 +15,14 @@
           <span>Only in Jellyfin's apps</span>
         </label>
         <p class="fieldDescription">Tick this to keep standard Jellyfin in web browsers, on computers and on phones.</p>
+        <label for="LoungePlayer">Player in the Android app</label>
+        <select id="LoungePlayer" is="emby-select" style="width:100%;margin:.4em 0">
+          <option value="web">Web player</option>
+          <option value="native">Native player</option>
+        </select>
+        <p class="fieldDescription"><b>Web player:</b> has Lounge's controls. The server may have to convert more films, for example those in HEVC or with DTS sound, and a slow server can then stutter.</p>
+        <p class="fieldDescription"><b>Native player:</b> plays more films as they are, with less work for the server. It has the app's own controls, without the theme.</p>
+        <p class="fieldDescription">Each phone can choose for itself in its Lounge settings.</p>
         <div id="LoungeMine" style="display:none">
           <h2>Theme, background and sounds</h2>
           <button is="emby-button" type="button" class="raised block" id="LoungeOpenMine"><span>Open my Lounge settings</span></button>
@@ -77,6 +85,7 @@
           page.querySelector('#LoungeThemeFolder').textContent = r[2].Folder;
           page.querySelector('#LoungeDesktopOnly').checked = r[0].DesktopAppOnly;
           page.querySelector('#LoungePhones').checked = r[0].Phones !== false;
+          page.querySelector('#LoungePlayer').value = r[0].WebPlayer === false ? 'native' : 'web';
           page.querySelector('#LoungeHostPaths').value = r[0].HostPaths || '';
           page.querySelector('#LoungePexelsKey').value = r[0].PexelsKey || '';
         }).finally(function () { Dashboard.hideLoadingMsg(); });
@@ -87,6 +96,7 @@
         ApiClient.getPluginConfiguration(pluginId).then(function (config) {
           config.UserIds = Array.from(page.querySelectorAll('#LoungeUsers input:checked'), function (box) { return box.value; });
           config.Phones = page.querySelector('#LoungePhones').checked;
+          config.WebPlayer = page.querySelector('#LoungePlayer').value !== 'native';
           config.DesktopAppOnly = page.querySelector('#LoungeDesktopOnly').checked;
           config.Theme = page.querySelector('#LoungeTheme').value || config.Theme;
           config.HostPaths = page.querySelector('#LoungeHostPaths').value.trim();

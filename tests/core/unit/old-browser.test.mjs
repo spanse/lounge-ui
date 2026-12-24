@@ -46,6 +46,8 @@ const JS = {
   'private and static members': /^\s+(#\w+|static\b)/m,
   'await outside a function': /^await\b/m,
   'replaceChildren()': /\.replaceChildren\(/,
+  'the end of an animation as a promise': /\.finished\b/,
+  'getAnimations() and commitStyles()': /\.(getAnimations|commitStyles)\(/,
   'crypto.randomUUID()': /randomUUID\(/,
 };
 for (const [name, found] of Object.entries(JS))

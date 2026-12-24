@@ -84,9 +84,9 @@ class Gate extends Component {
     if (p.id !== this.props.id || (p.wait !== this.props.wait && !this.open)) this.begin(p);
     return true;
   }
-  begin({ urls, wait }) {
+  begin({ urls, wait, now }) {
     const turn = (this.turn = {});
-    this.open = !wait && urls.every((u) => loaded.has(u));
+    this.open = !wait && (now || urls.every((u) => loaded.has(u)));
     if (this.open || wait) return;
     // Never hold a page for long: slow pictures fade in on their own.
     Promise.race([Promise.all(urls.map(warm)), new Promise((r) => setTimeout(r, 4000))]).then(() => {

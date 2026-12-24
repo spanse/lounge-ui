@@ -1,3 +1,6 @@
+const WEB_PLAYER =
+  'has Lounge’s controls. The server may have to convert more films, for example those in HEVC or with DTS sound, and a slow server can then stutter.';
+const NATIVE_PLAYER = 'plays more films as they are, with less work for the server. It has the app’s own controls, without the theme.';
 // Lounge's own settings.
 extend(
   App,
@@ -129,12 +132,9 @@ extend(
                 'div',
                 { class: 'l-range' },
                 h('span', null, 'Less'),
-                h('input', {
-                  type: 'range',
+                slider({
                   'aria-label': 'Clutter',
-                  min: 0,
                   max: ROOM,
-                  step: 1,
                   value: s.clutter,
                   onInput: (e) => this.setState({ clutter: +e.target.value }),
                 }),
@@ -182,6 +182,27 @@ extend(
               ),
               h('p', null, 'Simple leaves out the shaped edges, the shine and the floating.'),
             ),
+            !guest &&
+              ownPlayer.choice() &&
+              h(
+                'section',
+                { key: 'player' },
+                h('h2', null, 'Player'),
+                options(
+                  'Player',
+                  [
+                    ['Web', 'Web player'],
+                    ['Native', 'Native player'],
+                  ],
+                  s.player || ownPlayer.usual,
+                  (player) => {
+                    ownPlayer.mine = player;
+                    this.setState({ player });
+                  },
+                ),
+                h('p', null, h('b', null, 'Web player: '), WEB_PLAYER),
+                h('p', null, h('b', null, 'Native player: '), NATIVE_PLAYER),
+              ),
             h(
               'section',
               null,

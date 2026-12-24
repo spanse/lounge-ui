@@ -11,8 +11,18 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
-- **Sorting is smoother.** Titles that make room for others fly out past the nearest edge, and only when all of them are gone do the others come in. In Flow the whole row leaves upwards and the new one comes down.
+- **Sorting, and switching between categories, libraries, genres and collections, is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
+- **Buttons no longer look like information.** Buttons are light and raised, and panels with information are dark and flat.
+- **Sliders have a handle to hold.** It lights up, grows while it is held, and makes a sound at every step.
+- **The bar of a film can be moved precisely.** Held further up the screen, its handle moves ever slower, and faster further down. The handle is a little smaller.
+- **Scroll bars have one size everywhere.** Those in the menu and in the sorting list were too narrow to aim at.
 - A film that stops as soon as it starts no longer opens Jellyfin's own page. Lounge stays where it is and says what happened.
+- **Back works while a film is loading.** It stops the film and returns to the page in Lounge, also with the Back button of an Android phone. A film that takes long to load no longer opens Jellyfin's own page.
+- **A film starts although the phone was asleep.** The app's connection to the server breaks then, and the command to play got lost. Lounge now notices and starts the film itself. If nothing starts at all, Lounge says so and no longer opens Jellyfin's own page.
+- **Lounge's playback controls in the Android app.** That app has a player of its own that a theme cannot change, so Lounge uses the one in the page. The plugin's settings have a choice between the two, with what each is good at, and every phone can choose for itself.
+- On a phone, a part of the library that is chosen while Lounge is still loading stays chosen.
+- **On a phone, a title's page is shorter.** Shuffle, Trailer, Favourite, Watched and Rate are behind More.
+- **On a phone, Bookshelf shows about twice as many titles**, and Flow shows all the information about a title.
 - On a phone, Curator's bars for how much of a series is there stay within the screen.
 - "3 daies ago" is now "3 days ago".
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.

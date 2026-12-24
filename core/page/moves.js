@@ -27,12 +27,18 @@ window.LoungeMoves = (function () {
   };
 
   // Sorting. Everything here moves what is on the page itself, and nothing on it changes until it has left.
-  const OUT = 430,
-    IN = 560,
+  const OUT = 520,
+    IN = 640,
     LEAVE = 'cubic-bezier(.45,0,.8,.55)';
   let sorting = [];
   const titles = (pane) => Array.from(pane.querySelectorAll('.tile,.line,.l-spine'));
   const meets = (r, room) => r.width > 0 && r.bottom > room.top && r.top < room.bottom && r.right > room.left && r.left < room.right;
+  // Resolves at the end of a movement. Animation.finished would do the same, but Jellyfin Media Player does not have it.
+  const ended = (a) =>
+    new Promise((done, stopped) => {
+      a.onfinish = done;
+      a.oncancel = stopped;
+    });
   const shuffle = (a) => {
     sorting.push(a);
     return a;
@@ -43,24 +49,37 @@ window.LoungeMoves = (function () {
     for (const c of el.dataset.id || el.getAttribute('aria-label') || el.textContent) n = (n * 31 + c.charCodeAt(0)) % 9973;
     return (n % 201) / 100 - 1;
   };
-  // Where a title goes to be out of sight, past the nearest edge, each in a direction of its own. seen: how far it has been
-  // moved already. What sticks out of it, such as its shadow, has to be out of sight as well.
+  // When each line of the list starts: one after the other from the edge inwards, sooner and sooner after the one before.
+  const inTurn = (lines, edge) => {
+    const order = lines.map(([el, r]) => [el, Math.abs(edge - middle(r)[1])]).sort((a, b) => a[1] - b[1]),
+      last = order.length - 1,
+      long = Math.min(340, last * 100);
+    return new Map(order.map(([el], n) => [el, last ? long * (1 - Math.pow(1 - n / last, 2)) : 0]));
+  };
+  // Where a title goes to be out of sight, past the nearest edge, each in a direction of its own. Lines of the list go
+  // straight up or down instead. What sticks out of a title, such as its shadow, has to be out of sight as well.
   const beyond = (all, room) => {
     const half = (room.top + room.bottom) / 2,
       wide = room.right - room.left,
       up = all.filter(([, r]) => middle(r)[1] < half),
       down = all.filter(([, r]) => middle(r)[1] >= half),
-      far = [room.top - Math.max(...up.map(([, r]) => r.bottom)) - 90, room.bottom - Math.min(...down.map(([, r]) => r.top)) + 90];
+      far = [room.top - Math.max(...up.map(([, r]) => r.bottom)) - 90, room.bottom - Math.min(...down.map(([, r]) => r.top)) + 90],
+      turns = [inTurn(up, room.top), inTurn(down, room.bottom)];
     return all.map(([el, r]) => {
       const lower = down.some(([x]) => x === el),
-        turn = whim(el),
         line = el.classList.contains('line'),
-        side = line ? turn * 14 : ((middle(r)[0] - room.left) / wide - 0.5) * 150 + turn * 34;
+        turn = line ? 0 : whim(el),
+        side = line ? 0 : ((middle(r)[0] - room.left) / wide - 0.5) * 260 + turn * 110,
+        lean = turn * 9,
+        // Leaning, its corners reach further.
+        more = (r.width / 2) * Math.sin((Math.abs(lean) * Math.PI) / 180) * (lower ? 1 : -1);
       return {
         el,
-        to: 'translate(' + side.toFixed(1) + 'px,' + far[+lower].toFixed(1) + 'px) rotate(' + (turn * (line ? 0.6 : 5)).toFixed(2) + 'deg)',
+        to: 'translate(' + side.toFixed(1) + 'px,' + (far[+lower] + more).toFixed(1) + 'px) rotate(' + lean.toFixed(2) + 'deg)',
         // Those nearest to the edge go first, so that nobody is in the way.
-        wait: Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
+        wait: line
+          ? turns[+lower].get(el)
+          : Math.min(90, (Math.abs((lower ? room.bottom : room.top) - middle(r)[1]) / (room.bottom - room.top)) * 160),
       };
     });
   };
@@ -149,7 +168,11 @@ window.LoungeMoves = (function () {
         ],
         180,
       );
-      main.querySelectorAll('.bar h1,.msg').forEach((el) =>
+      api.name(main, way);
+    },
+    // The name of a list, and what is said when there is nothing in it.
+    name(main, way, what = '.bar h1,.msg') {
+      main.querySelectorAll(what).forEach((el) =>
         animate(
           el,
           [
@@ -319,7 +342,8 @@ window.LoungeMoves = (function () {
         { duration: 440 },
       );
     },
-    // A new order, first half: titles for which there will be no room leave. stays: which ones will still be in sight.
+    // Another order or another list, first half: titles for which there will be no room leave. stays: which ones are still in
+    // sight afterwards.
     // Resolves once all of them are gone.
     sortOut(main, stays) {
       const flow = main.querySelector('.stage .flow'),
@@ -336,10 +360,12 @@ window.LoungeMoves = (function () {
         api.trim(pane);
       }
       stopSorting();
+      const words = main.querySelector('.msg');
       return Promise.all(
-        all.map(
-          ([el, from, to, delay]) =>
-            shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE })).finished,
+        (words ? [ended(shuffle(animate(words, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' })))] : []).concat(
+          all.map(([el, from, to, delay]) =>
+            ended(shuffle(animate(el, [{ transform: from }, { transform: to }], { duration: OUT, delay, fill: 'both', easing: LEAVE }))),
+          ),
         ),
       );
     },
@@ -360,6 +386,7 @@ window.LoungeMoves = (function () {
       stopSorting();
       const flow = main.querySelector('.stage .flow'),
         pane = main.querySelector('.scroll');
+      api.name(main, 1, '.msg');
       if (flow)
         cards(flow, main.getBoundingClientRect().top).forEach((c) =>
           shuffle(animate(c.el, [{ transform: c.up }, { transform: 'none' }], { duration: IN + 60 })),
@@ -371,14 +398,17 @@ window.LoungeMoves = (function () {
           .filter(([, r]) => meets(r, room)),
         rest = (el) => leaning(el).trim() || 'none';
       api.trim(pane);
-      beyond(
-        seen.filter(([el]) => !places.has(el)),
-        room,
-      ).forEach((t) =>
+      const coming = beyond(
+          seen.filter(([el]) => !places.has(el)),
+          room,
+        ),
+        // The other way round: those nearest to the edge come last.
+        last = Math.max(0, ...coming.map((t) => t.wait));
+      coming.forEach((t) =>
         shuffle(
           animate(t.el, [{ transform: t.to + leaning(t.el) }, { transform: 'translate(0,0) rotate(0deg)' + leaning(t.el) }], {
             duration: IN,
-            delay: 90 - t.wait,
+            delay: last - t.wait,
           }),
         ),
       );
@@ -398,7 +428,7 @@ window.LoungeMoves = (function () {
       pane.style.clipPath = 'inset(' + Math.max(0, gap) + 'px 0 0 0)';
       setTimeout(() => {
         if (pane.trimmed === mine) pane.style.clipPath = '';
-      }, 900);
+      }, 1500);
     },
     stopSorting,
     // Another season's episodes slide in where the last ones were.
@@ -492,13 +522,24 @@ window.LoungeMoves = (function () {
       });
     },
     // Playing something: the page darkens outwards from the button that was pressed.
-    dark(x, y, name) {
+    // back: what its Back button does. It is drawn where the page's own one is, which is covered now.
+    dark(x, y, name, back) {
       api.light(true);
       iris = document.createElement('div');
       iris.className = 'iris';
       const p = document.createElement('p');
       p.textContent = name || '';
       iris.appendChild(p);
+      const own = box.parentNode.querySelector('.l-back');
+      if (own) {
+        const at = own.getBoundingClientRect(),
+          button = own.cloneNode(true);
+        button.disabled = false;
+        button.classList.add('on');
+        Object.assign(button.style, { position: 'absolute', left: at.left + 'px', top: at.top + 'px', margin: 0 });
+        button.addEventListener('click', back);
+        iris.appendChild(button);
+      }
       box.appendChild(iris);
       const at = ' at ' + x + 'px ' + y + 'px)',
         full = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

@@ -1,6 +1,7 @@
 // The same library on a phone, with a finger.
 import { devices } from '@playwright/test';
 import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
+import { big } from '../../support/big.js';
 import { expect, test } from '../../support/page.js';
 
 const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
@@ -20,6 +21,17 @@ test('has the library along the bottom, and Back, Search and Options at the top'
   await expect(lounge.titles()).toHaveText(['Slate']);
   await lounge.root.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(lounge.titles()).toHaveCount(3);
+});
+
+test('keeps what is chosen before the library is there', async ({ lounge, page }) => {
+  await page.route(/\/Items\?/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fallback();
+  });
+  await page.goto('/web/#/home');
+  await tab(lounge, 'Films').tap();
+  await expect(lounge.root.locator('.scroll .tile')).toHaveCount(3);
+  await expect(heading(lounge)).toHaveText('Films');
 });
 
 test('keeps the menu open while libraries are chosen, and closes it for another page', async ({ lounge }) => {
@@ -96,10 +108,48 @@ for (const [name, size] of [
       await lounge.root.locator('.tile', { hasText: 'Slate' }).tap();
       await expect(lounge.root.locator('.rail .ep')).toHaveCount(2);
       await fits('a series');
-      // Everything that is behind More on a computer is there.
-      for (const act of ['Shuffle', 'Favourite', 'Watched', 'Rate']) await expect(lounge.root.locator('.title .l-all')).toContainText(act);
+      await expect(lounge.root.locator('.title .acts button')).toHaveText([/Play|Resume/, 'More...']);
+      await lounge.root.locator('.title .acts').getByRole('button', { name: 'More for this title' }).tap();
+      const sheet = lounge.root.locator('.l-sheet');
+      for (const act of ['Shuffle', 'Favourite', 'Watched', 'Rate']) await expect(sheet.locator('.l-all')).toContainText(act);
+      await sheet.getByRole('button', { name: 'Add to favourites' }).tap();
+      await expect(sheet.getByRole('button', { name: 'Remove from favourites' })).toHaveAttribute('aria-pressed', 'true');
+      await sheet.getByRole('button', { name: 'Your rating' }).tap();
+      await sheet.getByRole('button', { name: '8 out of 10' }).tap();
+      await expect(sheet).toHaveCount(0);
     });
   });
+
+test.describe('in Flow', () => {
+  test.use({ choices: { 'phone-view': 'Flow' } });
+  test('has room for all the information about a title', async ({ page, lounge }) => {
+    await big(page);
+    await lounge.open();
+    const facts = lounge.root.locator('.cap .facts');
+    await expect(facts).toContainText('Rated');
+    expect(await facts.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight].map((n) => n > 1))).toEqual([
+      false,
+      false,
+    ]);
+  });
+});
+
+test.describe('in Bookshelf', () => {
+  test.use({ choices: { 'phone-view': 'Bookshelf' } });
+  test('has at least five cases on a shelf, wide enough for a finger', async ({ page, lounge }) => {
+    await big(page);
+    await lounge.open();
+    await expect(lounge.root.locator('.l-spine').first()).toBeAttached();
+    const shelves = await lounge.root.locator('.l-spine').evaluateAll((all) => {
+      const rows = {};
+      for (const e of all) (rows[e.style.top || e.offsetTop] = rows[e.style.top || e.offsetTop] || []).push(e.offsetWidth);
+      return Object.values(rows);
+    });
+    expect(shelves.length).toBeGreaterThan(1);
+    for (const row of shelves) expect(row.length).toBeGreaterThanOrEqual(5);
+    expect(Math.min(...shelves.flat())).toBeGreaterThanOrEqual(40);
+  });
+});
 
 test('can be left to Jellyfin on phones', async ({ lounge }) => {
   const path = `/Plugins/${PLUGIN}/Configuration`,

@@ -24,6 +24,7 @@ public class LoungeController(People people) : ControllerBase
             Enabled = enabled,
             config.DesktopAppOnly,
             config.Phones,
+            config.WebPlayer,
             Theme = string.IsNullOrWhiteSpace(config.Theme) ? Themes.First : config.Theme,
             Mine = enabled ? people.Read(id) : null
         };

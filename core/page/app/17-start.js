@@ -13,8 +13,9 @@ let barTimer = null;
 let dressing = null; // the theme being fetched, and for whom
 window.Lounge = {
   // Puts the theme on before anything is drawn, so the wrong theme never flashes up. first: the server's choice.
-  // kept: what the server has of this account's settings.
-  ready(userId, first, kept) {
+  // kept: what the server has of this account's settings. me: what else it says about this account.
+  ready(userId, first, kept, me) {
+    ownPlayer.usual = me && me.WebPlayer === false ? 'Native' : 'Web';
     if (!dressing || dressing.userId !== userId) {
       account.first = first || account.first;
       account.take(userId, kept);
@@ -66,6 +67,10 @@ window.Lounge = {
     if (on === player.on) return;
     if (on) player.show(app ? app.exhibit() : 'everything');
     else player.hide();
+  },
+  // Back on a phone. Returns false when Lounge has nothing to go back from.
+  back() {
+    return !!app && app.back();
   },
   pause() {
     account.flush();

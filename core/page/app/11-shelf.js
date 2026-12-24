@@ -9,21 +9,22 @@ const WALL = 24, // the side of the bookcase
 
 // How the spines stand: as many shelves as fit, each filled from wall to wall. A series is thicker the more seasons it has.
 // Leaning cases stand on their lower right corner, each against the next and the last one against the side of the bookcase.
-function stack(list, wide, high, thin) {
-  const shelves = Math.max(1, Math.round(high / (240 + 26 * thin))),
+// On a phone (small) the cases are lower and as narrow as a finger allows, so that there are more of them.
+function stack(list, wide, high, thin, small) {
+  const shelves = Math.max(1, small ? Math.floor(high / 165) : Math.round(high / (240 + 26 * thin))),
     pitch = Math.floor(high / shelves),
     lean = thin * LEAN,
     cos = Math.cos((lean * Math.PI) / 180),
     sin = Math.sin((lean * Math.PI) / 180),
     space = pitch - BOARD - ROOMY,
-    base = Math.max(46, Math.round(space * 0.2)) + thin * 5,
+    base = small ? 43 : Math.max(46, Math.round(space * 0.2)) + thin * 5,
     tall = Math.floor((space - base * sin) / cos),
     // The top of the last one reaches further than its foot.
     room = wide - 2 * WALL - tall * sin,
     rows = [];
   let row = null,
     used = 0;
-  const thick = (t) => base + Math.min(5, t.set ? 3 : Math.max(0, (t.seasons || 1) - 1)) * 7;
+  const thick = (t) => base + Math.min(5, t.set ? 3 : Math.max(0, (t.seasons || 1) - 1)) * (small ? 3 : 7);
   list.forEach((t, at) => {
     const w = thick(t);
     if (!row || used + w / cos > room) {
@@ -85,17 +86,17 @@ class Spine extends Component {
     const { t } = this.props;
     return posterUrl(t, 240) || (t.collage && t.collage[0] && posterUrl(t.collage[0], 240));
   }
-  render({ t, tall, up }) {
+  render({ t, tall, up, small }) {
     const url = this.art(),
       p = progress(t),
-      long = tall - 64;
+      long = tall - (small ? 44 : 64);
     return h(
       'span',
       { class: 'l-shell', style: { '--shell': shells.get(t.id) || null } },
       h('span', { class: 'l-art' }, url && h(Pic, { src: url })),
       h(
         'span',
-        { class: 'l-label' + (lines(t.t, long) > 1 ? ' l-two' : '') + (up ? ' l-up' : ''), style: { width: long + 'px' } },
+        { class: 'l-label' + (small || lines(t.t, long) > 1 ? ' l-two' : '') + (up ? ' l-up' : ''), style: { width: long + 'px' } },
         h('span', null, t.t),
       ),
       h(
@@ -303,11 +304,11 @@ class Shelf extends Component {
     o.flight.onfinish = done;
   }
 
-  render({ list, wide, high, thin, spot, left, above, pane, stamp }) {
+  render({ list, wide, high, thin, small, spot, left, above, pane, stamp }) {
     const same = this.key && [list, wide, high, thin, stamp].every((v, n) => v === this.key[n]);
     if (!same) {
       this.key = [list, wide, high, thin, stamp];
-      this.now = stack(list, wide, high, thin);
+      this.now = stack(list, wide, high, thin, small);
       this.drawn = new Map();
     }
     const { places, rows, pitch, tall, lean, block } = this.now,
@@ -359,7 +360,7 @@ class Shelf extends Component {
                 'aria-pressed': String(on),
                 tabIndex: on ? 0 : -1,
               },
-              h('span', { class: 'l-body' }, h(Spine, { t, tall, up: lean > 0 })),
+              h('span', { class: 'l-body' }, h(Spine, { small, t, tall, up: lean > 0 })),
             );
             this.drawn.set(t.id, { key, node });
             return node;
@@ -398,7 +399,7 @@ class Shelf extends Component {
             h(
               'span',
               { class: 'l-fit', style: { width: (p ? p.w : 50) + 'px', height: tall + 'px', transform: 'scale(' + spot.h / tall + ')' } },
-              h(Spine, { t, tall, up: lean > 0 }),
+              h(Spine, { small, t, tall, up: lean > 0 }),
             ),
           ),
         );
@@ -407,8 +408,8 @@ class Shelf extends Component {
   }
 }
 // The shapes of the shelves while they load.
-const ghostShelf = ({ wide, high, thin, left, above, spot }) => {
-  const { pitch, tall, base, lean, cos, sin } = stack([], wide, high, thin),
+const ghostShelf = ({ wide, high, thin, small, left, above, spot }) => {
+  const { pitch, tall, base, lean, cos, sin } = stack([], wide, high, thin, small),
     each = Math.floor((wide - 2 * WALL - tall * sin) / (base / cos));
   return [
     h('i', {
