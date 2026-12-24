@@ -29,6 +29,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | Testing | For supported devices and test requirements: [Testing Documentation](docs/testing.md) |
 | Curator | For details on the Curator feature: [Curator Documentation](modules/curator/README.md) |
 | Picture of the day | For its sources and what the server keeps: [Picture of the Day Documentation](modules/picture-of-the-day/README.md) |
+| Core | For how the rest of the code is organized: [Core Documentation](core/README.md) |
 
 Also: [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 

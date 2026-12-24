@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { ADMIN, PLUGIN, call, firstStart, must, signIn, signInPage, until } from '../../support/server.js';
+import { ADMIN, CONTAINER, PLUGIN, call, firstStart, must, signIn, signInPage, until } from '../../support/server.js';
 
-const NAME = 'lounge-tests-install';
+const NAME = CONTAINER + '-install';
 const PORT = process.env.INSTALL_PORT || 8198;
 const AT = 'http://localhost:' + PORT;
 const ROOT = new URL('../../../', import.meta.url).pathname;

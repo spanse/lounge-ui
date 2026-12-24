@@ -1,0 +1,112 @@
+using System.Text;
+using Jellyfin.Plugin.Lounge;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Lounge.UnitTests.Core;
+
+/// <summary>Adding one tag to Jellyfin's page, and the files that it leads to.</summary>
+public sealed class PageTests
+{
+    private const string Page = "<html><body><p>Jellyfin é</p></body></html>";
+
+    /// <summary>Asks for a page as a browser does. Jellyfin answers with the given text.</summary>
+    private static async Task<(HttpContext Context, string Body)> Ask(string path, string answer = Page, string type = "text/html; charset=utf-8", int status = 200, string method = "GET")
+    {
+        var context = new DefaultHttpContext();
+        (context.Request.Method, context.Request.Path) = (method, path);
+        context.Request.Headers.AcceptEncoding = "gzip";
+        context.Request.Headers.IfNoneMatch = "\"old\"";
+        var body = new MemoryStream();
+        context.Response.Body = body;
+        var app = new ApplicationBuilder(new Services());
+        new PageInjector(NullLogger<PageInjector>.Instance).Configure(a => a.Run(async c =>
+        {
+            c.Items["asked"] = c.Request.Headers.AcceptEncoding.ToString() + c.Request.Headers.IfNoneMatch;
+            c.Response.StatusCode = status;
+            c.Response.ContentType = type;
+            c.Response.Headers.ETag = "\"one\"";
+            await c.Response.Body.WriteAsync(Encoding.UTF8.GetBytes(answer));
+        }))(app);
+        await app.Build()(context);
+        return (context, Encoding.UTF8.GetString(body.ToArray()));
+    }
+
+    [Theory]
+    [InlineData("/web/")]
+    [InlineData("/web/index.html")]
+    [InlineData("/jellyfin/web/index.html")]
+    public async Task Adds_its_script_at_the_end_of_the_page(string path)
+    {
+        var (context, body) = await Ask(path);
+        Assert.Matches("^<html><body><p>Jellyfin é</p><script defer src=\"\\.\\./Lounge/files/start\\.js\\?v=[0-9A-F]{12}\"></script></body></html>$", body);
+        Assert.Equal(Encoding.UTF8.GetByteCount(body), context.Response.ContentLength);
+        // A copy from before an update is never used again.
+        Assert.False(context.Response.Headers.ContainsKey("ETag"));
+        Assert.Equal("no-cache", context.Response.Headers.CacheControl);
+        Assert.Equal(string.Empty, context.Items["asked"]);
+    }
+
+    [Theory]
+    [InlineData("/web/main.js", Page, "text/html", 200, "GET")]
+    [InlineData("/Items", Page, "text/html", 200, "GET")]
+    [InlineData("/web/", Page, "text/html", 200, "POST")]
+    [InlineData("/web/", Page, "text/html", 503, "GET")]
+    [InlineData("/web/", Page, "application/json", 200, "GET")]
+    [InlineData("/web/", "no end", "text/html", 200, "GET")]
+    [InlineData("/web/", "", "text/html", 200, "GET")]
+    public async Task Leaves_everything_else_as_it_was(string path, string answer, string type, int status, string method)
+    {
+        var (context, body) = await Ask(path, answer, type, status, method);
+        Assert.Equal((answer, status, "\"one\""), (body, context.Response.StatusCode, context.Response.Headers.ETag.ToString()));
+    }
+
+    private static FileContentResult? Get(string name) =>
+        new LoungeController(null!) { ControllerContext = new() { HttpContext = new DefaultHttpContext() } }.Files(name) as FileContentResult;
+
+    [Theory]
+    [InlineData("start.js", "text/javascript")]
+    [InlineData("lounge.js", "text/javascript")]
+    [InlineData("tank.js", "text/javascript")]
+    [InlineData("moves.js", "text/javascript")]
+    [InlineData("sounds.js", "text/javascript")]
+    [InlineData("preact.js", "text/javascript")]
+    [InlineData("lounge.css", "text/css")]
+    [InlineData("jost-latin-wght-normal.woff2", "font/woff2")]
+    public void Sends_the_files_of_the_interface(string name, string type)
+    {
+        var file = Get(name)!;
+        Assert.Equal(type, file.ContentType);
+        Assert.NotEmpty(file.FileContents);
+    }
+
+    [Theory]
+    [InlineData("lounge.js/16-app")]
+    [InlineData("settings.html")]
+    [InlineData("../start.js")]
+    [InlineData("LOUNGE.JS")]
+    public void Sends_nothing_else(string name) => Assert.Null(Get(name));
+
+    [Fact]
+    public void Joins_the_parts_in_the_order_of_their_names_with_those_of_the_modules()
+    {
+        var script = Encoding.UTF8.GetString(Get("lounge.js")!.FileContents);
+        int At(string part) => script.IndexOf(part, StringComparison.Ordinal);
+        Assert.StartsWith("(function () {\n'use strict';\n", script, StringComparison.Ordinal);
+        Assert.EndsWith("})();\n", script, StringComparison.Ordinal);
+        int[] found = [At("const ICONS"), At("function tailor("), At("class Curator "), At("class Daily "), At("class App "), At("extend(\n"), At("window.Lounge = {")];
+        Assert.DoesNotContain(-1, found);
+        Assert.Equal(found.Order(), found);
+        var styles = Encoding.UTF8.GetString(Get("lounge.css")!.FileContents);
+        Assert.StartsWith("/* Fonts", styles, StringComparison.Ordinal);
+        Assert.Contains("/* The themes to choose from", styles, StringComparison.Ordinal);
+    }
+
+    private sealed class Services : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
+    }
+}

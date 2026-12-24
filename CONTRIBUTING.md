@@ -30,7 +30,7 @@ AI-assisted changes are welcome. Mention it in the pull request, and test the ch
 
 ## Making a release
 
-1. Set the new version in `plugin/Jellyfin.Plugin.Lounge.csproj`, `plugin/meta.json` and the README, and describe it in `CHANGELOG.md`.
+1. Set the new version in `core/server/Jellyfin.Plugin.Lounge.csproj`, `core/server/meta.json` and the README, and describe it in `CHANGELOG.md`.
 2. Run `scripts/build.sh`, then `scripts/release.py`. The second packs `dist/lounge_<version>.zip` and adds it to `manifest.json`.
 3. Publish a GitHub release tagged `v<version>` with that zip attached.
 4. Push `manifest.json`. Servers then offer the update. The zip has to be the exact file the script made, because Jellyfin compares its checksum.

@@ -51,6 +51,19 @@ class Lounge {
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
   }
+  // A row of the menu on the left, such as Films or a genre.
+  row(name) {
+    return this.root.locator('.side .row', { hasText: name }).first();
+  }
+  // Every title that is listed, in the Grid and List views.
+  titles() {
+    return this.root.locator('.scroll .tile .t, .scroll .line .t');
+  }
+  // Opens a title's own page from the list.
+  async openTitle(name) {
+    await this.root.locator('.tile, .line', { hasText: name }).first().click();
+    await expect(this.root.locator('.title .panel h1, .title .panel .l-title, .title .panel').first()).toContainText(name);
+  }
   card(name) {
     return this.root.locator('.l-card', { hasText: name });
   }

@@ -2,10 +2,10 @@
 # Makes the demo server for the container tests: a new Jellyfin with this build of Lounge, and removes it again.
 #   demo.sh start    builds nothing, so run scripts/build.sh first
 #   demo.sh stop
-# JELLYFIN is the version, such as 12.0. PORT is where it listens.
+# JELLYFIN is the version, such as 12.0. PORT is where it listens, and CONTAINER its name, for two at the same time.
 set -e
 cd "$(dirname "$0")/../.."
-name=lounge-tests
+name=${CONTAINER:-lounge-tests}
 if [ "$1" = stop ]; then
   docker rm --force --volumes "$name" >/dev/null 2>&1 || true
   exit
@@ -20,15 +20,15 @@ mkdir "$staging/plugins"
 cp -r "dist/Lounge_$version" "$staging/plugins/"
 docker cp --quiet "$staging/plugins" "$name:/config/"
 docker start "$name" >/dev/null
-# A small library: plain colours, a few seconds each.
+# A small library: plain colours, a few seconds each, and one that is long enough to stop halfway.
 docker exec "$name" sh -c '
   film() {
     mkdir -p "$(dirname "$1")"
-    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i "color=$2:s=320x180:d=5" -c:v libvpx-vp9 -deadline realtime -pix_fmt yuv420p "$1"
+    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i "color=$2:s=320x180:d=${3:-5}:r=${4:-25}" -c:v libvpx-vp9 -deadline realtime -pix_fmt yuv420p "$1"
   }
   film "/media/Films/Amber (2020)/Amber (2020).webm" orange
   film "/media/Films/Cobalt (2021)/Cobalt (2021).webm" blue
-  film "/media/Films/Moss (2022)/Moss (2022).webm" green
+  film "/media/Films/Moss (2022)/Moss (2022).webm" green 400 5
   film "/media/Shows/Slate (2023)/Season 01/Slate S01E01.webm" gray
   film "/media/Shows/Slate (2023)/Season 01/Slate S01E02.webm" gray'
 echo "The demo server is at http://localhost:${PORT:-8199}"
