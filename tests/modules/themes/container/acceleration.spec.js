@@ -1,20 +1,7 @@
 // What Lounge's settings say about hardware acceleration, on this device and on someone else's last one.
 import { ADMIN, VIEWER, call, signIn } from '../../../support/server.js';
-import { expect, test } from '../../../support/page.js';
+import { GPU, expect, test, withGpu } from '../../../support/page.js';
 
-// There is no GPU here, so the browser is made to say that it has one.
-const GPU = 'ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)';
-const withGpu = (page) =>
-  page.addInitScript((name) => {
-    const { getContext } = HTMLCanvasElement.prototype,
-      { getParameter } = WebGL2RenderingContext.prototype;
-    HTMLCanvasElement.prototype.getContext = function (kind, options) {
-      return getContext.call(this, kind, options && { ...options, failIfMajorPerformanceCaveat: false });
-    };
-    WebGL2RenderingContext.prototype.getParameter = function (what) {
-      return what === 0x9246 ? name : getParameter.call(this, what);
-    };
-  }, GPU);
 const label = (lounge) => lounge.root.getByRole('status', { name: 'Hardware Acceleration' });
 const last = async (who) => {
   const { token, id } = await signIn(who);
@@ -35,9 +22,8 @@ test('says that this device has none, and offers only backgrounds that do not mo
 });
 
 test.describe('without a background', () => {
-  test.use({ choices: { back: 'none' } });
-  test('names the GPU of this device, and tells the server', async ({ lounge, page }) => {
-    await withGpu(page);
+  test.use({ choices: { back: 'none' }, gpu: true });
+  test('names the GPU of this device, and tells the server', async ({ lounge }) => {
     await lounge.openSettings();
     await expect(label(lounge)).toContainText('Available on this device');
     await expect(label(lounge)).toContainText('WebGL 2 is rendered by the GPU: AMD Radeon RX 9070 XT.');

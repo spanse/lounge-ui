@@ -49,6 +49,64 @@ test('Flow turns', async ({ meter, page, lounge }) => {
   await expect(lounge.root.locator('.cap h2')).not.toHaveText(before);
 });
 
+test.describe('with hardware acceleration', () => {
+  test.use({ gpu: true });
+  test('the compositor turns Flow, always onwards', async ({ meter, page, lounge }) => {
+    const title = lounge.root.locator('.cap h2'),
+      turn = async (times, way) => {
+        for (let i = 0; i < times; i++) {
+          await page.mouse.wheel(0, way * 100);
+          await meter.wait(60);
+        }
+        await meter.wait(1500);
+      };
+    await page.mouse.move(700, 300);
+    // The first turn shows that this computer keeps up. After that the page leaves the movement to the compositor.
+    await turn(10, 1);
+    await page.evaluate(() => {
+      const cards = () =>
+        Array.from(document.querySelectorAll('#lounge .flow .slide')).filter((c) => getComputedStyle(c).transform !== 'none');
+      window.trail = { back: 0, planned: 0, frames: 0, order: true };
+      let last = new Map();
+      const look = () => {
+        const now = new Map(cards().map((c) => [c.dataset.id, new DOMMatrix(getComputedStyle(c).transform).m41]));
+        for (const [id, x] of now) if (last.has(id)) window.trail.back = Math.max(window.trail.back, x - last.get(id));
+        const xs = [...now.values()];
+        if (xs.some((x, i) => i && x <= xs[i - 1])) window.trail.order = false;
+        window.trail.frames++;
+        if (
+          cards()[0]
+            .getAnimations()
+            .some((a) => !a.animationName)
+        )
+          window.trail.planned++;
+        last = now;
+        setTimeout(look, 8);
+      };
+      look();
+    });
+    const before = await title.textContent(),
+      did = await meter.during(() => turn(12, 1)),
+      trail = await page.evaluate(() => ({ ...window.trail }));
+    meter.limit('frames that the page moved itself', did.frames, 6);
+    meter.limit('pixels that a card ever went back', trail.back, 1.5);
+    expect(trail.order, 'the cards keep their order').toBe(true);
+    expect(trail.planned, 'the compositor had the cards').toBeGreaterThan(20);
+    await expect(title).not.toHaveText(before);
+    // At rest the cards are where their titles say, with nothing left of the way.
+    const rest = await lounge.root.locator('.flow').evaluate((row) => {
+      const at = Array.from(row.children, (c) => Math.abs(new DOMMatrix(getComputedStyle(c).transform).m41)),
+        n = at.indexOf(Math.min(...at));
+      return {
+        off: at[n],
+        name: row.children[n].getAttribute('aria-label'),
+        left: row.children[n].getAnimations().filter((a) => !a.animationName).length,
+      };
+    });
+    expect(rest).toEqual({ off: 0, name: await title.textContent(), left: 0 });
+  });
+});
+
 test('goes from view to view', async ({ meter, lounge }) => {
   for (const name of ['Grid', 'List', 'Bookshelf', 'Flow']) {
     await smooth(

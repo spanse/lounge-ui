@@ -41,6 +41,7 @@
 - Without hardware acceleration, the buttons take their colours from the artwork behind the page. They had those that a theme chose for its own background.
 - An administrator whose own device cannot show a moving background can now still choose one for someone else.
 - Lounge no longer reads the whole library again when it comes back into view, unless something in it has changed.
+- **With hardware acceleration, the browser's compositor turns Flow** on its own, instead of a script in every frame. It moves as before, with less work for the CPU.
 - Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
 
 ## 1.11.0.0
