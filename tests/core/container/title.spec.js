@@ -124,3 +124,30 @@ test('offers to go on where a film was stopped', async ({ lounge }) => {
   await reveal(lounge);
   await expect(more(lounge).or(lounge.root).getByRole('button', { name: 'Play from the start' }).first()).toBeVisible();
 });
+
+const startDownload = async (lounge) => {
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  await lounge.root.getByRole('button', { name: 'Download', exact: true }).click();
+};
+
+test('downloads the file of a film', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), startDownload(lounge)]);
+  expect(file.suggestedFilename()).toBe('Moss (2022).webm');
+  expect(await file.failure()).toBe(null);
+  expect(page.context().pages()).toHaveLength(1);
+});
+
+test('gives the desktop app an address that the server accepts', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  // Only now, because Jellyfin's page expects much more of an app while it starts.
+  await page.evaluate(() => (window.NativeShell = { downloadFile: (file) => (window.asked = file) }));
+  await startDownload(lounge);
+  const { url, filename } = await page.evaluate(() => window.asked);
+  expect(filename).toBe('Moss (2022).webm');
+  // Opened outside the app, so only the address says who is asking.
+  expect((await fetch(url, { headers: { Range: 'bytes=0-9' } })).status).toBe(206);
+});

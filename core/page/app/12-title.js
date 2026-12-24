@@ -345,10 +345,11 @@ class Title extends Component {
   }
   download() {
     const { info } = this.state,
-      url = api().getItemDownloadUrl(info.Id),
+      // Not getItemDownloadUrl: it still sends the token as api_key, which Jellyfin 12 refuses.
+      url = api().getUrl('Items/' + info.Id + '/Download', { ApiKey: api().accessToken() }),
       shell = window.NativeShell;
     if (shell && shell.downloadFile) shell.downloadFile({ url, title: info.Name, filename: (info.Path || info.Name).split(/[\\/]/).pop() });
-    else outside(url);
+    else Object.assign(document.createElement('a'), { href: url, download: '' }).click();
   }
   // actions: on a phone, what a computer has beside this button.
   more(actions) {
