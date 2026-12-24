@@ -78,7 +78,7 @@ class Meter {
   /** Opens Lounge, and waits until it has nothing left to do. */
   async open() {
     await this.lounge.open();
-    await expect(this.lounge.root.locator('.cap h2, .scroll .tile, .l-desk h2').first()).toBeVisible();
+    await expect(this.lounge.root.locator('.cap h2, .scroll .tile, .scroll .line, .l-desk h2').first()).toBeVisible();
     await this.rest();
     await this.slower();
   }

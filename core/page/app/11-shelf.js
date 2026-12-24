@@ -143,6 +143,7 @@ class Shelf extends Component {
         this.forceUpdate();
       }
       this.show(this.goal, true);
+      this.setState({ top: this.box().scrollTop });
       p.onPass(this.goal);
     } else if (p.sel !== prev.sel && p.list[this.goal].id !== p.sel) this.go(this.find(p));
     else if (p.high !== prev.high || p.wide !== prev.wide || p.thin !== prev.thin) this.show(this.goal, true);

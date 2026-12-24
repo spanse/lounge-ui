@@ -26,10 +26,11 @@ extend(
         was = this.page(prev),
         now = this.page(s),
         main = this.mainBox.current;
-      if (was.join() === now.join())
-        return now[0] === 'list' && (prev.sort !== s.sort || prev.flip !== s.flip) && main && this.visible() && this.lively()
-          ? { places: moves.places(main) }
-          : null;
+      if (was.join() === now.join()) {
+        const order = this.order;
+        this.order = null;
+        return order && { order };
+      }
       // Worked out here because a list says it has arrived before the page as a whole has changed.
       const lists = was[0] === 'list' && now[0] === 'list';
       this.way = lists && this.depth(s) < this.depth(prev) ? -1 : 1;
@@ -40,8 +41,13 @@ extend(
     }
     turn(prev, copy) {
       if (!copy) return;
-      if (copy.places) {
-        moves.sort(this.mainBox.current, copy.places);
+      if (copy.order) {
+        // The shelves first draw what is on them now.
+        Promise.resolve()
+          .then(() => {
+            if (this.mainBox.current) moves.sort(this.mainBox.current, copy.order);
+          })
+          .catch((e) => console.warn('Lounge could not move the titles.', e));
         return;
       }
       const s = this.state,

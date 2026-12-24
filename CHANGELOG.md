@@ -10,6 +10,7 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
+- **Sorting is smoother.** Titles that make room for others slide out past the nearest edge, and only then do the others slide in. In Flow the whole row leaves upwards and the new one comes down.
 - On a phone, Curator's bars for how much of a series is there stay within the screen.
 - "3 daies ago" is now "3 days ago".
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.

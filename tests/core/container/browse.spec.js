@@ -234,3 +234,79 @@ test.describe('for someone who is no administrator', () => {
     await expect(lounge.root.locator('.foot button')).toHaveText(['Settings']);
   });
 });
+
+// Notes each movement as it starts: how far up or down it goes, in and out, and what it belongs to.
+const watch = (page) =>
+  page.evaluate(() => {
+    const real = Element.prototype.animate,
+      height = (f) => new DOMMatrix(f.transform === 'none' ? '' : f.transform).f;
+    window.moved = [];
+    Element.prototype.animate = function (frames, o) {
+      if (this.matches('.tile, .line, .l-spine, .slide .poster'))
+        window.moved.push({ from: height(frames[0]), to: height(frames[1]), delay: o.delay || 0, old: !!this.closest('.leaving') });
+      return real.call(this, frames, o);
+    };
+  });
+// Once everything is still, nothing of the last order is left, and every title is where it belongs.
+async function settled(lounge) {
+  await expect(lounge.root.locator('.leaving')).toHaveCount(0);
+  await expect
+    .poll(() => lounge.root.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length))
+    .toBe(0);
+}
+
+// Grid and List start with the newest title. Bookshelf and Flow stay with the one that was selected.
+for (const [name, where, shows] of [
+  ['Grid', '.tile .s', '2023'],
+  ['List', '.line', '2023'],
+  ['Bookshelf', '.l-desk .facts', '1986'],
+  ['Flow', '.scrub', '1141'],
+])
+  test.describe(`sorting in ${name}`, () => {
+    test.beforeEach(({ page }) => big(page));
+
+    test.describe('with full animations', () => {
+      test.use({ choices: { view: name, motion: 'Full', back: 'none' } });
+
+      test('sends the old titles out before the new ones come in', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        await settled(lounge);
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+        const moved = await page.evaluate(() => window.moved),
+          out = moved.filter((m) => m.delay === 0),
+          come = moved.filter((m) => m.delay > 200);
+        expect(out.length).toBeGreaterThan(2);
+        expect(come.length).toBeGreaterThan(2);
+        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest.
+        const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
+        expect(ways(out, (m) => m.to - m.from)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
+        expect(ways(come, (m) => m.to - m.from)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+        await settled(lounge);
+      });
+
+      test('ends in the right order after quick changes of mind', async ({ lounge }) => {
+        await lounge.open();
+        for (const by of ['Year', 'Rating', 'Added', 'Added', 'Year']) await sort(lounge, by).click();
+        await settled(lounge);
+        await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
+        await expect(lounge.root.locator(where).first()).toContainText(shows);
+      });
+    });
+
+    test.describe('with reduced animations', () => {
+      test.use({ choices: { view: name, motion: 'Reduced' } });
+
+      test('does not move anything', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.evaluate(() => window.moved)).toEqual([]);
+        await expect(lounge.root.locator('.leaving')).toHaveCount(0);
+      });
+    });
+  });

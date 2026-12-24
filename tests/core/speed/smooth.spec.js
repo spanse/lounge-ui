@@ -145,6 +145,23 @@ test.describe('in the grid', () => {
   });
 });
 
+for (const name of ['List', 'Bookshelf', 'Flow'])
+  test.describe('in ' + name, () => {
+    test.use({ choices: { motion: 'Full', view: name, back: 'none' } });
+
+    test('sorts in ' + name, async ({ meter, lounge }) => {
+      await smooth(
+        meter,
+        'sorting',
+        async () => {
+          await lounge.root.getByRole('group', { name: 'Sort' }).getByRole('button', { name: 'Year' }).click();
+          await meter.wait(1200);
+        },
+        { own: 300, layouts: 35 },
+      );
+    });
+  });
+
 test.describe('on a phone, four times slower than this computer', () => {
   const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
   test.use({ userAgent, viewport, isMobile, hasTouch, choices: { motion: 'Full', 'phone-view': 'Grid', back: 'none' } });

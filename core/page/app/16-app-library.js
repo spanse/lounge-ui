@@ -172,6 +172,8 @@ extend(
     sortBy(name) {
       const to = sortOf(name).same || name;
       this.jumped = null;
+      // Taken before the list goes back to its top.
+      this.order = this.mainBox.current && this.lively() ? moves.before(this.mainBox.current) : null;
       this.setState((s) => ({
         sort: to,
         flip: s.sort === to ? !s.flip : false,
