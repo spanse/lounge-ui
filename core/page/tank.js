@@ -115,7 +115,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     tex = {},
     size = { w: 1, h: 1 },
     targets = null,
-    weak = null; // whether this computer draws WebGL without a graphics card
+    weak = null; // whether WebGL would run without hardware acceleration
   let scale = 1,
     uploads = 0;
   const water = {
@@ -195,7 +195,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     gl.bindVertexArray(null);
     return { vao, n: g.n, data };
   };
-  // Without a graphics card the browser works out every pixel on the processor, which keeps a whole core busy for as long as
+  // Without hardware acceleration the browser works out every pixel on the processor, which keeps a whole core busy for as long as
   // the page is open. Lounge then shows its painted background. A browser may refuse WebGL there or only tell its name.
   function connect(el) {
     const kind = { alpha: false, antialias: false, powerPreference: 'high-performance' };
@@ -769,7 +769,7 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       stale = true;
       if (on) films(!document.hidden);
     },
-    // Returns false when this computer has no WebGL 2, or no graphics card for it, and the page then keeps its painted background.
+    // Returns false when this computer has no WebGL 2, or no hardware acceleration for it, and the page then keeps its painted background.
     start(el, onFail) {
       failed = onFail;
       if (canvas !== el || !gl) {

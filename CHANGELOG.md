@@ -28,7 +28,7 @@
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.
 - After another Pexels key is entered, the settings no longer say that it was not accepted.
 - **Lounge is much lighter while nobody touches it.** An unseen loading animation kept every page being drawn at full speed, also Jellyfin's own. The moving light of a theme takes less than half the work and looks the same.
-- **Without a graphics card, the background is a still picture** made from the chosen title. The moving one kept a whole processor core busy there.
+- **Without hardware acceleration in the browser, the background is a still picture** made from the chosen title. The moving one kept one or more processor cores busy there.
 - Lounge no longer reads the whole library again when it comes back into view, unless something in it has changed.
 - Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
 

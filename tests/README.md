@@ -60,7 +60,7 @@ Lounge has to stay light on old computers and phones. These tests use a made-up 
 |---|---|
 | [speed/start.spec.js](core/speed/start.spec.js) | Size of the download, requests, time to the first titles, and that Lounge does nothing while nobody uses it |
 | [speed/smooth.spec.js](core/speed/smooth.spec.js) | Work and late frames in every view, while scrolling, opening, sorting and searching, and on a slow phone. Movement may only use what the graphics card can do by itself |
-| [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the graphics card, and that it stops for a film and is left out without a graphics card |
+| [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the graphics card, and that it stops for a film and is left out without hardware acceleration |
 | [speed/memory.spec.js](core/speed/memory.spec.js) | Nothing is left behind after many pages, and posters are no larger than they are shown |
 
 - **Limits are about two to three times what was measured**, so they catch something that became slow, not small differences.
