@@ -78,6 +78,9 @@
   align-items: center;
   min-height: 27px;
 }
+#lounge .tuning .l-wrong {
+  margin-top: 12px;
+}
 #lounge .l-types .l-seal {
   margin-right: 9px;
 }
