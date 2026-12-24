@@ -29,7 +29,8 @@ I check every change to Lounge against this page.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it.
 - **Back also stops a film that is still loading**, and leads to the page it was started from.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
-- **Settings asks before leaving the library.** Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
+- **Settings asks before leaving the library**, and leads to Lounge's settings or Jellyfin's. Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
+- **Lounge's settings are one page in one column.** What needs explaining says so on its own button, so no text comes or goes when another choice is made. What only some backgrounds need is at the end of the page, where it moves nothing. What cannot be used now is dimmed.
 - **What is selected now is highlighted**, in the menu and among the episodes.
 - **In Bookshelf, the chosen case has a place beside the shelves.** Its gap on the shelf stays empty until it goes back.
 

@@ -44,9 +44,8 @@ for (const [kind, subjects, wanted] of [
   test.describe('a ' + kind, () => {
     test.use({ choices: { back: 'daily', subjects } });
     test(`shows a ${kind} behind the page`, async ({ lounge, page }) => {
-      await lounge.openSettings();
-      await expect(section(lounge).locator('.by')).toBeVisible();
-      await lounge.root.getByRole('button', { name: 'Show only the background' }).click();
+      await lounge.open();
+      await lounge.leaveAlone();
       const middle = async () => {
         const shot = (await page.screenshot({ clip: { x: 440, y: 150, width: 400, height: 200 } })).toString('base64');
         return page.evaluate(async (data) => {
@@ -102,9 +101,8 @@ test('keeps the chosen subjects for the account', async ({ lounge, page }) => {
 });
 
 test('shows only the background, with its credit and the arrow keys', async ({ lounge, page }) => {
-  await lounge.openSettings();
-  await expect(section(lounge).locator('.by')).toBeVisible();
-  await lounge.root.getByRole('button', { name: 'Show only the background' }).click();
+  await lounge.open();
+  await lounge.leaveAlone();
   const placard = lounge.root.locator('.placard');
   await expect(placard.locator('h2')).toHaveText('Picture of the day');
   await expect(placard.locator('.by')).toHaveText('Ada, CC BY 4.0, Wikimedia Commons');
@@ -160,11 +158,11 @@ test('says what went wrong', async ({ lounge, page }) => {
 
 test('tells an administrator about the Pexels key', async ({ lounge, page }) => {
   await lounge.openSettings();
-  await expect(section(lounge)).toContainText('Videos need a free Pexels key. Open the plugin page');
+  await expect(section(lounge)).toContainText('Videos need a free Pexels key. Open the plugin’s settings');
   await page.route(isAsked, (route) => route.fulfill({ json: answer({ KeyRefused: true }) }));
   await section(lounge).getByRole('button', { name: 'Show another' }).click();
   await expect(section(lounge)).toContainText('Pexels did not accept the key.');
-  await section(lounge).getByRole('button', { name: 'Open the plugin page' }).click();
+  await section(lounge).getByRole('button', { name: 'Open the plugin’s settings' }).click();
   await expect(page.locator('#LoungePexelsKey')).toBeVisible();
 });
 

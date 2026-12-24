@@ -1,8 +1,0 @@
-/* Whose settings: the chosen person is lit, like everything that is on. */
-#lounge .l-folk button {
-  height: 44px;
-  font-size: 18px;
-}
-#lounge .l-folk button:disabled {
-  cursor: default;
-}

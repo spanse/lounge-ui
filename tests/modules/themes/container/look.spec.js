@@ -133,6 +133,15 @@ test.describe('on a phone', () => {
       .locator('.l-card, .l-types')
       .evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().right > innerWidth).length);
     expect(wide).toBe(0);
+    // Nor any name wider than its button, or a word broken in two.
+    const cut = await lounge.root
+      .locator('.l-choice b')
+      .evaluateAll((all) =>
+        all
+          .filter((el) => el.scrollWidth > el.clientWidth + 1 || (!el.textContent.includes(' ') && el.offsetHeight > 30))
+          .map((el) => el.textContent),
+      );
+    expect(cut).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });

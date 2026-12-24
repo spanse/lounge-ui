@@ -6,6 +6,8 @@ const length = (ticks) => {
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 };
 const plural = (n, word) => n.toLocaleString() + ' ' + (n === 1 ? word : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' : word + 's');
+// "a", "a and b", or "a, b and c".
+const spoken = (parts) => parts.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const joined = (parts) => parts.filter(Boolean).join('  ·  ');
 // The same, where a new line can start between two parts but not within one.
 const whole = (text) =>
