@@ -1,10 +1,9 @@
 // Playing a film: Lounge asks Jellyfin's own player, and dresses its controls.
 import { ADMIN, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
-import { change, library, unwatched } from './library.js';
+import { change, library } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
-test.beforeEach(unwatched);
 const player = (page) => page.locator('#videoOsdPage:not(.hide)');
 const named = (page, name) => page.locator('.l-named-button', { hasText: name }).first();
 

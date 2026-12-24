@@ -1,11 +1,12 @@
 // Opens Lounge and chooses themes, as someone at the screen would.
 import { expect, test as base } from '@playwright/test';
+import { unwatched } from './library.js';
 import { ADMIN, VIEWER, call, signIn } from './server.js';
 
 export const test = base.extend({
   // What the account has chosen before the test, on top of the usual.
   choices: [{}, { option: true }],
-  // Every test starts with the default theme, and fails if the page reports an error.
+  // Every test starts with the default theme and nothing watched, and fails if the page reports an error.
   lounge: async ({ page, choices }, use) => {
     for (const who of [ADMIN, VIEWER]) {
       const { token, id } = await signIn(who);
@@ -22,6 +23,7 @@ export const test = base.extend({
       };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });
     }
+    await unwatched();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));

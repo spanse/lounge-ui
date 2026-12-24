@@ -1,5 +1,4 @@
 // The moving background, which is most of the work for the graphics card. There is none here, so this counts what one would be asked.
-import { unwatched } from '../container/library.js';
 import { expect, test } from './measure.js';
 
 test.use({ choices: { motion: 'Full', view: 'Flow', back: 'film' } });
@@ -45,7 +44,6 @@ test('stops on other pages', async ({ meter, page }) => {
 
 test.describe('while a film plays', () => {
   test.use({ large: false, choices: { motion: 'Full', view: 'Grid', back: 'film' } });
-  test.beforeEach(unwatched);
   test('leaves the graphics card to the film', async ({ meter, page, lounge }) => {
     await meter.open();
     await lounge.openTitle('Moss');

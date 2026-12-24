@@ -2,9 +2,8 @@
 import { ADMIN, VIEWER, must, signIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
 import { expect, test } from '../../support/page.js';
-import { change, library, unwatched } from './library.js';
+import { change, library } from '../../support/library.js';
 
-test.beforeEach(unwatched);
 const ALL = ['Amber (2020)', 'Cobalt (2021)', 'Moss (2022)', 'Slate'];
 const heading = (lounge) => lounge.root.locator('.bar h1');
 const sort = (lounge, name) => lounge.root.getByRole('group', { name: 'Sort' }).getByRole('button', { name });

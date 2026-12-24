@@ -2,11 +2,9 @@
 import { devices } from '@playwright/test';
 import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
-import { unwatched } from './library.js';
 
 const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
 test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
-test.beforeEach(unwatched);
 const tab = (lounge, name) => lounge.root.locator('.l-tabbar button', { hasText: name });
 const menu = (lounge) => lounge.root.locator('.side');
 const heading = (lounge) => lounge.root.locator('.l-top-bar h1');

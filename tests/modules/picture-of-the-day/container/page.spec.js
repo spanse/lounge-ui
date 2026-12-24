@@ -66,13 +66,15 @@ for (const [kind, subjects, wanted] of [
 
 test('shows another, and stays with it', async ({ lounge, page }) => {
   await lounge.openSettings();
+  // Until the server has it, the latest one of any subject is shown.
+  await expect(title(lounge)).toHaveText(/^Picture aquarium-/);
   const first = await title(lounge).textContent();
   await section(lounge).getByRole('button', { name: 'Show another' }).click();
   // The last one is shown until the next is there.
   await expect(section(lounge).getByRole('status')).toHaveCount(0);
   await expect(title(lounge)).not.toHaveText(first);
+  await expect(title(lounge)).toHaveText(/^Picture aquarium-/);
   const second = await title(lounge).textContent();
-  expect(second).toMatch(/^Picture aquarium-/);
   await page.reload();
   await lounge.openSettings();
   await expect(title(lounge)).toHaveText(second);

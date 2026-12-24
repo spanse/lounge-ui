@@ -1,5 +1,5 @@
 // The demo library, and putting back what a test changed in it.
-import { ADMIN, call, must, signIn } from '../../support/server.js';
+import { ADMIN, call, must, signIn } from './server.js';
 
 /** Every film and series by name, with its id. */
 export async function library() {

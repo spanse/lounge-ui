@@ -83,7 +83,7 @@ test.describe('with full animations', () => {
     await clip(page).click();
     await expect(clip(page)).toHaveCount(0);
     await page.reload();
-    await expect(lounge.root.locator('.bar h1')).toBeVisible({ timeout: 30000 });
+    await expect(lounge.root.locator('.bar h1').first()).toBeVisible({ timeout: 30000 });
     await expect(page.locator('#lounge-cover')).toHaveCount(0);
     await expect(clip(page)).toHaveCount(0);
   });

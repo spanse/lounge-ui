@@ -1,10 +1,9 @@
 // A title's own page: what can be done with a film, a series and an episode.
 import { ADMIN, call, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
-import { change, data, library, unwatched } from './library.js';
+import { change, data, library } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
-test.beforeEach(unwatched);
 const more = (lounge) => lounge.root.getByRole('group', { name: 'More for this title' });
 const reveal = (lounge) => lounge.root.locator('.title .acts').getByRole('button', { name: /^More/ }).first().click();
 
