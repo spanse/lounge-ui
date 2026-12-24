@@ -17,9 +17,9 @@ REPO = "https://github.com/spanse/lounge-ui"
 ROOT = Path(__file__).resolve().parent.parent
 folder, address = (Path(sys.argv[1]), sys.argv[2]) if len(sys.argv) == 3 else (None, None)
 
-meta = json.loads((ROOT / "plugin/meta.json").read_text())
+meta = json.loads((ROOT / "core/server/meta.json").read_text())
 version = meta["version"]
-project = (ROOT / "plugin/Jellyfin.Plugin.Lounge.csproj").read_text()
+project = (ROOT / "core/server/Jellyfin.Plugin.Lounge.csproj").read_text()
 if f"<Version>{version}</Version>" not in project:
     raise SystemExit("meta.json and the .csproj have different versions.")
 

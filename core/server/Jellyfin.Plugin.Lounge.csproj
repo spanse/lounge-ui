@@ -15,11 +15,11 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="settings.html" LogicalName="settings.html" />
-    <Compile Include="..\modules\*\loader\*.cs;..\modules\*\server\*.cs" LinkBase="Modules" />
-    <EmbeddedResource Include="..\modules\themes\theme.schema.json" LogicalName="theme.schema.json" />
-    <EmbeddedResource Include="..\skin\*.js;..\skin\vendor\*;..\skin\fonts\*" LogicalName="skin/%(Filename)%(Extension)" />
-    <!-- Joined into lounge.js and lounge.css, in the order of their names. See SkinFiles.cs. -->
-    <EmbeddedResource Include="..\skin\app\*.js;..\modules\*\loader\*.js;..\modules\*\page\*.js" LogicalName="skin/lounge.js/%(Filename)" />
-    <EmbeddedResource Include="..\skin\styles\*.css;..\modules\*\loader\*.css;..\modules\*\page\*.css" LogicalName="skin/lounge.css/%(Filename)" />
+    <Compile Include="..\..\modules\*\server\*.cs" LinkBase="Modules" />
+    <EmbeddedResource Include="..\..\modules\themes\theme.schema.json" LogicalName="theme.schema.json" />
+    <EmbeddedResource Include="..\page\*.js;..\page\vendor\*;..\page\fonts\*" LogicalName="page/%(Filename)%(Extension)" />
+    <!-- Joined into lounge.js and lounge.css, in the order of their names. See PageFiles.cs. -->
+    <EmbeddedResource Include="..\page\app\*.js;..\..\modules\*\page\*.js" LogicalName="page/lounge.js/%(Filename)" />
+    <EmbeddedResource Include="..\page\styles\*.css;..\..\modules\*\page\*.css" LogicalName="page/lounge.css/%(Filename)" />
   </ItemGroup>
 </Project>

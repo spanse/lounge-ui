@@ -63,7 +63,7 @@ public class PageInjector(ILogger<PageInjector> logger) : IStartupFilter
             if (end >= 0)
             {
                 // Relative, so it also works when Jellyfin runs under a base URL.
-                var tag = $"<script defer src=\"../Lounge/files/start.js?v={SkinFiles.Version}\"></script>";
+                var tag = $"<script defer src=\"../Lounge/files/start.js?v={PageFiles.Version}\"></script>";
                 bytes = Encoding.UTF8.GetBytes(html.Insert(end, tag));
                 response.ContentLength = bytes.Length;
                 response.Headers.Remove("ETag");

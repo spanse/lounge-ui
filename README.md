@@ -114,8 +114,8 @@ The code is under the [GNU General Public License v3.0](LICENSE). These parts ke
 - **Footage** in `modules/themes/official/aquarium/`: Creative Commons. [Its credits](modules/themes/official/aquarium/CREDITS.md) name each author.
 - **Photographs** in the screenshots: listed in the [picture credits](docs/images/CREDITS.md).
 - **Photographs** in `modules/themes/official/deep-space/`: NASA. [Its credits](modules/themes/official/deep-space/CREDITS.md) name each picture.
-- **Fonts**: Jost in `skin/fonts/`, Sansita Swashed in `modules/themes/official/aquarium/`, and Oxanium in `modules/themes/official/deep-space/`, all under the SIL Open Font License.
-- **Preact** in `skin/vendor/`: MIT licence.
+- **Fonts**: Jost in `core/page/fonts/`, Sansita Swashed in `modules/themes/official/aquarium/`, and Oxanium in `modules/themes/official/deep-space/`, all under the SIL Open Font License.
+- **Preact** in `core/page/vendor/`: MIT licence.
 
 Lounge is an independent project. It is not made or endorsed by the Jellyfin project.
 

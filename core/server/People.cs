@@ -18,7 +18,7 @@ public class People(IApplicationPaths paths, ILogger<People> logger)
     /// <summary>The most that is kept for one account, in characters.</summary>
     public const int Most = 65536;
 
-    // The page's own names for them, see skin/app/15-memory.js. A phone has its own view and clutter.
+    // The page's own names for them, see core/page/app/15-memory.js. A phone has its own view and clutter.
     private static readonly HashSet<string> _known = new(StringComparer.Ordinal)
     {
         "theme", "looks", "subjects", "back", "sound", "motion", "posters", "clips", "speech", "view", "clutter", "phone-view", "phone-clutter"

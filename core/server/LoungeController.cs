@@ -36,7 +36,7 @@ public class LoungeController(People people) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult Files(string name)
     {
-        var file = SkinFiles.Find(name);
+        var file = PageFiles.Find(name);
         if (file is null)
         {
             return NotFound();

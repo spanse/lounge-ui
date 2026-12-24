@@ -16,12 +16,12 @@ class Component {
 }
 const { Curator, Sources, KINDS, UNITS, SKIPPED, COMPARED, ago, isNew } = run(
   [
-    'skin/sounds.js',
-    'skin/app/01-icons.js',
-    'modules/themes/loader/02-theme.js',
-    'skin/app/03-options.js',
-    'skin/app/04-helpers.js',
-    'skin/app/09-pictures.js',
+    'core/page/sounds.js',
+    'core/page/app/01-icons.js',
+    'modules/themes/page/02-theme.js',
+    'core/page/app/03-options.js',
+    'core/page/app/04-helpers.js',
+    'core/page/app/09-pictures.js',
     HERE + 'page/13-curator.js',
     HERE + 'page/13-curator-sources.js',
     HERE + 'page/13-curator-words.js',
@@ -241,8 +241,8 @@ test('does not use a source that has no key yet', () => {
 /* where things are */
 test('Curator is styled in its own folder', () => {
   const own = /\.(curator|kinds|finds|found|tally|part|part-of|sources|source|choose|refs|seek|unsure|compared)\b(?!-)/;
-  for (const file of names('skin/styles/')) {
-    const css = read('skin/styles/' + file).replace(/\/\*.*?\*\//gs, '');
+  for (const file of names('core/page/styles/')) {
+    const css = read('core/page/styles/' + file).replace(/\/\*.*?\*\//gs, '');
     // A list of everything that scrolls, or that can be clicked, may name it among others.
     for (const [, rule] of css.matchAll(/([^{}]+)\{/g)) assert.ok(!rule.split(',').every((s) => own.test(s)), file + ': ' + rule.trim());
   }

@@ -1,4 +1,4 @@
-skin/vendor/
+core/page/vendor/
 dist/
 # A theme that cannot be read, on purpose.
 tests/modules/themes/container/fixtures/broken/

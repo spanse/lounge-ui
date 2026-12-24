@@ -37,13 +37,13 @@ for (const name of ['DARK', 'BACKDROP', 'VIVID', 'PALE'])
   });
 test('the accent of a theme that gives none', () =>
   assert.equal(
-    read(HERE + 'loader/ThemeRules.cs').match(/Usual = "([^"]+)"/)[1],
+    read(HERE + 'server/ThemeRules.cs').match(/Usual = "([^"]+)"/)[1],
     code.shades({}, { vivid: () => false, dark: () => false, ink: () => false }).accent,
   ));
 test('the types that have an icon', () => same(Object.keys(code.SEALS), ['official', ...rule('type').enum]));
 test('the kinds of tone', () => {
   same(code.VOICES, rule('sounds.voice').enum);
-  for (const voice of code.VOICES) assert.ok(read('skin/sounds.js').includes(`'${voice}'`), voice);
+  for (const voice of code.VOICES) assert.ok(read('core/page/sounds.js').includes(`'${voice}'`), voice);
 });
 test('the icons', () => same(Object.keys(code.ICONS), rule('icons').propertyNames.enum));
 test('the categories', () => same([...code.PLACES, 'shared'], Object.keys(rule('categories').properties)));
@@ -53,12 +53,12 @@ test('the steps of Clutter', () =>
     rule('settings.clutter').enum,
   ));
 test('the sounds', () => {
-  const text = read('skin/sounds.js'),
+  const text = read('core/page/sounds.js'),
     plain = [...text.match(/const PLAIN = {\n(.*?)\n  };/s)[1].matchAll(/^    (\w+):/gm)].map((m) => m[1]);
   same([...plain, ...words(text, 'EXTRA'), 'voice'], Object.keys(rule('sounds').properties));
 });
 test('the settings a theme can start with', () => {
-  const preset = read(HERE + 'loader/02-theme.js').match(/function preset.*?\n}/s)[0];
+  const preset = read(HERE + 'page/02-theme.js').match(/function preset.*?\n}/s)[0];
   same(new Set([...preset.matchAll(/\bs\.(\w+)/g)].map((m) => m[1])), Object.keys(rule('settings').properties));
 });
 test('the subjects of the picture of the day', () => {
@@ -68,7 +68,7 @@ test('the subjects of the picture of the day', () => {
 });
 
 test('the first theme', () => {
-  const first = read(HERE + 'loader/Themes.cs').match(/First = "([^"]+)"/)[1];
+  const first = read(HERE + 'server/Themes.cs').match(/First = "([^"]+)"/)[1];
   assert.equal(code.account.first, first);
   assert.ok(read(HERE + `official/${first}/theme.json`));
 });
@@ -95,7 +95,7 @@ test('every option is tested with a good and a bad value', () => {
 });
 
 test('every value of a look has its styles', () => {
-  const css = read(HERE + 'loader/20-theme-options.css');
+  const css = read(HERE + 'page/20-theme-options.css');
   // The first value of each list is how the page looks without a class.
   const classes = { shape: 'SHAPES', corners: 'CORNERS', buttons: 'BUTTONS', moves: 'MOVEMENTS' };
   for (const [prefix, list] of Object.entries(classes)) for (const v of code[list].slice(1)) assert.ok(css.includes(`.${prefix}-${v}`), v);
@@ -105,9 +105,9 @@ test('every value of a look has its styles', () => {
 });
 
 test('nothing about the options of a theme is styled anywhere else', () => {
-  for (const file of readdirSync(new URL('skin/styles/', ROOT)))
+  for (const file of readdirSync(new URL('core/page/styles/', ROOT)))
     assert.equal(
-      read('skin/styles/' + file).match(/\.(shape|hover|corners|buttons|moves|edge)-\w+|\.i-\w+|\.l-(card|framed|moored|matt)\b/)?.[0],
+      read('core/page/styles/' + file).match(/\.(shape|hover|corners|buttons|moves|edge)-\w+|\.i-\w+|\.l-(card|framed|moored|matt)\b/)?.[0],
       undefined,
       file,
     );

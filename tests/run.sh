@@ -14,7 +14,7 @@ unit() {
   else
     # shellcheck disable=SC2086
     docker run --rm -v "$PWD:/src:ro" -v lounge-nuget:/root/.nuget $DOCKER_ARGS mcr.microsoft.com/dotnet/sdk:10.0 sh -c '
-      mkdir -p /work/tests && cp -r /src/plugin /src/skin /src/modules /work/ && cp -r /src/tests/core /src/tests/modules /src/tests/support /work/tests/ &&
+      mkdir -p /work/tests && cp -r /src/core /src/modules /work/ && cp -r /src/tests/core /src/tests/modules /src/tests/support /work/tests/ &&
       dotnet test /work/tests/support --nologo'
   fi
 }

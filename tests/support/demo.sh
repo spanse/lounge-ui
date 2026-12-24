@@ -10,7 +10,7 @@ if [ "$1" = stop ]; then
   docker rm --force --volumes "$name" >/dev/null 2>&1 || true
   exit
 fi
-version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' plugin/Jellyfin.Plugin.Lounge.csproj)
+version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' core/server/Jellyfin.Plugin.Lounge.csproj)
 [ -d "dist/Lounge_$version" ] || { echo "Run scripts/build.sh first." >&2 && exit 1; }
 docker rm --force --volumes "$name" >/dev/null 2>&1 || true
 docker create --name "$name" --publish "127.0.0.1:${PORT:-8199}:8096" "jellyfin/jellyfin:${JELLYFIN:-12.4}" >/dev/null

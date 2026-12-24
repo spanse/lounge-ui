@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the formatting of the interface
-        run: npx --yes prettier@3 --check skin "modules/**/*.{js,json,css}" "tests/**/*.{js,mjs,json}"
+        run: npx --yes prettier@3 --check core/page "modules/**/*.{js,json,css}" "tests/**/*.{js,mjs,json}"
       - name: Unit tests
         run: tests/run.sh unit
       - name: Build the plugin
