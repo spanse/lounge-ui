@@ -309,12 +309,7 @@ class Flow extends Component {
   free() {
     const lite = !simple && document.documentElement.classList.contains('lounge-lite');
     return (
-      !calm &&
-      !(this.grip && this.dragged) &&
-      this.seen >= 20 &&
-      this.slow < 0.2 &&
-      !lite &&
-      !!(tank && tank.known && tank.known.accelerated)
+      !calm && !(this.grip && this.dragged) && this.seen >= 20 && this.slow < 0.2 && !lite && !!(acceleration() || NO_WEBGL).accelerated
     );
   }
   // Works out the whole way to the goal at once, in the same steps as advance, and gives it to each card as keyframes.

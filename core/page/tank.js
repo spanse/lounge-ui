@@ -116,7 +116,8 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
     tex = {},
     size = { w: 1, h: 1 },
     targets = null,
-    hardware = null; // whether WebGL 2 is hardware-accelerated, and what renders it, once that is known
+    hardware = null, // whether WebGL 2 is hardware-accelerated, and what renders it, once that is known
+    learning = null; // the answer to that, while it is being found out and after
   let scale = 1,
     uploads = 0;
   const water = {
@@ -817,28 +818,30 @@ o=vec4(s+(h2(px+fract(uT)*91.)-.5)/200.,smoothstep(0.,-1.2,d)*floor(r.y)/100.);}
       stale = true;
       if (on) films(!document.hidden);
     },
-    // Whether this device has hardware-accelerated WebGL 2, and what renders it. Without a background nothing has asked for WebGL
-    // yet, so a context is made to find out, and given back at once.
-    get acceleration() {
-      if (!hardware) {
-        const found = accelerated(document.createElement('canvas'));
-        if (found) release(found);
-      }
-      return hardware;
-    },
-    // The same without holding up the page. Null in known until something has found out.
-    async learn() {
-      if (!hardware && window.OffscreenCanvas && window.Worker)
-        try {
-          const renderer = await asked();
-          hardware = hardware || judged(renderer);
-        } catch (e) {
-          // Found out on the page instead.
-        }
-      return api.acceleration;
-    },
+    // Whether this device has hardware-accelerated WebGL 2, and what renders it. Null until something has found out: a moving
+    // background when it starts, or learn, without holding up the page.
     get known() {
       return hardware;
+    },
+    learn() {
+      learning =
+        learning ||
+        (async () => {
+          let renderer;
+          if (!hardware && window.OffscreenCanvas && window.Worker)
+            try {
+              renderer = await asked();
+            } catch (e) {
+              // Found out on the page instead.
+            }
+          if (!hardware && renderer !== undefined) hardware = judged(renderer);
+          if (!hardware) {
+            const found = accelerated(document.createElement('canvas'));
+            if (found) release(found);
+          }
+          return hardware;
+        })();
+      return learning;
     },
     // Returns false when this device has no hardware-accelerated WebGL 2, and the page then keeps its painted background.
     start(el, onFail) {

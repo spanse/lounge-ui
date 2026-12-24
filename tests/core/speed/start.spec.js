@@ -69,8 +69,8 @@ test('does nothing while nothing happens', async ({ meter }) => {
   await meter.time('script in 3 seconds', idle.script, 30);
 });
 
-test('finds out about hardware acceleration without holding up the page', async ({ meter, page }) => {
-  await page.addInitScript(() => {
+const countContexts = (page) =>
+  page.addInitScript(() => {
     const { getContext } = HTMLCanvasElement.prototype;
     window.contexts = 0;
     HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
@@ -78,9 +78,19 @@ test('finds out about hardware acceleration without holding up the page', async 
       return getContext.call(this, kind, ...options);
     };
   });
+
+test('finds out about hardware acceleration without holding up the page', async ({ meter, page }) => {
+  await countContexts(page);
   const told = page.waitForRequest((r) => r.url().endsWith('/Lounge/Settings/Device'));
   await meter.open();
   expect((await told).postDataJSON().Renderer).toMatch(/swiftshader/i);
+  expect(await page.evaluate(() => window.contexts), 'WebGL contexts made on the page').toBe(0);
+});
+
+test('nor when the settings are opened before that', async ({ lounge, page }) => {
+  await countContexts(page);
+  await lounge.openSettings();
+  await expect(lounge.root.getByRole('status', { name: 'Hardware Acceleration' })).toContainText('Not available on this device');
   expect(await page.evaluate(() => window.contexts), 'WebGL contexts made on the page').toBe(0);
 });
 

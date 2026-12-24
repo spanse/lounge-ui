@@ -120,27 +120,31 @@ extend(
     accelerationSettings() {
       const { guest } = this.state,
         device = guest ? guest.device : null,
+        own = acceleration(),
         { accelerated, renderer } = guest
           ? { accelerated: device && device.Accelerated, renderer: device && device.Renderer }
-          : acceleration(),
+          : own || NO_WEBGL,
         gpu = gpuName(renderer);
+      if (!guest && !own) tank.learn().then(() => this.gone || this.forceUpdate());
       const from = device && [device.Client, device.Name].filter(Boolean).join(' on ');
       const says =
         guest && !device
           ? ['unknown', 'Not known yet', 'The next device that opens Lounge as ' + guest.name + ' reports it to the server.']
-          : accelerated
-            ? ['yes', 'Available', 'WebGL 2 is rendered by the GPU' + (gpu ? ': ' + gpu : '') + '.']
-            : [
-                'no',
-                'Not available',
-                (gpu
-                  ? 'WebGL 2 is rendered in software, on the CPU: ' + gpu + '. '
-                  : 'The browser offers no hardware-accelerated WebGL 2. ') +
-                  'Lounge shows a still background in place of a moving one. ' +
-                  (guest
-                    ? ''
-                    : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
-              ];
+          : !guest && !own
+            ? ['unknown', 'Checking', 'Asking the browser what renders WebGL 2.']
+            : accelerated
+              ? ['yes', 'Available', 'WebGL 2 is rendered by the GPU' + (gpu ? ': ' + gpu : '') + '.']
+              : [
+                  'no',
+                  'Not available',
+                  (gpu
+                    ? 'WebGL 2 is rendered in software, on the CPU: ' + gpu + '. '
+                    : 'The browser offers no hardware-accelerated WebGL 2. ') +
+                    'Lounge shows a still background in place of a moving one. ' +
+                    (guest
+                      ? ''
+                      : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
+                ];
       return setting(
         'Hardware Acceleration',
         'Moving backgrounds need WebGL 2 with hardware acceleration: a GPU, and a browser or app that uses it.',
@@ -151,7 +155,11 @@ extend(
           h(
             'div',
             null,
-            h('h3', null, says[1] + (guest ? (device ? ' on the last connected device of ' + guest.name : '') : ' on this device')),
+            h(
+              'h3',
+              null,
+              says[1] + (guest ? (device ? ' on the last connected device of ' + guest.name : '') : own ? ' on this device' : ''),
+            ),
             h('p', null, says[2]),
             device &&
               h(
