@@ -16,8 +16,8 @@ test('asks little of the graphics card for each picture', async ({ meter, page, 
   await quiet();
   const did = await meter.during(() => meter.wait(3000));
   expect(did.draws, 'the background moves').toBeGreaterThan(50);
-  // It moves slowly, so 30 pictures a second are enough whatever the screen shows.
-  meter.limit('drawing steps in a second', (did.draws / did.time) * 1000, 14 * 34);
+  // It moves slowly, so 20 pictures a second are enough whatever the screen shows.
+  meter.limit('drawing steps in a second', (did.draws / did.time) * 1000, 14 * 23);
   meter.limit('pictures sent to the graphics card', did.uploads, 0);
   await meter.time('script for each frame', did.work / did.frames, 2);
   meter.limit('layouts', did.layouts, 1);
@@ -38,6 +38,18 @@ test.describe('on a very sharp screen', () => {
     });
     await meter.open();
     meter.limit('pixels drawn for each on the page', await share(lounge), 1.5);
+  });
+});
+
+test.describe('without a graphics card', () => {
+  test.use({ moving: false });
+  test('is a picture that does not move', async ({ meter, page, lounge }) => {
+    await meter.open();
+    await expect(page.locator('html.lounge-tank')).toHaveCount(0);
+    await expect(lounge.root.locator('.scene canvas')).toHaveCount(1);
+    await meter.wait(1500);
+    meter.limit('drawing steps', (await meter.during(() => meter.wait(1500))).draws, 0);
+    expect(await page.evaluate(() => window.LoungeTank.running)).toBe(false);
   });
 });
 

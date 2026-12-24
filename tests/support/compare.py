@@ -43,6 +43,8 @@ def serve(ctx, who, folder):
         route.fulfill(json=said)
 
     ctx.route('**/Lounge/files/**', files)
+    # Jellyfin measures the speed of the line with files of some megabytes whenever it likes, which would look like a cost.
+    ctx.route('**/Playback/BitrateTest**', lambda r: r.fulfill(body=b'0' * 1000))
     ctx.route('**/Lounge/Me', me)
     ctx.route('**/Lounge/Settings/**', lambda r: r.fulfill(json={'Stamp': 0, 'Settings': {'theme': who, 'looks': {}}}))
 
@@ -90,6 +92,8 @@ def once(p, who, folder):
     try:
         serve(ctx, who, folder)
         page = ctx.pages[0]
+        if os.environ.get('TANK'):  # the moving background, also without a graphics card
+            page.add_init_script('window.LoungeTankAnyway = true')
         cdp = ctx.new_cdp_session(page)
         cdp.send('Performance.enable')
         cdp.send('Network.enable')

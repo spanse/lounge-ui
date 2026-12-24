@@ -32,6 +32,57 @@ test('is on Jellyfin’s home page and nowhere else', async ({ lounge, page }) =
   await expect(on(page)).toHaveCount(0);
 });
 
+test('leaves nothing moving that cannot be seen', async ({ lounge, page }) => {
+  // Such a movement makes the browser draw the whole page again for every frame, for as long as it is open.
+  await page.addInitScript(() => {
+    const real = Element.prototype.animate;
+    window.moving = [];
+    Element.prototype.animate = function (...how) {
+      const made = real.apply(this, how);
+      window.moving.push(made);
+      return made;
+    };
+  });
+  await lounge.open();
+  await expect(page.locator('#lounge-cover')).toHaveCount(0);
+  expect(await page.evaluate(() => window.moving.length), 'movements since the start').toBeGreaterThan(0);
+  const unseen = () => window.moving.filter((a) => a.playState === 'running' && !a.effect.target.isConnected).length;
+  await expect.poll(() => page.evaluate(unseen)).toBe(0);
+});
+
+test('reads the library again only after something has changed', async ({ lounge, page }) => {
+  const asked = [];
+  page.on('request', (r) => /\/(Items|UserViews|UserItems\/Resume|Shows\/NextUp)\?/.test(r.url()) && asked.push(r.url()));
+  await lounge.open();
+  await lounge.row('Films').click();
+  const visit = async (meanwhile = () => {}) => {
+    await page.evaluate(() => (location.hash = '#/mypreferencesmenu'));
+    await expect(on(page)).toHaveCount(0);
+    await meanwhile();
+    asked.length = 0;
+    // The settings are asked for at every return, after which the library would have been as well.
+    const back = page.waitForResponse((r) => r.url().includes('/Lounge/Settings/'));
+    await page.evaluate(() => (location.hash = '#/home'));
+    await (await back).finished();
+    await expect(on(page)).toBeAttached();
+  };
+  await expect(async () => {
+    await visit();
+    expect(asked).toEqual([]);
+  }).toPass();
+  const { token, id } = await signIn(ADMIN),
+    moss = (await call(`/Items?userId=${id}&recursive=true&includeItemTypes=Movie&searchTerm=Moss`, { token })).data.Items[0].Id,
+    favourite = (method) => call(`/UserFavoriteItems/${moss}?userId=${id}`, { token, method }),
+    count = lounge.root.locator('.side .row', { hasText: 'Favourites' }).first();
+  await expect(count).toContainText('0');
+  try {
+    await visit(() => favourite('POST'));
+    await expect(count).toContainText('1');
+  } finally {
+    await favourite('DELETE');
+  }
+});
+
 test('is shown only to the accounts that were chosen', async ({ lounge }) => {
   const viewer = await signIn(VIEWER);
   await withSettings(

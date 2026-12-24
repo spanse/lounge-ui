@@ -60,13 +60,14 @@ Lounge has to stay light on old computers and phones. These tests use a made-up 
 |---|---|
 | [speed/start.spec.js](core/speed/start.spec.js) | Size of the download, requests, time to the first titles, and that Lounge does nothing while nobody uses it |
 | [speed/smooth.spec.js](core/speed/smooth.spec.js) | Work and late frames in every view, while scrolling, opening, sorting and searching, and on a slow phone. Movement may only use what the graphics card can do by itself |
-| [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the graphics card, and that it stops for a film |
-| [speed/memory.spec.js](core/speed/memory.spec.js) | Nothing is left behind after many pages |
+| [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the graphics card, and that it stops for a film and is left out without a graphics card |
+| [speed/memory.spec.js](core/speed/memory.spec.js) | Nothing is left behind after many pages, and posters are no larger than they are shown |
 
 - **Limits are about two to three times what was measured**, so they catch something that became slow, not small differences.
 - Limits in milliseconds grow on a slower computer. The tests time a fixed sum first to know how much.
 - If a limit is passed, look for the cause first. Raise it only for something that is worth the work.
-- The demo server has no graphics card. How smooth the background looks on a real one is still checked by hand.
+- The demo server has no graphics card, so the tests ask for the moving background with `LoungeTankAnyway`. How smooth it looks on a real one is still checked by hand.
+- [support/compare.py](support/compare.py) compares Lounge with standard Jellyfin on a real server: processor, memory, graphics card and downloads. It can measure changed files without installing them, and changes nothing on the server.
 
 ## Modules: Themes
 

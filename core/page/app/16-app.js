@@ -180,6 +180,8 @@ class App extends Component {
     clearTimeout(this.tintTimer);
     clearTimeout(this.peopleTimer);
     clearTimeout(this.hollowTimer);
+    clearTimeout(this.heardTimer);
+    if (this.deaf) this.deaf();
   }
   componentDidCatch(error) {
     this.props.options.fail(error);

@@ -25,13 +25,13 @@ window.Lounge = {
   },
   show(element, options) {
     clearInterval(barTimer);
-    barTimer = setInterval(barWatch, 500);
+    barTimer = setInterval(barWatch, 1000);
     barWatch();
     if (app && forUser === options.userId) {
       if (tank && !app.state.plain && app.state.back !== 'none') tank.resume();
       app.came = performance.now();
       app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: null } : {}) });
-      app.refresh();
+      app.catchUpLibrary();
       app.catchUp();
       return;
     }
@@ -65,6 +65,8 @@ window.Lounge = {
   // Whether the player is showing. Its controls are dressed like the part of the library that it was started from.
   player(on) {
     if (on === player.on) return;
+    // How far a film was watched can still be on its way to the server when it closes.
+    if (on && app) app.aged = true;
     if (on) player.show(app ? app.exhibit() : 'everything');
     else player.hide();
   },

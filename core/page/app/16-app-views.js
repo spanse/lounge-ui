@@ -306,13 +306,14 @@ extend(
     first(list, t) {
       const v = this.state.view,
         at = Math.max(0, list.indexOf(t));
+      if (v === 'Flow' && !this.row.current) growPoster(this.cardHeight());
       const some =
         v === 'Flow'
-          ? list.slice(Math.max(0, at - 5), at + 6).map((x) => posterUrl(x))
+          ? list.slice(Math.max(0, at - 5), at + 6).map((x) => posterUrl(x, flowPoster))
           : v === 'Bookshelf'
             ? [posterUrl(list[at])].concat(list.slice(Math.max(0, at - 12), at + 24).map((x) => posterUrl(x, 240)))
             : v === 'Grid'
-              ? list.slice(0, 18).map((x) => posterUrl(x, 480))
+              ? list.slice(0, 18).map((x) => posterUrl(x, tilePoster()))
               : list.slice(0, 14).map((x) => posterUrl(x, 120));
       return some.filter(Boolean);
     }
@@ -354,7 +355,7 @@ extend(
                   h(
                     'button',
                     { key: t.id, 'data-id': t.id, class: 'tile', onClick: open(t) },
-                    h(Poster, { t, bar: true, height: 480, now: n < 18 }),
+                    h(Poster, { t, bar: true, height: tilePoster(), now: n < 18 }),
                     h('span', { class: 't' }, t.t),
                     h('span', { class: 's' }, t.set ? facts(t) : genre ? genreText(t, genre) : joined([t.film ? 'Film' : 'Series', t.y])),
                     !t.set &&

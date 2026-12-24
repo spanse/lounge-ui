@@ -31,7 +31,7 @@ class Flow extends Component {
   }
   componentWillUnmount() {
     cancelAnimationFrame(this.next);
-    this.leaping = null;
+    this.leaping = this.growing = null;
     this.letGo();
     if (tank) tank.current(0);
   }
@@ -65,6 +65,25 @@ class Flow extends Component {
     this.place();
     this.ahead();
     this.wake();
+    this.grow();
+  }
+  // In a window that was made larger, sharper posters take the place of these once all of them are there.
+  grow() {
+    const { list, ph } = this.props,
+      size = sharp(ph * 1.03);
+    if (size <= flowPoster || this.growing === size) return;
+    this.growing = size;
+    const near = list.slice(this.first, this.middle * 2 - this.first + 1);
+    Promise.all(
+      near
+        .map((t) => posterUrl(t, size))
+        .filter(Boolean)
+        .map(warm),
+    ).then(() => {
+      if (this.growing !== size) return;
+      flowPoster = size;
+      if (this.box.current) this.forceUpdate();
+    });
   }
 
   /* choosing the target */
@@ -89,7 +108,7 @@ class Flow extends Component {
     const reach = this.reach(),
       near = p.list
         .slice(Math.max(0, to - reach), to + reach + 1)
-        .map((t) => posterUrl(t))
+        .map((t) => posterUrl(t, flowPoster))
         .filter(Boolean);
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     Promise.all([wait(170), Promise.race([Promise.all(near.map(warm)), wait(1500)])]).then(() => {
@@ -304,7 +323,7 @@ class Flow extends Component {
     for (let n = 1; n <= 8; n++)
       for (const g of way ? [way] : [1, -1]) {
         const t = l[this.middle + g * (reach + n)],
-          url = t && posterUrl(t);
+          url = t && posterUrl(t, flowPoster);
         if (url) warm(url);
       }
   }
@@ -351,7 +370,7 @@ class Flow extends Component {
           h(
             'span',
             { class: 'float', style: { animationDelay: -(parseInt(c.id.slice(-4), 16) % 7000) + 'ms' } },
-            h(Poster, { t: c, bar: true, now: true }),
+            h(Poster, { t: c, bar: true, now: true, height: flowPoster }),
           ),
         );
       }),
