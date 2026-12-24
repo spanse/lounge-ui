@@ -37,6 +37,7 @@ class Title extends Component {
       audio: null,
       sub: null,
       adding: null,
+      saving: false,
       sure: false,
       opened: null,
     };
@@ -343,18 +344,10 @@ class Title extends Component {
       onError('Could not open the trailer.', e);
     }
   }
-  download() {
-    const { info } = this.state,
-      // Not getItemDownloadUrl: it still sends the token as api_key, which Jellyfin 12 refuses.
-      url = api().getUrl('Items/' + info.Id + '/Download', { ApiKey: api().accessToken() }),
-      shell = window.NativeShell;
-    if (shell && shell.downloadFile) shell.downloadFile({ url, title: info.Name, filename: (info.Path || info.Name).split(/[\\/]/).pop() });
-    else Object.assign(document.createElement('a'), { href: url, download: '' }).click();
-  }
   // actions: on a phone, what a computer has beside this button.
   more(actions) {
-    const { t, admin, curate, userId, say, onError, onGone, onCollections, inSet, onLeaveSet } = this.props,
-      { info, adding, sure, rating } = this.state;
+    const { t, admin, curate, downloads, userId, say, onError, onGone, onCollections, inSet, onLeaveSet } = this.props,
+      { info, adding, saving, sure, rating } = this.state;
     const row = (text, act, cls) => h('button', { key: text, class: 'hv ' + (cls || ''), onClick: act }, text);
     return h(
       Menu,
@@ -362,7 +355,7 @@ class Title extends Component {
         name: actions ? 'More for this title' : 'Lists and details',
         cls: actions ? 'l-more' : 'round',
         label: actions ? 'More...' : icon('more'),
-        onOpen: () => this.setState({ adding: null, sure: false, rating: false }),
+        onOpen: () => this.setState({ adding: null, saving: false, sure: false, rating: false }),
       },
       (shut) => {
         const done = (text, what) => {
@@ -375,6 +368,11 @@ class Title extends Component {
           return [
             h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ adding: null }) }, 'Back'),
             h(AddTo, { key: adding, what: adding, t, userId, onDone: done, onError }),
+          ];
+        if (saving)
+          return [
+            h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ saving: false }) }, 'Back'),
+            h(Downloads, { key: 'saving', t, userId, onError, onDone: shut }),
           ];
         if (rating)
           return [h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ rating: false }) }, 'Back'), this.ratings(shut)];
@@ -416,8 +414,9 @@ class Title extends Component {
             t.film &&
             row('Download', () => {
               shut();
-              this.download();
+              saveFiles([info]);
             }),
+          downloads && !t.film && row('Download', () => this.setState({ saving: true })),
           admin &&
             row('Edit details', () => {
               shut();
