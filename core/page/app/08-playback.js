@@ -19,19 +19,79 @@ const holdBack = (e) => {
 async function undoneFirst() {
   for (let i = 0; undoing && i < 40; i++) await new Promise((done) => setTimeout(done, 100));
 }
-async function play(item) {
-  undone();
-  const c = api();
-  const mine = await ownSession();
-  if (!mine) throw new Error('This app has no session on the server.');
-  const { id, at, shuffle, ...picked } = item;
-  await c.sendPlayCommand(mine.Id, {
-    ItemIds: id,
-    PlayCommand: shuffle ? 'PlayShuffle' : 'PlayNow',
-    StartPositionTicks: at || 0,
-    ...picked,
-  });
+// The page's line to the server, over which the server sends its commands. It breaks when a phone sleeps, and Jellyfin can
+// take minutes to make a new one. A command that is sent meanwhile is lost.
+const line = () => (api()._sdk || {}).webSocket;
+// Hands Jellyfin a play command within the page, exactly as if it had come over that line. Returns whether that worked.
+async function playHere({ id, at, shuffle, ...picked }) {
+  const waiting = line() && line().subscriptions,
+    takes = [...((waiting && waiting.get('Play')) || [])];
+  if (!takes.length) return false;
+  let ItemIds = id.split(',');
+  // The server is what shuffles, so without it the order is asked for.
+  if (shuffle) {
+    const inside = { ParentId: id, Recursive: true, IncludeItemTypes: 'Movie,Episode,Video', IsMissing: false };
+    const { Items } = await get('Items', { userId: api().getCurrentUserId(), ...inside, SortBy: 'Random', Limit: 300 });
+    ItemIds = Items.map((i) => i.Id);
+  }
+  takes.forEach((take) => take({ MessageType: 'Play', Data: { ItemIds, PlayCommand: 'PlayNow', StartPositionTicks: at || 0, ...picked } }));
+  return true;
 }
+// wanted: whether it still is, as Back can be pressed at any time.
+async function play(item, wanted = () => true) {
+  undone();
+  ownPlayer.look();
+  const c = api(),
+    open = line() && line().socketStatus === WebSocket.OPEN;
+  if (line() && !open && (await playHere(item))) return;
+  const mine = await ownSession();
+  if (!wanted()) return;
+  if (!mine) {
+    if (await playHere(item)) return;
+    throw new Error('This app has no session on the server.');
+  }
+  const { id, at, shuffle, ...picked } = item;
+  let came = false;
+  // Listening while the line is broken would make Jellyfin open a second one.
+  const deaf = open && c.subscribe ? c.subscribe(['Play'], () => (came = true)) : null;
+  try {
+    await c.sendPlayCommand(mine.Id, {
+      ItemIds: id,
+      PlayCommand: shuffle ? 'PlayShuffle' : 'PlayNow',
+      StartPositionTicks: at || 0,
+      ...picked,
+    });
+    if (!deaf) return;
+    for (let i = 0; !came && i < 30 && wanted(); i++) await new Promise((done) => setTimeout(done, 100));
+  } finally {
+    if (deaf) deaf();
+  }
+  // The line looked open, but nothing came through.
+  if (!came && wanted()) await playHere(item);
+}
+
+// Jellyfin's app for Android has a player of its own, outside the page, which cannot be given a theme. While Lounge's is
+// chosen, the app is told that its player cannot play anything, and then Jellyfin uses the one in the page.
+const ownPlayer = {
+  on: true, // whether Lounge's is chosen
+  // Whether there is a choice: the app's settings can also name the page's player.
+  choice() {
+    try {
+      return !!window.ExoPlayer && window.NativePlayer.isEnabled();
+    } catch (e) {
+      return false;
+    }
+  },
+  look() {
+    const app = window.ExoPlayer;
+    if (!app || app.lounge) return;
+    const real = app.canPlayItem;
+    app.lounge = true;
+    app.canPlayItem = function () {
+      return !(ownPlayer.on && window.LoungeHere()) && real.apply(this, arguments);
+    };
+  },
+};
 
 // Ends what was asked for and is still loading. Jellyfin only stops a film that has started, so its video is held back until
 // then, and is never seen. A phone's own player has no video on the page, but the server knows of it.

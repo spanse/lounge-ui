@@ -179,6 +179,32 @@ extend(
               ),
               h('p', null, 'Simple leaves out the shaped edges, the shine and the floating.'),
             ),
+            !guest &&
+              ownPlayer.choice() &&
+              h(
+                'section',
+                { key: 'player' },
+                h('h2', null, 'Player'),
+                options(
+                  'Player',
+                  [
+                    ['Lounge', 'Lounge'],
+                    ['App', 'Jellyfin app'],
+                  ],
+                  s.player,
+                  (player) => {
+                    ownPlayer.on = player === 'Lounge';
+                    this.setState({ player });
+                  },
+                ),
+                h(
+                  'p',
+                  null,
+                  s.player === 'Lounge'
+                    ? 'The controls match the theme. If films stutter on this phone, choose Jellyfin app.'
+                    : 'The app’s own player. It plays more kinds of files directly, but its controls cannot match the theme.',
+                ),
+              ),
             h(
               'section',
               null,

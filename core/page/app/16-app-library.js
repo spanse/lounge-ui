@@ -399,8 +399,8 @@ extend(
         await undoneFirst();
         if (this.starting !== turn) return;
         turn.sent = true;
-        await play(item);
-        if (this.starting === turn) this.follow(item, before, 4);
+        await play(item, () => this.starting === turn);
+        if (this.starting === turn) this.follow(item, before, 8);
       } catch (e) {
         if (this.starting !== turn) return;
         this.setState({ busy: false });
@@ -449,9 +449,8 @@ extend(
         } else if (left > 1) this.follow(item, before, left - 1);
         else if (left > -60 && loadingFilm()) this.follow(item, before, left - 1);
         else {
-          // The app never picked the command up, so hand over to Jellyfin's own page for it.
           this.setState({ busy: false });
-          go('#/details?id=' + item.id + '&serverId=' + api().serverId());
+          this.say('This did not start. Please try again.');
         }
       }, 2000));
     }

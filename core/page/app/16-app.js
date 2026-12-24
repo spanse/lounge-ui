@@ -52,6 +52,7 @@ class App extends Component {
       watching: null,
       // A phone has a small screen, a battery and perhaps a slow connection, so it starts with the smaller videos.
       detail: DETAIL.some(([k]) => k === was.detail) ? was.detail : DETAIL[touched() ? 1 : 0][0],
+      player: was.player === 'App' ? 'App' : 'Lounge',
       ...dress,
     };
     sounds.level = this.state.sound;
@@ -59,6 +60,8 @@ class App extends Component {
     clips.on = this.state.clips;
     settle(this.state.motion);
     trim(this.state.posters);
+    ownPlayer.on = this.state.player === 'Lounge';
+    ownPlayer.look();
     if (tank) tank.detail = this.state.detail;
     this.daily = new Daily(this, was.skips);
     this.curating = {};

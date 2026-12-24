@@ -99,7 +99,7 @@ test('goes on where a film was stopped', async ({ lounge, page }) => {
 test('says when a film cannot be started', async ({ lounge, page }) => {
   await lounge.open();
   await lounge.openTitle('Moss');
-  await page.route('**/Sessions?*', (route) => route.fulfill({ json: [] }));
+  await page.route('**/Sessions/*/Playing?*', (route) => route.fulfill({ status: 500 }));
   await lounge.root.locator('.title .acts .play').first().click();
   await expect(lounge.root.locator('.note')).toContainText('Could not start playback.');
   await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
@@ -117,10 +117,18 @@ const instead = (page, reports) =>
     await route.fulfill({ status: 204 });
   });
 
+// Jellyfin hears that it should play something, and does nothing.
+const deaf = (page) =>
+  page.evaluate(() => {
+    const takes = window.ApiClient._sdk.webSocket.subscriptions;
+    takes.set('Play', [() => {}]);
+  });
+
 test('stays on the page when a film stops as soon as it starts', async ({ lounge, page }) => {
   await change((await library()).find('Moss'), { PlaybackPositionTicks: 300e7 });
   await lounge.open();
   await lounge.openTitle('Moss');
+  await deaf(page);
   await instead(page, ['', '/Stopped']);
   await lounge.root.locator('.title .acts .play').first().click();
   await expect(lounge.root.locator('.note')).toHaveText(
@@ -132,12 +140,81 @@ test('stays on the page when a film stops as soon as it starts', async ({ lounge
   expect(new URL(page.url()).hash).toMatch(/^#\/home/);
 });
 
-test('opens Jellyfin’s own page when the app does not react', async ({ lounge, page }) => {
+test('stays in Lounge when the app does not react', async ({ lounge, page }) => {
+  test.setTimeout(60000);
   await lounge.open();
   await lounge.openTitle('Moss');
-  await instead(page, []);
+  await deaf(page);
   await lounge.root.locator('.title .acts .play').first().click();
-  await expect(page).toHaveURL(/#\/details\?id=/);
+  await expect(lounge.root.locator('.note')).toHaveText('This did not start. Please try again.', { timeout: 30000 });
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
+  await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+  expect(new URL(page.url()).hash).toMatch(/^#\/home/);
+});
+
+// The page's connection to the server, as it is after a phone has slept: it looks open but nothing arrives, or it is gone
+// and Jellyfin waits before it makes another.
+async function connection(page) {
+  const now = { state: 'fine' },
+    open = new Set();
+  await page.routeWebSocket(/\/socket/, (ws) => {
+    if (now.state === 'gone') return ws.close();
+    open.add(ws);
+    const server = ws.connectToServer();
+    server.onMessage((message) => now.state === 'fine' && ws.send(message));
+  });
+  return {
+    turn: async (state) => {
+      now.state = state;
+      if (state !== 'gone') return;
+      await Promise.all([...open].map((ws) => ws.close()));
+      await expect.poll(() => page.evaluate(() => window.ApiClient._sdk.webSocket.socketStatus)).toBe('disconnected');
+    },
+  };
+}
+
+for (const state of ['silent', 'gone'])
+  test(`plays a film although the connection to the server is ${state}`, async ({ lounge, page }) => {
+    const line = await connection(page);
+    let sent = 0;
+    page.on('request', (r) => /PlaybackInfo/.test(r.url()) && sent++);
+    await change((await library()).find('Moss'), { PlaybackPositionTicks: 300e7 });
+    await lounge.open();
+    await lounge.openTitle('Moss');
+    await line.turn(state);
+    await lounge.root.locator('.title .acts .play').first().click();
+    await expect(player(page)).toBeAttached({ timeout: 20000 });
+    await expect.poll(async () => (await playing())?.name).toBe('Moss (2022)');
+    await expect.poll(async () => (await playing())?.at).toBeGreaterThanOrEqual(300e7);
+    // Once only.
+    await expect.poll(async () => (await playing())?.at, { timeout: 20000 }).toBeGreaterThan(303e7);
+    expect(sent).toBe(1);
+  });
+
+test('shuffles a series although the connection to the server is gone', async ({ lounge, page }) => {
+  const line = await connection(page);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await line.turn('gone');
+  await lounge.root.getByRole('button', { name: 'More...' }).first().click();
+  await lounge.root.getByRole('button', { name: 'Shuffle' }).first().click();
+  await expect(player(page)).toBeAttached({ timeout: 20000 });
+});
+
+test('uses the player with Lounge’s controls in the Android app, unless the app’s own is chosen', async ({ lounge, page }) => {
+  await page.addInitScript(() => {
+    window.NativePlayer = { isEnabled: () => true };
+    window.ExoPlayer = { canPlayItem: () => true };
+  });
+  const taken = () => page.evaluate(() => window.ExoPlayer.canPlayItem({}, {}));
+  await lounge.open();
+  expect(await taken()).toBe(false);
+  await lounge.openSettings();
+  const choices = lounge.root.getByRole('group', { name: 'Player', exact: true });
+  await choices.getByRole('button', { name: 'Jellyfin app' }).click();
+  expect(await taken()).toBe(true);
+  await lounge.open();
+  expect(await taken()).toBe(true);
 });
 
 // Makes the server slow to answer this, until it is let go.

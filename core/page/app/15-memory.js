@@ -13,6 +13,7 @@ const KEPT = [
   'sound',
   'motion',
   'detail',
+  'player',
   'posters',
   'clutter',
   'clips',
