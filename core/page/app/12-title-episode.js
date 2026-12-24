@@ -71,7 +71,7 @@ class Episode extends Component {
             h(
               'button',
               {
-                class: 'second glass hv round',
+                class: 'second hv round',
                 'aria-label': 'Play from the start',
                 title: 'Play from the start',
                 onClick: () => onPlay(0),
@@ -88,7 +88,7 @@ class Episode extends Component {
             'div',
             { class: 'l-named' },
             h('h3', null, e.Name),
-            h('button', { class: 'second glass hv l-close', onClick: onClose }, icon('up', 18), h('span', null, 'Close')),
+            h('button', { class: 'second hv l-close', onClick: onClose }, icon('up', 18), h('span', null, 'Close')),
           ),
           h(
             'dl',

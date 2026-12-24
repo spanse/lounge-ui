@@ -1,0 +1,154 @@
+/* What can be pressed, and what only tells something. */
+/* A button is raised: light, with a bright upper edge and a shadow under it. What holds information is sunk: dark, flat and
+   without a bright edge. Solid colour and the lit outline of what is selected come on top of that, as in 30-highlights.css. */
+#lounge .app {
+  --raised: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.17)), rgba(var(--shade), 0.8);
+  --raised-more: linear-gradient(180deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.29)), rgba(var(--shade), 0.8);
+  --raised-edge:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.26), 0 2px 0 rgba(var(--shadow), 0.65),
+    0 5px 12px rgba(var(--shadow), 0.4);
+  --pressed-edge: inset 0 2px 5px rgba(var(--shadow), 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  --sunk: rgba(var(--shade), 0.74);
+  --sunk-edge: inset 0 1px 5px rgba(var(--shadow), 0.55);
+}
+#lounge .second:not(.on):not(.l-strong),
+#lounge .link,
+#lounge .l-rest,
+#lounge .l-nudge,
+#lounge .l-open,
+#lounge .l-tab:not(.on),
+#lounge .pick:not(.l-strong),
+#lounge .foot button:not(.on),
+#lounge .seg button:not(.on),
+#lounge .pop button:not(.on):not(.l-done),
+#lounge .chips button:not(.on),
+#lounge .l-folk button:not(.on),
+#lounge .tuning .plain,
+#lounge .source .use {
+  background: var(--raised);
+  box-shadow: var(--raised-edge);
+}
+#lounge .second:not(.on):not(.l-strong):hover:not(:disabled),
+#lounge .link:hover,
+#lounge .l-rest:hover,
+#lounge .l-nudge:hover:not(:disabled),
+#lounge .l-open:hover,
+#lounge .l-tab:not(.on):hover,
+#lounge .pick:not(.l-strong):hover,
+#lounge .foot button:not(.on):hover,
+#lounge .seg button:not(.on):hover:not(:disabled),
+#lounge .pop button:not(.on):not(.l-done):hover,
+#lounge .chips button:not(.on):hover,
+#lounge .l-folk button:not(.on):hover:not(:disabled),
+#lounge .tuning .plain:hover:not(:disabled),
+#lounge .source .use:hover {
+  background: var(--raised-more);
+}
+#lounge .second:not(.on):not(.l-strong):active:not(:disabled),
+#lounge .link:active,
+#lounge .l-rest:active,
+#lounge .l-nudge:active:not(:disabled),
+#lounge .l-open:active,
+#lounge .l-tab:not(.on):active,
+#lounge .pick:not(.l-strong):active,
+#lounge .foot button:not(.on):active,
+#lounge .seg button:not(.on):active:not(:disabled),
+#lounge .pop button:not(.on):not(.l-done):active,
+#lounge .chips button:not(.on):active,
+#lounge .l-folk button:not(.on):active:not(:disabled),
+#lounge .tuning .plain:active:not(:disabled),
+#lounge .source .use:active {
+  box-shadow: var(--pressed-edge);
+}
+#lounge .l-info.l-holds,
+#lounge .l-known,
+#lounge .l-plate,
+#lounge .l-desk .l-facts,
+#lounge .l-tray {
+  background: var(--sunk);
+  box-shadow: var(--sunk-edge);
+}
+/* On a panel of its own colour, darker than the panel. */
+#lounge .panel .l-known,
+#lounge .panel .l-tray {
+  background: rgba(var(--shadow), 0.42);
+}
+#lounge .l-info.l-holds {
+  border-radius: 14px;
+}
+#lounge .l-known,
+#lounge .l-desk .l-facts {
+  border-radius: 12px;
+}
+
+/* Sliders. The handle is a button that is held: it lights up under the pointer, and grows while it is held. */
+#lounge input[type='range'] {
+  --knob-w: var(--thumb-w, 54px);
+  --knob-h: var(--thumb-h, 40px);
+  --reached: calc(var(--knob-w) / 2 + var(--at, 0) * (100% - var(--knob-w)));
+  height: 48px;
+  padding: 0;
+  background: none;
+  outline: none;
+}
+#lounge input[type='range']::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--acc), var(--acc)) left/var(--reached) 100% no-repeat,
+    rgba(var(--shade), 0.85);
+  box-shadow:
+    inset 0 1px 4px rgba(var(--shadow), 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#lounge input[type='range']::-webkit-slider-thumb {
+  width: var(--knob-w);
+  height: var(--knob-h);
+  margin-top: calc((12px - var(--knob-h)) / 2);
+  border-radius: 20px;
+  background:
+    var(--grip, repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 6px)) center/14px 16px no-repeat,
+    var(--thumb, var(--pill)) center/100% 100% no-repeat;
+  filter: drop-shadow(0 0 1px rgba(var(--shadow), 0.9)) drop-shadow(0 3px 5px rgba(var(--shadow), 0.6));
+  transition: transform 0.18s;
+}
+#lounge input[type='range']:hover::-webkit-slider-thumb,
+.lounge-keys #lounge input[type='range']:focus::-webkit-slider-thumb {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
+}
+#lounge input[type='range']:active,
+#lounge input[type='range']:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+#lounge input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.16);
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+    drop-shadow(0 0 12px var(--acc));
+}
+#lounge input[type='range']::-moz-range-track {
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(var(--shade), 0.85);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#lounge input[type='range']::-moz-range-progress {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--acc);
+}
+#lounge input[type='range']::-moz-range-thumb {
+  width: var(--knob-w);
+  height: var(--knob-h);
+  border: 0;
+  border-radius: 20px;
+  background: var(--thumb, var(--pill)) center/100% 100% no-repeat;
+  cursor: grab;
+}
+#lounge input[type='range']:hover::-moz-range-thumb {
+  filter: drop-shadow(0 0 2px #fff);
+}
+#lounge input[type='range']:active::-moz-range-thumb {
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 3px #fff);
+  cursor: grabbing;
+}

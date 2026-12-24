@@ -129,12 +129,9 @@ extend(
                 'div',
                 { class: 'l-range' },
                 h('span', null, 'Less'),
-                h('input', {
-                  type: 'range',
+                slider({
                   'aria-label': 'Clutter',
-                  min: 0,
                   max: ROOM,
-                  step: 1,
                   value: s.clutter,
                   onInput: (e) => this.setState({ clutter: +e.target.value }),
                 }),

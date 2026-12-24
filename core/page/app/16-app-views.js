@@ -120,7 +120,7 @@ extend(
           s.info.length > 0 &&
             h(
               'div',
-              { class: 'l-info' + (t.set ? '' : ' glass') },
+              { class: 'l-info' + (t.set ? '' : ' l-holds') },
               !t.set &&
                 info(t, s.info).map(([n, v, more]) =>
                   h(
@@ -141,7 +141,7 @@ extend(
               icon('play'),
               h('span', null, playText(t)),
             ),
-            h('button', { class: 'second glass hv', onClick: () => this.openCard(t.id) }, 'Open'),
+            h('button', { class: 'second hv', onClick: () => this.openCard(t.id) }, 'Open'),
           ),
         ),
         list.length > 1 &&
@@ -155,12 +155,10 @@ extend(
                 icon('left', 26),
               ),
             h('span', { ref: this.count }, at + 1),
-            h('input', {
-              type: 'range',
+            slider({
               id: 'lounge-scrub',
               ref: this.slider,
               'aria-label': 'Jump through titles',
-              min: 0,
               max: list.length - 1,
               value: at,
               onInput: (e) => {
@@ -275,7 +273,7 @@ extend(
               icon('play'),
               h('span', null, playText(t)),
             ),
-            h('button', { class: 'second glass hv', onClick: () => this.openCard(t.id) }, 'Open'),
+            h('button', { class: 'second hv', onClick: () => this.openCard(t.id) }, 'Open'),
           ),
         ),
       );

@@ -627,7 +627,7 @@ class Title extends Component {
         'button',
         {
           key: pic,
-          class: 'second glass hv round' + (on ? ' on' : ''),
+          class: 'second hv round' + (on ? ' on' : ''),
           'aria-label': name,
           title: name,
           'aria-pressed': on === undefined ? null : String(on),

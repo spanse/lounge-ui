@@ -20,6 +20,9 @@ I check every change to Lounge against this page.
 
 ## How I apply them
 
+- **What can be pressed is raised, and what only tells something is sunk.** A button is lighter than what is behind it, with a bright upper edge and a shadow under it. Information about a title is on a dark, flat panel without a bright edge.
+- **Everything answers when it is used.** It lights up under the pointer, looks pushed in while it is pressed, and makes a sound when sounds are on.
+- **The handle of a slider is a button that is held.** It lights up under the pointer and grows while it is held. It makes a sound when it is taken, at every step and when it is let go.
 - **Opening a title does not reload the page.** What is no longer needed slides or fades out, the poster travels to its new place, and the title's details slide or fade in.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
@@ -51,5 +54,7 @@ The same rules apply with less room:
 ## In numbers
 
 - Buttons are at least 40 pixels high and wide. The A to Z letters are smaller, because 27 of them have to fit in the height of a window.
+- The handle of a slider is 54 pixels wide and 40 high.
+- Every scroll bar is 26 pixels wide with a handle at least 90 pixels long, also in menus and lists. Phones have none, because the page itself is moved there.
 - Text on buttons is at least 16 pixels.
 - Solid colour marks a button that is used often. A lit outline marks what is selected now.

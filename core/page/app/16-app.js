@@ -248,7 +248,7 @@ class App extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.load() }, 'Try again'),
-          h('button', { class: 'second glass hv', onClick: this.props.options.standard }, 'Use standard Jellyfin'),
+          h('button', { class: 'second hv', onClick: this.props.options.standard }, 'Use standard Jellyfin'),
         ),
       );
     if (!s.data)
@@ -329,7 +329,7 @@ class App extends Component {
                   { class: 'acts' },
                   h(
                     'button',
-                    { class: 'second glass hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
+                    { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
                     'Search episodes, people and music',
                   ),
                 ),

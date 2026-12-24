@@ -77,7 +77,10 @@ extend(
       if (this.passed !== undefined && this.passed !== at) sounds.step();
       this.passed = at;
       const bar = this.slider.current;
-      if (bar && !this.sliding) bar.value = at;
+      if (bar && !this.sliding) {
+        bar.value = at;
+        filled(bar);
+      }
       if (this.count.current && !this.sliding) this.count.current.firstChild.data = at + 1;
       if (this.letters.current) this.letters.current.mark(at);
     }

@@ -14,30 +14,15 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-#lounge .link,
-#lounge .l-rest,
-#lounge .foot button,
-#lounge .seg button,
-#lounge .seg button.dots,
-#lounge .pop button,
-#lounge .tabs .l-tray .l-tab,
 #lounge .menu .row:not(.on),
 #lounge .kinds .row:not(.on),
-#lounge .source .use,
 #lounge .found .head,
 #lounge .line {
   background: rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17);
 }
-#lounge .link:hover,
-#lounge .l-rest:hover,
-#lounge .foot button:hover,
-#lounge .seg button:hover,
-#lounge .pop button:hover,
-#lounge .tabs .l-tray .l-tab:hover,
 #lounge .menu .row:not(.on):hover,
 #lounge .kinds .row:not(.on):hover,
-#lounge .source .use:hover,
 #lounge .found .head:hover,
 #lounge .line:hover {
   background: rgba(255, 255, 255, 0.24);
@@ -96,9 +81,6 @@
 }
 #lounge input[type='range'] {
   box-sizing: border-box;
-  height: 40px;
-  padding: 16px 0;
-  background-clip: content-box;
   box-shadow: none;
   cursor: pointer;
 }

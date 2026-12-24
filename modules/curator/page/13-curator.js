@@ -176,18 +176,18 @@ class Curator extends Component {
           h(
             'button',
             {
-              class: 'second glass hv',
+              class: 'second hv',
               onClick: () => (titles.has(f.ItemId) ? onOpen(f.ItemId) : go('#/details?id=' + f.ItemId + '&serverId=' + api().serverId())),
             },
             'Open title',
           ),
         f.ItemId &&
           /^(match|details|artwork|unchecked)$/.test(f.Kind) &&
-          h('button', { class: 'second glass hv', onClick: () => go('#/metadata?id=' + f.ItemId) }, 'Edit details'),
+          h('button', { class: 'second hv', onClick: () => go('#/metadata?id=' + f.ItemId) }, 'Edit details'),
         f.ItemId &&
           /^(details|artwork)$/.test(f.Kind) &&
-          h('button', { class: 'second glass hv', onClick: () => this.fetch(f) }, 'Fetch missing details'),
-        h('button', { class: 'second glass hv', onClick: () => this.hide(f, !f.Hidden) }, f.Hidden ? 'Unhide' : 'Hide'),
+          h('button', { class: 'second hv', onClick: () => this.fetch(f) }, 'Fetch missing details'),
+        h('button', { class: 'second hv', onClick: () => this.hide(f, !f.Hidden) }, f.Hidden ? 'Unhide' : 'Hide'),
       ),
     );
   }

@@ -241,7 +241,7 @@ extend(
             h(
               'button',
               {
-                class: 'second glass hv',
+                class: 'second hv',
                 onClick: () => {
                   shut();
                   go('#/mypreferencesmenu');

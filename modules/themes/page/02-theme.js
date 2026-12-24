@@ -373,6 +373,7 @@ function tailor(id, version, given) {
       '--floor': fits.dark(colours.floor) ? colours.floor : blend(first.deep, first.accent, 0.1),
       '--frame': file(posters.frame) ? 'url("' + file(posters.frame) + '")' : 'none',
       '--thumb': file(slider.picture) ? 'url("' + file(slider.picture) + '")' : null,
+      '--grip': file(slider.picture) ? 'none' : null,
       '--thumb-w': file(slider.picture) ? number(slider.width, 44, 28, 90) + 'px' : null,
       '--thumb-h': file(slider.picture) ? number(slider.height, 40, 28, 64) + 'px' : null,
       '--cursor': hand(file(pointer.picture), pointer.at, 'default'),
