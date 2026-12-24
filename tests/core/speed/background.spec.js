@@ -1,0 +1,59 @@
+// The moving background, which is most of the work for the graphics card. There is none here, so this counts what one would be asked.
+import { expect, test } from './measure.js';
+
+test.use({ choices: { motion: 'Full', view: 'Flow', back: 'film' } });
+const canvas = (lounge) => lounge.root.locator('.scene canvas').first();
+const share = (lounge) => canvas(lounge).evaluate((el) => el.width / el.clientWidth);
+
+test('asks little of the graphics card for each picture', async ({ meter, lounge }) => {
+  await meter.open();
+  await expect(canvas(lounge)).toBeVisible();
+  const did = await meter.during(() => meter.wait(3000));
+  expect(did.draws, 'the background moves').toBeGreaterThan(50);
+  // It moves slowly, so 30 pictures a second are enough whatever the screen shows.
+  meter.limit('drawing steps in a second', (did.draws / did.time) * 1000, 14 * 34);
+  meter.limit('pictures sent to the graphics card', did.uploads, 0);
+  await meter.time('script for each frame', did.work / did.frames, 2);
+  meter.limit('layouts', did.layouts, 1);
+});
+
+test.describe('on a very sharp screen', () => {
+  test.use({ deviceScaleFactor: 3 });
+  test('is not drawn sharper than anyone can see', async ({ meter, page, lounge }) => {
+    // Keeps it from being drawn smaller on a computer that cannot keep up, such as this one.
+    await page.addInitScript(() => {
+      let tank;
+      Object.defineProperty(window, 'LoungeTank', {
+        get: () => tank,
+        set: (made) => {
+          tank = Object.assign(made, { fixed: true });
+        },
+      });
+    });
+    await meter.open();
+    meter.limit('pixels drawn for each on the page', await share(lounge), 1.5);
+  });
+});
+
+test('stops on other pages', async ({ meter, page }) => {
+  await meter.open();
+  await page.evaluate(() => (location.hash = '#/dashboard'));
+  await expect(page.locator('html.lounge-on')).toHaveCount(0);
+  meter.limit('drawing steps', (await meter.during(() => meter.wait(1500))).draws, 0);
+});
+
+test.describe('while a film plays', () => {
+  test.use({ large: false, choices: { motion: 'Full', view: 'Grid', back: 'film' } });
+  test('leaves the graphics card to the film', async ({ meter, page, lounge }) => {
+    await meter.open();
+    await lounge.openTitle('Moss');
+    await lounge.root.locator('.title .acts .play').first().click();
+    await expect(page.locator('#videoOsdPage:not(.hide)')).toBeAttached({ timeout: 30000 });
+    await expect(page.locator('html.lounge-on')).toHaveCount(0);
+    await meter.wait(1000);
+    const did = await meter.during(() => meter.wait(3000));
+    meter.limit('drawing steps', did.draws, 0);
+    // Jellyfin's own controls need some as well.
+    await meter.time('script in 3 seconds', did.script, 150);
+  });
+});

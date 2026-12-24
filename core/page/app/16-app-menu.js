@@ -1,0 +1,257 @@
+// The side menu, and the question before Jellyfin's own settings.
+extend(
+  App,
+  class {
+    // Every row has a fixed place: one with nothing in it for the current choice fades back but is never removed, so nothing
+    // moves under the mouse. The menu counts every title, so keep the last drawing until something it shows has changed.
+    side() {
+      const s = this.state,
+        now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.prefs, s.phone];
+      if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
+      // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
+      const deep = !!(s.prefs || s.open || s.curator || s.q || s.only);
+      return h(
+        'nav',
+        {
+          class: 'side glass' + (s.menu ? ' l-shown' : ''),
+          'aria-label': s.phone ? 'Menu' : 'Library',
+          // Going to a part of the library, or out of Lounge, closes the menu of a phone, even if it is what was already showing.
+          // Libraries and genres are filters, and leave it open.
+          onClick: s.phone
+            ? (e) =>
+                e.target.closest('.row.big,.row:not([role]):not([aria-pressed]),.foot button') &&
+                this.setState({ menu: false, seek: false })
+            : null,
+        },
+        !s.phone &&
+          h(
+            'div',
+            { class: 'l-head' },
+            h('div', { class: 'brand' }, 'Lounge'),
+            h('button', { class: 'l-back' + (deep ? ' on' : ''), disabled: !deep, onClick: () => this.back() }, icon('left'), 'Back'),
+          ),
+        this.menu.drawn,
+      );
+    }
+    drawSide() {
+      const s = this.state,
+        every = s.data ? Array.from(s.data.titles.values()) : [],
+        all = every.filter((t) => this.inPicks(t, s.picks)),
+        quiet = s.q || s.curator || s.prefs || (s.only && !s.only.set);
+      const count = (kind) => all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0);
+      const row = (kind, name, pic) => {
+        const n = kind === 'sets' ? s.data.sets.size : count(kind);
+        return h(
+          'button',
+          {
+            key: kind,
+            class: 'row hv big' + (n ? '' : ' none') + (s.kind === kind && !quiet ? ' on' : ''),
+            'aria-pressed': String(s.kind === kind && !quiet),
+            onClick: () => this.filter({ kind, genre: null, q: '' }),
+          },
+          mark(pic, 30),
+          h('span', { class: 't' }, name),
+          h('span', { class: 'n' }, n),
+        );
+      };
+      const has = (film) => every.some((t) => t.film === film);
+      const genres = new Map();
+      every.forEach((t) => t.genres.forEach((g) => genres.set(g, 0)));
+      all.forEach((t) => {
+        if (s.kind === 'sets' || this.inKind(t, s.kind)) t.genres.forEach((g) => genres.set(g, (genres.get(g) || 0) + 1));
+      });
+      const { libs, others } = s.data || { libs: [], others: [] };
+      return [
+        !s.phone &&
+          h(
+            'label',
+            { class: 'find' },
+            icon('search', 18),
+            h('input', {
+              id: 'lounge-search',
+              ref: this.search,
+              'aria-label': 'Search',
+              placeholder: 'Search',
+              value: s.q,
+              autocomplete: 'off',
+              spellcheck: false,
+              onInput: (e) => this.filter({ q: e.target.value }),
+            }),
+          ),
+        h(
+          'div',
+          { class: 'menu', ref: this.menuBox },
+          h('i', { class: 'lurk', key: 'lurk' }, h('i', null)),
+          s.data && [
+            row('all', 'Everything', PARTS.all),
+            row('resume', 'Continue watching', PARTS.resume),
+            has(true) && row('film', 'Films', PARTS.film),
+            has(false) && row('series', 'Series', PARTS.series),
+            row('saved', 'Favourites', PARTS.saved),
+            s.data.sets.size > 0 && row('sets', 'Collections', PARTS.sets),
+          ],
+          !s.data && several(9, (i) => pulse('line', i)),
+          libs.length > 1 && [
+            h(
+              'h2',
+              { key: 'libs' },
+              'Libraries',
+              h(
+                'button',
+                { class: 'link' + (s.picks.length ? '' : ' off'), disabled: !s.picks.length, onClick: () => this.pick([]) },
+                'Show all',
+              ),
+            ),
+            libs.map((v) => {
+              const on = s.picks.includes(v.Id);
+              return h(
+                'button',
+                {
+                  key: v.Id,
+                  class: 'row hv',
+                  role: 'checkbox',
+                  'aria-checked': String(on),
+                  onClick: () => this.pick(on ? s.picks.filter((x) => x !== v.Id) : s.picks.concat(v.Id)),
+                },
+                h('span', { class: 'box' + (on ? ' on' : '') }, on && icon('check', 16)),
+                h('span', { class: 't' }, v.Name),
+                h(
+                  'span',
+                  { class: 'n' },
+                  every.reduce((n, t) => n + (t.libs.has(v.Id) ? 1 : 0), 0),
+                ),
+              );
+            }),
+          ],
+          genres.size > 0 && [
+            h('h2', { key: 'genres' }, 'Genres'),
+            Array.from(genres)
+              .sort((a, b) => a[0].localeCompare(b[0]))
+              .map(([g, n]) =>
+                h(
+                  'button',
+                  {
+                    key: g,
+                    class: 'row hv' + (s.genre === g && !quiet ? ' on' : n ? '' : ' none'),
+                    disabled: !n && s.genre !== g,
+                    'aria-pressed': String(s.genre === g && !s.q),
+                    onClick: () =>
+                      this.filter({ kind: s.kind === 'sets' ? 'all' : s.kind, genre: s.genre === g && !s.q ? null : g, q: '' }),
+                  },
+                  h('span', { class: 't' }, g),
+                  h('span', { class: 'n' }, n),
+                ),
+              ),
+          ],
+          others.length > 0 && [
+            h('h2', null, 'More in Jellyfin'),
+            others.map((v) =>
+              h(
+                'button',
+                { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
+                icon('folder', 20),
+                h('span', { class: 't' }, v.Name),
+              ),
+            ),
+          ],
+        ),
+        h(
+          'div',
+          { class: 'foot' },
+          h('button', { class: 'hv', onClick: () => this.setState({ asking: true }) }, icon('settings'), 'Settings'),
+          s.admin &&
+            h(
+              'button',
+              {
+                class: 'hv' + (s.curator && !s.prefs ? ' on' : ''),
+                'aria-pressed': String(s.curator && !s.prefs),
+                onClick: () => {
+                  this.curating.find = '';
+                  this.setState({ curator: true, prefs: false, open: null, q: '' });
+                },
+              },
+              icon('curator'),
+              'Curator',
+            ),
+          s.admin && h('button', { class: 'hv', onClick: () => go('#/dashboard') }, icon('dashboard'), 'Dashboard'),
+        ),
+      ];
+    }
+    // The glow behind the selected menu row moves from one row to the next.
+    lurk() {
+      const box = this.menuBox.current,
+        glow = box && box.querySelector('.lurk');
+      if (!glow) return;
+      const row = box.querySelector('.row.on'),
+        key = row ? row.offsetTop + ':' + row.offsetHeight : '';
+      if (key === this.lurkAt) return;
+      const from = this.lurkAt;
+      this.lurkAt = key;
+      glow.style.opacity = row ? 1 : 0;
+      if (!row) return;
+      glow.style.height = row.offsetHeight + 'px';
+      glow.style.transform = 'translateY(' + row.offsetTop + 'px)';
+      glow.firstChild.style.animation = 'none';
+      if (from) {
+        void glow.offsetWidth;
+        glow.firstChild.style.animation = '';
+      }
+    }
+    // Confirmation before leaving for Jellyfin's own settings.
+    confirm() {
+      const shut = () => this.setState({ asking: false });
+      return h(
+        'div',
+        {
+          class: 'l-ask',
+          onClick: (e) => {
+            if (e.target === e.currentTarget) shut();
+          },
+        },
+        h(
+          'div',
+          {
+            class: 'l-box',
+            role: 'alertdialog',
+            'aria-modal': 'true',
+            'aria-labelledby': 'l-ask',
+            onKeyDown: (e) => {
+              if (e.key !== 'Tab') return;
+              const all = e.currentTarget.querySelectorAll('button');
+              all[document.activeElement === all[0] ? 1 : 0].focus();
+              e.preventDefault();
+            },
+          },
+          h('h2', { id: 'l-ask' }, 'There\u2019s nothing to watch in here, are you sure?'),
+          h(
+            'div',
+            { class: 'acts' },
+            h(
+              'button',
+              {
+                class: 'play',
+                ref: (b) => {
+                  if (b && !this.asked) b.focus();
+                  this.asked = !!b;
+                },
+                onClick: shut,
+              },
+              'Stay here',
+            ),
+            h(
+              'button',
+              {
+                class: 'second glass hv',
+                onClick: () => {
+                  shut();
+                  go('#/mypreferencesmenu');
+                },
+              },
+              'Open settings',
+            ),
+          ),
+        ),
+      );
+    }
+  },
+);

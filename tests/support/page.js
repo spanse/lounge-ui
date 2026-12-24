@@ -1,11 +1,12 @@
 // Opens Lounge and chooses themes, as someone at the screen would.
 import { expect, test as base } from '@playwright/test';
+import { unwatched } from './library.js';
 import { ADMIN, VIEWER, call, signIn } from './server.js';
 
 export const test = base.extend({
   // What the account has chosen before the test, on top of the usual.
   choices: [{}, { option: true }],
-  // Every test starts with the default theme, and fails if the page reports an error.
+  // Every test starts with the default theme and nothing watched, and fails if the page reports an error.
   lounge: async ({ page, choices }, use) => {
     for (const who of [ADMIN, VIEWER]) {
       const { token, id } = await signIn(who);
@@ -22,6 +23,7 @@ export const test = base.extend({
       };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });
     }
+    await unwatched();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));
@@ -41,6 +43,16 @@ class Lounge {
     await this.page.goto('/web/#/home');
     await expect(this.root.locator('.bar h1, .l-phone').first()).toBeAttached({ timeout: 30000 });
   }
+  // Opens the home page where Lounge should not be shown, once the server has said who may see it.
+  async stayAway() {
+    const asked = this.page.waitForResponse((r) => r.url().endsWith('/Lounge/Me'));
+    await this.page.goto('/web/#/home');
+    await (await asked).finished();
+    await expect(this.page.locator('.homePage:not(.hide)').first()).toBeAttached({ timeout: 30000 });
+    await this.page.evaluate(() => new Promise((done) => requestIdleCallback(done)));
+    expect(await this.page.evaluate(() => window.LoungeHere())).toBe(false);
+    await expect(this.page.locator('html.lounge-on, #lounge, #lounge-cover, script[src*="lounge.js"]')).toHaveCount(0);
+  }
   // Through the entry that Lounge adds to Jellyfin's own settings.
   async openSettings() {
     await this.open();
@@ -50,6 +62,19 @@ class Lounge {
       .last()
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
+  }
+  // A row of the menu on the left, such as Films or a genre.
+  row(name) {
+    return this.root.locator('.side .row', { hasText: name }).first();
+  }
+  // Every title that is listed, in the Grid and List views.
+  titles() {
+    return this.root.locator('.scroll .tile .t, .scroll .line .t');
+  }
+  // Opens a title's own page from the list.
+  async openTitle(name) {
+    await this.root.locator('.tile, .line', { hasText: name }).first().click();
+    await expect(this.root.locator('.title .panel h1, .title .panel .l-title, .title .panel').first()).toContainText(name);
   }
   card(name) {
     return this.root.locator('.l-card', { hasText: name });

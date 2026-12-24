@@ -1,0 +1,336 @@
+// Finding something: the menu, the four views, sorting, search, the keyboard, and the way back.
+import { ADMIN, VIEWER, must, signIn } from '../../support/server.js';
+import { big } from '../../support/big.js';
+import { expect, test } from '../../support/page.js';
+import { change, library } from '../../support/library.js';
+
+const ALL = ['Amber (2020)', 'Cobalt (2021)', 'Moss (2022)', 'Slate'];
+const heading = (lounge) => lounge.root.locator('.bar h1');
+const sort = (lounge, name) => lounge.root.getByRole('group', { name: 'Sort' }).getByRole('button', { name });
+const view = (lounge, name) => lounge.root.getByRole('group', { name: 'View' }).getByRole('button', { name, exact: true });
+
+test.describe('in the grid', () => {
+  test.use({ choices: { view: 'Grid' } });
+
+  test('counts and lists each part of the library', async ({ lounge }) => {
+    const { find } = await library();
+    await change(find('Cobalt'), { IsFavorite: true });
+    await change(find('Moss'), { PlaybackPositionTicks: 100e7 });
+    await lounge.open();
+    for (const [name, titles] of [
+      ['Everything', ALL],
+      ['Continue watching', ['Moss (2022)']],
+      ['Films', ALL.slice(0, 3)],
+      ['Series', ['Slate']],
+      ['Favourites', ['Cobalt (2021)']],
+    ]) {
+      await lounge.row(name).click();
+      await expect(heading(lounge)).toHaveText(name);
+      await expect(lounge.titles()).toHaveText(titles);
+      await expect(lounge.row(name).locator('.n')).toHaveText(String(titles.length));
+      await expect(lounge.row(name)).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+
+  test('opens on what was being watched', async ({ lounge }) => {
+    await change((await library()).find('Moss'), { PlaybackPositionTicks: 100e7 });
+    await lounge.open();
+    await expect(heading(lounge)).toHaveText('Continue watching');
+  });
+
+  test('sorts, turns the order round, and remembers it', async ({ lounge, page }) => {
+    await lounge.open();
+    await expect(lounge.titles()).toHaveText(ALL);
+    await sort(lounge, 'A to Z').click();
+    await expect(lounge.titles()).toHaveText([...ALL].reverse());
+    await sort(lounge, 'Year').click();
+    await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
+    await sort(lounge, 'More ways to sort').click();
+    await lounge.root.getByRole('button', { name: 'Length', exact: true }).click();
+    await expect(lounge.titles().first()).toHaveText('Moss (2022)');
+    await expect(lounge.root.locator('.bar .n')).toHaveText('4 titles, by length');
+    await page.reload();
+    await expect(lounge.titles().first()).toHaveText('Moss (2022)', { timeout: 30000 });
+  });
+
+  test('narrows by library', async ({ lounge }) => {
+    await lounge.open();
+    const films = lounge.root.getByRole('checkbox', { name: 'Films' });
+    await films.click();
+    await expect(films).toHaveAttribute('aria-checked', 'true');
+    await expect(lounge.titles()).toHaveText(ALL.slice(0, 3));
+    await lounge.root.getByRole('button', { name: 'Show all' }).click();
+    await expect(lounge.titles()).toHaveText(ALL);
+  });
+
+  test('searches as it is typed, and clears with Back', async ({ lounge, page }) => {
+    await lounge.open();
+    await page.keyboard.press('Control+f');
+    await expect(lounge.root.locator('#lounge-search')).toBeFocused();
+    await page.keyboard.type('mos');
+    await expect(lounge.titles()).toHaveText(['Moss (2022)']);
+    await expect(heading(lounge)).toHaveText('Results');
+    await lounge.root.locator('#lounge-search').fill('nothing like this');
+    await expect(lounge.root.locator('.msg')).toContainText('No films or series match.');
+    await lounge.root.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(lounge.root.locator('#lounge-search')).toHaveValue('');
+    await expect(lounge.titles()).toHaveText(ALL);
+    await expect(lounge.root.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+  });
+
+  test('goes back with the browser, with Escape and with its own button', async ({ lounge, page }) => {
+    await lounge.open();
+    for (const back of [
+      () => page.goBack(),
+      () => page.keyboard.press('Escape'),
+      () => lounge.root.getByRole('button', { name: 'Back', exact: true }).click(),
+    ]) {
+      await lounge.openTitle('Amber');
+      await expect(lounge.root.locator('.leaving')).toHaveCount(0);
+      await back();
+      await expect(lounge.root.locator('.title')).toHaveCount(0);
+      await expect(lounge.titles()).toHaveText(ALL);
+      await expect(page.locator('html.lounge-on')).toBeAttached();
+    }
+  });
+
+  test('opens a collection, and leaves it again', async ({ lounge }) => {
+    const { token, find } = await library(),
+      { Id } = await must(`/Collections?name=Colours&ids=${find('Moss').Id},${find('Amber').Id}`, { token, method: 'POST' });
+    try {
+      await lounge.open();
+      await lounge.row('Collections').click();
+      await expect(lounge.titles()).toHaveText(['Colours']);
+      await lounge.root.locator('.tile', { hasText: 'Colours' }).click();
+      await expect(heading(lounge)).toHaveText('Colours');
+      await expect(lounge.titles()).toHaveCount(2);
+      await lounge.root.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(lounge.titles()).toHaveText(['Colours']);
+    } finally {
+      const { token: again } = await signIn(ADMIN);
+      await must('/Items/' + Id, { token: again, method: 'DELETE' });
+    }
+  });
+
+  test('asks before it leaves for Jellyfin’s settings', async ({ lounge, page }) => {
+    await lounge.open();
+    const settings = lounge.root.getByRole('button', { name: 'Settings', exact: true }),
+      ask = lounge.root.getByRole('alertdialog');
+    await settings.click();
+    await expect(ask).toContainText('nothing to watch in here');
+    await expect(ask.getByRole('button', { name: 'Stay here' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(ask).toHaveCount(0);
+    await settings.click();
+    await ask.getByRole('button', { name: 'Open settings' }).click();
+    await expect(page).toHaveURL(/#\/mypreferencesmenu/);
+    await expect(page.locator('html.lounge-on')).toHaveCount(0);
+  });
+});
+
+test.describe('in a large library', () => {
+  test.beforeEach(({ page }) => big(page));
+  const letters = (lounge) => lounge.root.getByRole('group', { name: 'Jump to a letter' });
+  const current = (lounge) => letters(lounge).locator('[aria-current]');
+
+  for (const name of ['Grid', 'List'])
+    test.describe('in ' + name, () => {
+      test.use({ choices: { view: name } });
+      test('goes to a letter, and shows which one is there', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(current(lounge)).toHaveText('A');
+        await letters(lounge).getByRole('button', { name: 'R', exact: true }).click();
+        await expect(current(lounge)).toHaveText('R');
+        const first = lounge
+          .titles()
+          .filter({ hasText: /^R title/ })
+          .first();
+        await expect(first).toBeInViewport();
+        await expect(
+          lounge
+            .titles()
+            .filter({ hasText: /^A title/ })
+            .first(),
+        ).not.toBeInViewport();
+        await page.mouse.move(600, 400);
+        await page.mouse.wheel(0, -300000);
+        await expect(current(lounge)).toHaveText('A');
+        await sort(lounge, 'Year').click();
+        await expect(letters(lounge)).toHaveCount(0);
+      });
+    });
+
+  test('goes along the letters while the mouse is held down', async ({ lounge, page }) => {
+    await lounge.open();
+    const box = (name) => letters(lounge).getByRole('button', { name, exact: true }).boundingBox();
+    const from = await box('C'),
+      to = await box('M');
+    await page.mouse.move(from.x + 5, from.y + 5);
+    await page.mouse.down();
+    await expect(lounge.root.locator('.cap h2')).toHaveText(/^C title/);
+    await page.mouse.move(from.x - 60, to.y + 5, { steps: 5 });
+    await expect(lounge.root.locator('.cap h2')).toHaveText(/^M title/);
+    await page.mouse.up();
+  });
+
+  test('leaves the letters out that no title begins with', async ({ lounge }) => {
+    await lounge.open();
+    await expect(letters(lounge).getByRole('button', { name: 'Numbers and symbols' })).toBeDisabled();
+    await expect(letters(lounge).getByRole('button', { name: 'Z', exact: true })).toBeEnabled();
+  });
+});
+
+test('shows the library in four views, and keeps the title', async ({ lounge }) => {
+  await lounge.open();
+  await expect(lounge.root.locator('.stage .cap h2')).toBeVisible();
+  for (const [name, part] of [
+    ['Grid', '.scroll .grid .tile'],
+    ['List', '.scroll .line'],
+    ['Bookshelf', '.l-library .l-desk h2'],
+    ['Flow', '.stage .cap h2'],
+  ]) {
+    await view(lounge, name).click();
+    await expect(view(lounge, name)).toHaveAttribute('aria-pressed', 'true');
+    await expect(lounge.root.locator(part).first()).toBeVisible();
+    // Space between things in a row, which the browser of the desktop app does not know.
+    const odd = await lounge.root.evaluate((root) =>
+      [...root.querySelectorAll('*')]
+        .filter((el) => {
+          const c = getComputedStyle(el);
+          return /flex/.test(c.display) && [c.columnGap, c.rowGap].some((g) => g !== 'normal' && g !== '0px');
+        })
+        .map((el) => el.className),
+    );
+    expect(odd, name).toEqual([]);
+  }
+});
+
+for (const [name, title] of [
+  ['Flow', '.cap h2'],
+  ['Bookshelf', '.l-desk h2'],
+])
+  test.describe('with the keyboard in ' + name, () => {
+    test.use({ choices: { view: name } });
+    test('goes from title to title', async ({ lounge, page }) => {
+      await lounge.open();
+      const now = lounge.root.locator(title);
+      await page.keyboard.press('Home');
+      await expect(now).toHaveText(ALL[0]);
+      await page.keyboard.press('ArrowRight');
+      await expect(now).toHaveText(ALL[1]);
+      await page.keyboard.press('End');
+      await expect(now).toHaveText(ALL[3]);
+      await page.keyboard.press('ArrowLeft');
+      await expect(now).toHaveText(ALL[2]);
+      await lounge.root.getByRole('button', { name: 'Open', exact: true }).click();
+      await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+    });
+  });
+
+test.describe('for someone who is no administrator', () => {
+  test.use({ storageState: `.auth/${VIEWER.name}.json` });
+  test('has Settings, and neither Curator nor Dashboard', async ({ lounge }) => {
+    await lounge.open();
+    await expect(lounge.root.locator('.foot button')).toHaveText(['Settings']);
+  });
+});
+
+// Notes each movement as it starts: when, how far, and whether the title was out of sight at its far end.
+const watch = (page) =>
+  page.evaluate(() => {
+    const real = Element.prototype.animate;
+    window.moved = [];
+    Element.prototype.animate = function (frames, o) {
+      const a = real.call(this, frames, o);
+      if (!this.matches('.tile, .line, .l-spine, .slide .poster')) return a;
+      const at = (time) => {
+          a.currentTime = time;
+          const r = this.getBoundingClientRect();
+          return { x: r.left, y: r.top, bottom: r.bottom };
+        },
+        end = (o.delay || 0) + o.duration;
+      a.pause();
+      const from = at(0),
+        to = at(end - 0.01);
+      a.currentTime = 0;
+      a.play();
+      const pane = (document.querySelector('#lounge .scroll') || document.querySelector('#lounge .main')).getBoundingClientRect(),
+        out = (p) => p.bottom < pane.top - 20 || p.y > pane.bottom + 20;
+      window.moved.push({ from, to, began: performance.now(), ends: performance.now() + end, leaves: out(to), comes: out(from) });
+      return a;
+    };
+  });
+// Once everything is still, every title is where it belongs.
+async function settled(lounge) {
+  await expect
+    .poll(() => lounge.root.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation)).length))
+    .toBe(0);
+}
+
+// Grid and List start with the newest title. Bookshelf and Flow stay with the one that was selected.
+for (const [name, where, shows] of [
+  ['Grid', '.tile .s', '2023'],
+  ['List', '.line', '2023'],
+  ['Bookshelf', '.l-desk .facts', '1986'],
+  ['Flow', '.scrub', '1141'],
+])
+  test.describe(`sorting in ${name}`, () => {
+    test.beforeEach(({ page }) => big(page));
+
+    test.describe('with full animations', () => {
+      test.use({ choices: { view: name, motion: 'Full', back: 'none' } });
+
+      test('sends the old titles out before the new ones come in', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        await settled(lounge);
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await expect.poll(() => page.evaluate(() => window.moved.length)).toBeGreaterThan(6);
+        await expect.poll(() => page.evaluate(() => window.moved.some((m) => m.comes))).toBe(true);
+        const moved = await page.evaluate(() => window.moved),
+          out = moved.filter((m) => m.leaves),
+          come = moved.filter((m) => m.comes);
+        expect(out.length).toBeGreaterThan(2);
+        expect(come.length).toBeGreaterThan(2);
+        // Nothing comes in, and nothing on the page changes, before everything that leaves is out of sight.
+        expect(Math.min(...come.map((m) => m.began))).toBeGreaterThanOrEqual(Math.max(...out.map((m) => m.ends)) - 20);
+        // Flow leaves upwards and comes back down. Elsewhere it is whichever edge is nearest, each in a direction of its own.
+        const ways = (all, of) => [...new Set(all.map((m) => Math.sign(of(m))))].sort();
+        expect(ways(out, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [-1] : [-1, 1]);
+        expect(ways(come, (m) => m.to.y - m.from.y)).toEqual(name === 'Flow' ? [1] : [-1, 1]);
+        expect(new Set(out.map((m) => Math.round(m.to.x - m.from.x))).size).toBeGreaterThan(name === 'Flow' ? 0 : 2);
+        await settled(lounge);
+      });
+
+      test('ends in the right order after quick changes of mind', async ({ lounge }) => {
+        await lounge.open();
+        for (const by of ['Year', 'Rating', 'Added', 'Added', 'Year']) await sort(lounge, by).click();
+        await settled(lounge);
+        await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
+        await expect(lounge.root.locator(where).first()).toContainText(shows);
+      });
+
+      test('gives way when another page is opened meanwhile', async ({ lounge }) => {
+        await lounge.open();
+        await sort(lounge, 'Year').click();
+        await lounge.row('Series').click();
+        await settled(lounge);
+        await expect(heading(lounge)).toHaveText('Series');
+        await expect(lounge.root.locator('.tile, .line, .l-spine.on, .slide').first()).toBeInViewport();
+      });
+    });
+
+    test.describe('with reduced animations', () => {
+      test.use({ choices: { view: name, motion: 'Reduced' } });
+
+      test('does not move anything', async ({ lounge, page }) => {
+        await lounge.open();
+        await expect(lounge.root.locator('.tile, .line, .l-spine, .slide').first()).toBeVisible();
+        await watch(page);
+        await sort(lounge, 'Year').click();
+        await expect(sort(lounge, 'Year')).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.evaluate(() => window.moved)).toEqual([]);
+      });
+    });
+  });

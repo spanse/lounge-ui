@@ -48,7 +48,7 @@ function makeFiles() {
     sound('hello', 700),
   ];
   inContainer('sh', '-ec', `mkdir -p ${made}; cd ${made}; ${jobs.join('; ')}`);
-  const font = new globalThis.URL('../../skin/fonts/jost-latin-wght-normal.woff2', import.meta.url).pathname;
+  const font = new globalThis.URL('../../core/page/fonts/jost-latin-wght-normal.woff2', import.meta.url).pathname;
   for (const name of ['headings', 'text']) execFileSync('docker', ['cp', '--quiet', font, `${CONTAINER}:${made}/${name}.woff2`]);
   inContainer('touch', made + '/done');
 }

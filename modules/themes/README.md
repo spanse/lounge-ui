@@ -4,11 +4,12 @@ A theme changes how Lounge looks and sounds. It never changes where things are, 
 
 ## Official Themes
 
-Default, Aquarium and Deep Space come with Lounge, are supported, and are updated with each release. Lounge Settings marks them as **Official**. Compatibility of other themes is not guaranteed.
+Default, Accessible (Minimal), Aquarium and Deep Space come with Lounge, are supported, and are updated with each release. Lounge Settings marks them as **Official**. Compatibility of other themes is not guaranteed.
 
 | Theme | Look | Files |
 |---|---|---|
 | Default | Neutral dark panels, with a colour for each part of the library | [official/default](official/default) |
+| Accessible (Minimal) | Plain dark panels, clear letters, more space, and one colour for whatever is selected | [official/accessible](official/accessible) |
 | Aquarium | Footage from real aquariums, jellyfish in the menu, bubbles | [official/aquarium](official/aquarium) |
 | Deep Space | Photographs from NASA, planets and satellites in the menu | [official/deep-space](official/deep-space) |
 
@@ -186,7 +187,8 @@ The files of a theme can be fetched from the server without signing in, so put n
 |---|---|
 | [official](official) | The themes that are installed with Lounge |
 | [examples/starter](examples/starter) | The template, installed as `_starter` |
-| [loader](loader) | The code that finds, checks, applies and lists themes |
+| [server](server) | Finds the themes, checks them and sends their files |
+| [page](page) | Fills in what a theme leaves out, applies it, and lists the themes in Lounge's settings |
 | [theme.schema.json](theme.schema.json) | The one list of what a theme can contain |
 | [reference.md](reference.md) | Every value, explained |
-| [tests](../../tests/README.md#modules-themes) | Checks the loader, and that the themes, the code and these pages agree |
+| [tests](../../tests/README.md#modules-themes) | Checks the code that reads themes, and that the themes, the code and these pages agree |

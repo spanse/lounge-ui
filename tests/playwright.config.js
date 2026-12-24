@@ -2,7 +2,11 @@ import { defineConfig } from '@playwright/test';
 import { URL } from './support/server.js';
 
 export default defineConfig({
-  testMatch: '**/container/*.spec.js',
+  projects: [
+    { name: 'container', testMatch: '**/container/*.spec.js' },
+    // Measures instead of only checking, so nothing else should run at the same time.
+    { name: 'speed', testMatch: '**/speed/*.spec.js', timeout: 120000 },
+  ],
   globalSetup: './support/setup.js',
   // An account's theme is kept on the server, so two tests at once would change it for each other.
   workers: 1,

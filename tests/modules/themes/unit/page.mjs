@@ -13,13 +13,13 @@ export const theme = (path) =>
 
 // The scripts in the order in which the plugin joins them, up to the last one the loader needs.
 const SCRIPTS = [
-  'skin/sounds.js',
-  'skin/app/01-icons.js',
-  'modules/themes/loader/02-theme.js',
-  'skin/app/03-options.js',
-  'skin/app/04-helpers.js',
-  'modules/themes/loader/14-theme-picker.js',
-  'skin/app/15-memory.js',
+  'core/page/sounds.js',
+  'core/page/app/01-icons.js',
+  'modules/themes/page/02-theme.js',
+  'core/page/app/03-options.js',
+  'core/page/app/04-helpers.js',
+  'modules/themes/page/14-theme-picker.js',
+  'core/page/app/15-memory.js',
 ];
 const NAMES =
   'tailor shades lighting bright contrast isFile PLACES SHAPES HOVERS CORNERS TRAILS CLICKS LOADERS BUTTONS MOVEMENTS LINES TYPES VOICES SUBJECTS SEALS DARK BACKDROP VIVID PALE ICONS VIEWS ROOM BACKS USUAL MOVES account changed resumed credited';

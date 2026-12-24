@@ -1,0 +1,89 @@
+// What start.js uses to show, pause and reset the interface.
+let host = null,
+  app = null,
+  forUser = null;
+const barWatch = () => {
+  const bar = document.querySelector('.nowPlayingBar');
+  document.documentElement.classList.toggle(
+    'lounge-bar',
+    !!bar && !bar.classList.contains('hide') && !bar.classList.contains('nowPlayingBar-hidden'),
+  );
+};
+let barTimer = null;
+let dressing = null; // the theme being fetched, and for whom
+window.Lounge = {
+  // Puts the theme on before anything is drawn, so the wrong theme never flashes up. first: the server's choice.
+  // kept: what the server has of this account's settings.
+  ready(userId, first, kept) {
+    if (!dressing || dressing.userId !== userId) {
+      account.first = first || account.first;
+      account.take(userId, kept);
+      dressing = { userId, done: firstTheme([saved.read(userId).theme, first, 'aquarium', 'default']) };
+    }
+    return dressing.done;
+  },
+  show(element, options) {
+    clearInterval(barTimer);
+    barTimer = setInterval(barWatch, 500);
+    barWatch();
+    if (app && forUser === options.userId) {
+      if (tank && !app.state.plain && app.state.back !== 'none') tank.resume();
+      app.came = performance.now();
+      app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: null } : {}) });
+      app.refresh();
+      app.catchUp();
+      return;
+    }
+    host = element;
+    forUser = options.userId;
+    render(
+      h(Guard, {
+        userId: options.userId,
+        options,
+        app: (a) => {
+          app = a;
+        },
+      }),
+      host,
+    );
+  },
+  // The first time since the app was opened: the theme's intro, or its sound for starting. Returns when the page is covered.
+  opening() {
+    if (clips.opened || !app || app.state.prefs) return null;
+    clips.opened = true;
+    const c = clips.of('intro'),
+      mark = look.id + ' ' + today();
+    if (c && !(c.daily && localStorage.getItem('lounge-intro') === mark)) {
+      localStorage.setItem('lounge-intro', mark);
+      if (!c.sound) sounds.say('start');
+      return clips.intro().began;
+    }
+    sounds.say('start');
+    return null;
+  },
+  // Whether the player is showing. Its controls are dressed like the part of the library that it was started from.
+  player(on) {
+    if (on === player.on) return;
+    if (on) player.show(app ? app.exhibit() : 'everything');
+    else player.hide();
+  },
+  pause() {
+    account.flush();
+    clearInterval(barTimer);
+    if (clips.skip) clips.skip();
+    sounds.hush();
+    if (tank) tank.stop();
+    if (app && app.state.watching) app.watch(false);
+    if (app) {
+      clearTimeout(app.playTimer);
+      app.playTimer = 0;
+    }
+  },
+  reset() {
+    player.hide();
+    if (host) render(null, host);
+    app = null;
+    forUser = null;
+    dressing = null;
+  },
+};

@@ -9,7 +9,7 @@ export const NO_SOURCES = {
   FilmSources: '-TMDb,-Wikidata,-AniList',
   CompareAllSources: false,
 };
-export const CONTAINER = 'lounge-tests';
+export const CONTAINER = process.env.CONTAINER || 'lounge-tests';
 export const ADMIN = { name: 'admin', password: 'lounge-tests' };
 export const VIEWER = { name: 'viewer', password: 'lounge-tests' };
 

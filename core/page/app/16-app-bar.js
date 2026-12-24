@@ -1,0 +1,112 @@
+// The bar at the top.
+extend(
+  App,
+  class {
+    heading() {
+      const s = this.state;
+      if (s.q.trim()) return 'Results';
+      if (s.only) return s.only.name;
+      const name =
+        { all: 'Everything', resume: 'Continue watching', film: 'Films', series: 'Series', saved: 'Favourites', sets: 'Collections' }[
+          s.kind
+        ] || 'Everything';
+      return s.genre ? (s.kind === 'all' ? s.genre : name + ', ' + s.genre) : name;
+    }
+    seg(label, names, key, off) {
+      return h(
+        'div',
+        { class: 'seg glass', role: 'group', 'aria-label': label },
+        names.map((t) =>
+          h(
+            'button',
+            {
+              key: t,
+              class: this.state[key] === t ? 'on' : '',
+              'aria-pressed': String(this.state[key] === t),
+              disabled: off,
+              onClick: () => this.setState({ [key]: t, shown: PAGE }),
+            },
+            t,
+          ),
+        ),
+      );
+    }
+    sorts(off) {
+      const s = this.state,
+        up = !!sortOf(s.sort).down === s.flip,
+        way = (on) => h('span', { class: 'way' + (on ? '' : ' off') + (up ? '' : ' down') }, icon('rise', 16));
+      const words = (n, on) => ({
+        disabled: off,
+        'aria-pressed': String(on),
+        'aria-label': n + (on ? (up ? ', lowest first' : ', highest first') : ''),
+        title: on ? 'Click again to reverse the order' : null,
+        onClick: () => this.sortBy(n),
+      });
+      return h(
+        'div',
+        { class: 'seg glass sorts', role: 'group', 'aria-label': 'Sort' },
+        Object.keys(SORTS).map((n) =>
+          h('button', { key: n, class: s.sort === n ? 'on' : '', ...words(n, s.sort === n) }, n, way(s.sort === n)),
+        ),
+        h(Menu, { name: 'More ways to sort', cls: 'dots' + (MORE[s.sort] ? ' on' : ''), label: icon('more'), off }, () =>
+          Object.keys(MORE).map((n) => {
+            const on = s.sort === (MORE[n].same || n);
+            return h('button', { key: n, class: 'hv' + (on ? ' on' : ''), ...words(n, on) }, n, way(on));
+          }),
+        ),
+      );
+    }
+    infos(off) {
+      const s = this.state,
+        flip = (n) => this.setState({ info: INFO.filter((x) => (x === n) !== s.info.includes(x)) }),
+        one = (n, cls) =>
+          h(
+            'button',
+            {
+              key: n,
+              class: cls + (s.info.includes(n) ? ' on' : ''),
+              'aria-pressed': String(s.info.includes(n)),
+              title: MEANS[n],
+              disabled: off,
+              onClick: () => flip(n),
+            },
+            n,
+          );
+      return s.wide >= 1500 && s.clutter > 1
+        ? h(
+            'div',
+            { class: 'seg glass infos', role: 'group', 'aria-label': 'Show under each title' },
+            INFO.map((n) => one(n, '')),
+          )
+        : h(
+            'div',
+            { class: 'seg glass' },
+            h(Menu, { name: 'Show under each title', cls: 'dots text', label: 'Info', off }, () => INFO.map((n) => one(n, 'hv'))),
+          );
+    }
+    // The bar at the top. What does not apply is dimmed, not taken away. On a title's page the bar fades out and its space
+    // stays empty, to prevent leaving the title through a misclick.
+    bar(list, found, name) {
+      const s = this.state,
+        people = found === 'people' && !s.open,
+        ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
+      if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, list.length));
+      return h(
+        'header',
+        { class: 'bar' + (s.open ? ' l-away' : ''), key: 'bar', 'aria-hidden': s.open ? 'true' : null },
+        h('h1', null, name),
+        !found &&
+          h(
+            'span',
+            { class: 'n' },
+            plural(list.length, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
+              (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : ''),
+          ),
+        found && this.finds(found, list.length),
+        this.infos(people),
+        this.sorts(people || !ordered),
+        this.seg('View', VIEWS, 'view', people),
+      );
+    }
+  },
+);

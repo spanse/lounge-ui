@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.12.0.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Only says that the list of known problems could not be reached. -->
+    <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The oldest Jellyfin 12 release, so the plugin loads on every 12.x server. -->
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="12.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="settings.html" LogicalName="settings.html" />
+    <Compile Include="..\..\modules\*\server\*.cs" LinkBase="Modules" />
+    <EmbeddedResource Include="..\..\modules\themes\theme.schema.json" LogicalName="theme.schema.json" />
+    <EmbeddedResource Include="..\page\*.js;..\page\vendor\*;..\page\fonts\*" LogicalName="page/%(Filename)%(Extension)" />
+    <!-- Joined into lounge.js and lounge.css, in the order of their names. See PageFiles.cs. -->
+    <EmbeddedResource Include="..\page\app\*.js;..\..\modules\*\page\*.js" LogicalName="page/lounge.js/%(Filename)" />
+    <EmbeddedResource Include="..\page\styles\*.css;..\..\modules\*\page\*.css" LogicalName="page/lounge.css/%(Filename)" />
+  </ItemGroup>
+</Project>

@@ -9,12 +9,23 @@ test.beforeAll(async () => {
 });
 
 test('lists the official themes first, then the server’s own', () => {
-  expect(Object.keys(themes)).toEqual(['aquarium', 'deep-space', 'default', 'bad', 'brass', 'broken', 'free', 'full', 'white']);
-  expect(Object.values(themes).map((t) => t.Official)).toEqual([true, true, true, false, false, false, false, false, false]);
+  expect(Object.keys(themes)).toEqual([
+    'accessible',
+    'aquarium',
+    'deep-space',
+    'default',
+    'bad',
+    'brass',
+    'broken',
+    'free',
+    'full',
+    'white',
+  ]);
+  expect(Object.values(themes).map((t) => t.Official)).toEqual([true, true, true, true, false, false, false, false, false, false]);
 });
 
 test('finds nothing wrong with the official themes', () => {
-  for (const id of ['aquarium', 'deep-space', 'default']) expect(themes[id].Problems, id).toEqual([]);
+  for (const id of ['accessible', 'aquarium', 'deep-space', 'default']) expect(themes[id].Problems, id).toEqual([]);
 });
 
 test('puts the starter theme in the folder it makes', () => {

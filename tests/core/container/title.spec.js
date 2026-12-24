@@ -1,0 +1,126 @@
+// A title's own page: what can be done with a film, a series and an episode.
+import { ADMIN, call, must, signIn } from '../../support/server.js';
+import { expect, test } from '../../support/page.js';
+import { change, data, library } from '../../support/library.js';
+
+test.use({ choices: { view: 'Grid' } });
+const more = (lounge) => lounge.root.getByRole('group', { name: 'More for this title' });
+const reveal = (lounge) => lounge.root.locator('.title .acts').getByRole('button', { name: /^More/ }).first().click();
+
+test('shows what a film is', async ({ lounge }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  const panel = lounge.root.locator('.title .panel');
+  await expect(panel.locator('.l-known')).toContainText('2022');
+  await expect(panel.locator('.l-known')).toContainText('7 min');
+  await expect(panel.locator('.play')).toHaveText('Play');
+  await expect(panel.locator('.l-quiet')).toContainText('Ends');
+  await lounge.root.locator('.title .tabs').getByRole('button', { name: /^More/ }).click();
+  await lounge.root.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(lounge.root.locator('.title dl.info')).toContainText('/media/Films/Moss (2022)/Moss (2022).webm');
+});
+
+test('marks a film as a favourite and as watched, and takes it back', async ({ lounge }) => {
+  const moss = (await library()).find('Moss');
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Add to favourites' }).click();
+  await expect.poll(async () => (await data(moss)).IsFavorite).toBe(true);
+  await lounge.root.getByRole('button', { name: 'Remove from favourites' }).click();
+  await expect.poll(async () => (await data(moss)).IsFavorite).toBe(false);
+  await lounge.root.getByRole('button', { name: 'Mark as watched' }).click();
+  await expect.poll(async () => (await data(moss)).Played).toBe(true);
+  await lounge.root.getByRole('button', { name: 'Mark as not watched' }).click();
+  await expect.poll(async () => (await data(moss)).Played).toBe(false);
+});
+
+test('keeps a rating', async ({ lounge }) => {
+  const moss = (await library()).find('Moss');
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Your rating' }).click();
+  await lounge.root.getByRole('button', { name: '8 out of 10' }).click();
+  await expect.poll(async () => (await data(moss)).Rating).toBe(8);
+  await lounge.root.getByRole('button', { name: 'Your rating: 8' }).click();
+  await lounge.root.getByRole('button', { name: 'Remove my rating' }).click();
+  await expect.poll(async () => (await data(moss)).Rating ?? null).toBe(null);
+});
+
+test('says when a change could not be saved, and takes it back', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await reveal(lounge);
+  await page.route('**/*FavoriteItems/**', (route) => route.abort());
+  await lounge.root.getByRole('button', { name: 'Add to favourites' }).click();
+  await expect(lounge.root.locator('.note')).toContainText('Could not save that change.');
+  await expect(lounge.root.getByRole('button', { name: 'Add to favourites' })).toHaveAttribute('aria-pressed', 'false');
+  lounge.errors.splice(0);
+});
+
+test('lists the episodes, and marks one as watched', async ({ lounge }) => {
+  const { episodes } = await library();
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const rail = lounge.root.locator('.rail .ep');
+  await expect(rail).toHaveCount(2);
+  await rail.first().locator('.tick').click();
+  await expect(rail.first().locator('.s')).toHaveText('Watched');
+  await expect.poll(async () => (await data(episodes[0])).Played).toBe(true);
+  // Play goes on with the next one.
+  await expect(lounge.root.locator('.title .acts .play').first()).toHaveText('Play S1 E2');
+  await expect(rail.nth(1)).toHaveClass(/now/);
+});
+
+test('opens an episode under its row, and closes it', async ({ lounge }) => {
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const go = lounge.root.locator('.rail .ep .go').first(),
+    opened = lounge.root.locator('.l-episode');
+  await go.click();
+  await expect(go).toHaveAttribute('aria-expanded', 'true');
+  await expect(opened.getByRole('button', { name: 'Play episode' })).toBeVisible();
+  await opened.getByRole('button', { name: 'Close' }).click();
+  await expect(opened).toHaveCount(0);
+  await expect(go).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('adds a film to a new playlist', async ({ lounge }) => {
+  await lounge.open();
+  await lounge.openTitle('Amber');
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  await lounge.root.getByRole('button', { name: 'Add to playlist' }).click();
+  await lounge.root.getByLabel('New playlist').fill('For later');
+  await lounge.root.getByRole('button', { name: 'Create' }).click();
+  await expect(lounge.root.locator('.note')).toHaveText('Added to For later.');
+  const { token, id } = await signIn(ADMIN),
+    made = (await must(`/Items?userId=${id}&recursive=true&includeItemTypes=Playlist`, { token })).Items.filter(
+      (p) => p.Name === 'For later',
+    );
+  expect(made).toHaveLength(1);
+  expect((await must(`/Playlists/${made[0].Id}/Items?userId=${id}`, { token })).Items.map((i) => i.Name)).toEqual(['Amber (2020)']);
+  await call('/Items/' + made[0].Id, { token, method: 'DELETE' });
+});
+
+test('asks before it deletes anything', async ({ lounge }) => {
+  await lounge.open();
+  await lounge.openTitle('Amber');
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  await lounge.root.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(lounge.root.getByText('This cannot be undone.')).toBeVisible();
+  await lounge.root.getByRole('button', { name: 'Keep it' }).click();
+  await expect(lounge.root.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+  expect((await library()).find('Amber')).toBeTruthy();
+});
+
+test('offers to go on where a film was stopped', async ({ lounge }) => {
+  await change((await library()).find('Moss'), { PlaybackPositionTicks: 100e7 });
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await expect(lounge.root.locator('.title .acts .play').first()).toHaveText('Resume, 5 min left');
+  await reveal(lounge);
+  await expect(more(lounge).or(lounge.root).getByRole('button', { name: 'Play from the start' }).first()).toBeVisible();
+});

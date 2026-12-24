@@ -1,0 +1,220 @@
+// What Lounge makes of the server's answers: which titles there are, how far in someone is, and what Play starts.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { everything, run } from '../../support/scripts.mjs';
+
+const MINUTE = 60 * 10000000;
+// Answers by the start of the path. asked has the path and the query of each question.
+let answers = {};
+const asked = [];
+const client = {
+  getUrl: (path, query) => ({ path, query }),
+  getJSON: async ({ path, query }) => {
+    asked.push({ path, query });
+    const found = Object.keys(answers).find((k) => path === k || path + ' ' + (query.IncludeItemTypes || '') === k);
+    if (!found) throw new Error('Nothing answers ' + path);
+    return typeof answers[found] === 'function' ? answers[found](query) : answers[found];
+  },
+};
+const {
+  entry,
+  loadLibrary,
+  loadProgress,
+  loadEpisodes,
+  loadSet,
+  whatToPlay,
+  status,
+  ticksLeft,
+  progress,
+  playText,
+  facts,
+  info,
+  length,
+  plural,
+  epCode,
+} = run(
+  everything(),
+  'entry loadLibrary loadProgress loadEpisodes loadSet whatToPlay status ticksLeft progress playText facts info length plural epCode',
+  undefined,
+  client,
+);
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const film = (more) => entry({ Id: 'f', Name: 'Amber', Type: 'Movie', RunTimeTicks: 90 * MINUTE, ...more });
+const series = (more) => ({ ...entry({ Id: 's', Name: 'Slate', Type: 'Series' }), ...more });
+const episode = (season, number, { played = false, at = 0, last, ...more } = {}) => ({
+  Id: `e${season}-${number}`,
+  Type: 'Episode',
+  SeriesId: 's',
+  ParentIndexNumber: season,
+  IndexNumber: number,
+  RunTimeTicks: 30 * MINUTE,
+  UserData: { Played: played, PlaybackPositionTicks: at, LastPlayedDate: last },
+  ...more,
+});
+// Adds up a series that has these episodes.
+async function add(...episodes) {
+  answers = { 'Items Episode': { Items: episodes } };
+  const t = series();
+  await loadEpisodes('me', new Map([['s', t]]));
+  return t;
+}
+
+test('writes lengths and numbers as people do', () => {
+  assert.deepEqual(
+    [0, 0.2, 45, 60, 61, 135].map((m) => length(m * MINUTE)),
+    ['', '1 min', '45 min', '1 h', '1 h 1 min', '2 h 15 min'],
+  );
+  assert.deepEqual(
+    [plural(1, 'title'), plural(2, 'title'), plural(0, 'day'), plural(3, 'day'), plural(2, 'library')],
+    ['1 title', '2 titles', '0 days', '3 days', '2 libraries'],
+  );
+  assert.equal(epCode(episode(2, 5)), 'S2 E5');
+  assert.equal(epCode({}), 'S? E?');
+});
+
+test('reads every library, and each title once', async () => {
+  const one = { Id: 'a', Name: 'Amber', Type: 'Movie' };
+  answers = {
+    UserViews: {
+      Items: [
+        { Id: 'films', Name: 'Films', CollectionType: 'movies' },
+        { Id: 'more', Name: 'More films', CollectionType: 'movies' },
+        { Id: 'empty', Name: 'Empty', CollectionType: 'tvshows' },
+        { Id: 'music', Name: 'Music', CollectionType: 'music' },
+        { Id: 'boxes', Name: 'Collections', CollectionType: 'boxsets' },
+      ],
+    },
+    'Items Season': {
+      Items: [
+        { SeriesId: 's', IndexNumber: 0 },
+        { SeriesId: 's', IndexNumber: 1 },
+        { SeriesId: 's', IndexNumber: 2 },
+        { SeriesId: 'gone', IndexNumber: 1 },
+      ],
+    },
+    'Items BoxSet': { Items: [{ Id: 'set', Name: 'Colours' }] },
+    'Items Movie,Series': ({ ParentId }) => ({
+      Items:
+        { films: [one, { Id: 's', Name: 'Slate', Type: 'Series' }, { Id: 'x', Name: 'A folder', Type: 'Folder' }], more: [one] }[
+          ParentId
+        ] || [],
+    }),
+  };
+  const data = await loadLibrary('me');
+  assert.deepEqual([...data.titles.keys()], ['a', 's']);
+  assert.deepEqual([...data.titles.get('a').libs], ['films', 'more']);
+  assert.equal(data.titles.get('s').seasons, 2, 'specials are not a season');
+  assert.deepEqual(plain(data.libs.map((l) => l.Id)), ['films', 'more']);
+  // An empty library and one that Lounge does not show are left to Jellyfin.
+  assert.deepEqual(plain(data.others.map((l) => l.Id)), ['empty', 'music']);
+  assert.deepEqual([...data.sets.keys()], ['set']);
+  // Films in a collection are asked for one by one, whatever the server is set to.
+  assert.ok(asked.filter((a) => a.query.IncludeItemTypes === 'Movie,Series').every((a) => a.query.CollapseBoxSetItems === false));
+});
+
+test('leaves out what a collection has that is not in the library', async () => {
+  answers = { Items: { Items: [{ Id: 'b' }, { Id: 'gone' }, { Id: 'a' }] } };
+  const set = {},
+    titles = new Map([
+      ['a', { id: 'a' }],
+      ['b', { id: 'b', poster: 'x' }],
+    ]);
+  await loadSet('me', { titles }, set);
+  assert.deepEqual(plain([set.members, set.count, set.collage.length]), [['b', 'a'], 2, 1]);
+});
+
+test('puts what was being watched first, and then what is next', async () => {
+  const titles = new Map([
+    ['f', film()],
+    ['s', series()],
+    ['other', film({ Id: 'other', UserData: { PlaybackPositionTicks: 5 } })],
+  ]);
+  answers = {
+    'UserItems/Resume Movie,Episode': {
+      Items: [{ ...episode(1, 2, { at: MINUTE }) }, { Id: 'f', Type: 'Movie', RunTimeTicks: 9, UserData: { PlaybackPositionTicks: 4 } }],
+    },
+    'Shows/NextUp': { Items: [episode(1, 3), { ...episode(1, 1), SeriesId: 'gone' }] },
+  };
+  await loadProgress('me', titles);
+  assert.equal(titles.get('s').order, 0);
+  assert.equal(titles.get('s').next.Id, 'e1-2', 'the one that was begun, not the one after it');
+  assert.equal(titles.get('f').order, 1);
+  assert.equal(titles.get('f').at, 4);
+  // Something finished elsewhere is not in progress any more.
+  assert.equal(titles.get('other').order, null);
+  assert.equal(titles.get('other').at, 0);
+});
+
+test('adds up a series that was not begun', async () => {
+  const t = await add(episode(1, 2), episode(1, 1), episode(0, 1, { played: true }));
+  assert.deepEqual(plain([t.eps.total, t.eps.left, t.eps.begun, t.eps.now]), [2, 2, false, null]);
+  assert.equal(status(t), 'Not started');
+  assert.equal(ticksLeft(t), 60 * MINUTE);
+});
+
+test('finds the episode someone is on', async () => {
+  const between = await add(episode(1, 1, { played: true, last: '2026-01-01' }), episode(1, 2), episode(2, 1));
+  assert.equal(between.eps.now.Id, 'e1-2');
+  assert.equal(between.eps.left, 2);
+  assert.equal(between.seen, '2026-01-01');
+  assert.equal(status(between), 'In progress');
+  assert.deepEqual(plain(info(between, ['Status', 'Current', 'Time left'])), [
+    ['Status', 'In progress'],
+    ['Current', 'S1 E2', ''],
+    ['Time left', '1 h', '2 episodes'],
+  ]);
+  const begun = await add(episode(1, 1, { played: true }), episode(1, 2), episode(2, 1, { at: 10 * MINUTE }));
+  assert.equal(begun.eps.now.Id, 'e2-1', 'one that was stopped halfway comes before one that was skipped');
+  assert.equal(ticksLeft(begun), 50 * MINUTE);
+  // Skipped at first, and carried on from a later one.
+  const skipped = await add(episode(1, 1), episode(1, 2, { played: true }), episode(1, 3));
+  assert.equal(skipped.eps.now.Id, 'e1-3');
+});
+
+test('knows when a series is finished', async () => {
+  const t = await add(episode(1, 1, { played: true }), episode(1, 2, { played: true }), episode(1, 3, { LocationType: 'Virtual' }));
+  assert.equal(t.eps.total, 2, 'an episode that is not there does not count');
+  assert.equal(status(t), 'Finished');
+  assert.equal(ticksLeft(t), null);
+  assert.equal(t.eps.now, null);
+  // A series of specials only is counted by those.
+  assert.equal((await add(episode(0, 1), episode(0, 2))).eps.left, 2);
+});
+
+test('knows how far into a film someone is', () => {
+  assert.equal(status(film()), 'Not started');
+  assert.equal(status(film({ UserData: { Played: true } })), 'Finished');
+  const t = film({ UserData: { PlaybackPositionTicks: 30 * MINUTE, Played: true } });
+  assert.equal(status(t), 'In progress', 'watching it again');
+  assert.equal(ticksLeft(t), 60 * MINUTE);
+  assert.equal(Math.round(progress(t).pct), 33);
+  assert.deepEqual(plain(info(t, ['Current'])), [['Current', '30 min in', '']]);
+  assert.equal(progress(film()), null);
+});
+
+test('says on Play what it starts', () => {
+  assert.equal(playText(film()), 'Play');
+  assert.equal(playText(film({ UserData: { PlaybackPositionTicks: 30 * MINUTE } })), 'Resume, 1 h left');
+  assert.equal(playText(series({ next: episode(1, 2) })), 'Play S1 E2');
+  assert.equal(playText(series({ next: episode(1, 2, { at: 10 * MINUTE }) })), 'Resume, 20 min left');
+  assert.equal(playText({ set: true }), 'Play all');
+});
+
+test('starts what Play says', async () => {
+  assert.deepEqual(plain(await whatToPlay(film({ UserData: { PlaybackPositionTicks: 7 } }), 'me')), { id: 'f', at: 7 });
+  assert.deepEqual(plain(await whatToPlay(series({ next: episode(1, 2, { at: 5 }) }), 'me')), { id: 'e1-2', at: 5 });
+  assert.deepEqual(plain(await whatToPlay({ set: true, members: ['a', 'b'] }, 'me')), { id: 'a,b', at: 0 });
+  answers = { 'Shows/s/Episodes': { Items: [episode(0, 1), episode(1, 1, { LocationType: 'Virtual' }), episode(1, 2)] } };
+  assert.equal((await whatToPlay(series(), 'me')).id, 'e1-2', 'the first one that is there, and no special');
+  answers = { 'Shows/s/Episodes': { Items: [] } };
+  await assert.rejects(whatToPlay(series(), 'me'), /no episodes yet/);
+});
+
+test('describes a title in one line', () => {
+  const t = film({ ProductionYear: 2020, Genres: ['Drama', 'Comedy', 'Crime'], OfficialRating: 'PG', CommunityRating: 7.25 });
+  assert.equal(facts(t), '2020  ·  Drama, Comedy  ·  1 h 30 min  ·  PG  ·  Rated 7.3');
+  assert.match(facts(t, 'Crime'), /Crime, Drama/, 'the genre being browsed comes first');
+  assert.equal(facts(series({ seasons: 1 })), '1 season');
+  assert.equal(facts({ set: true, count: 3 }), '3 titles');
+  assert.equal(facts({ set: true, count: null }), '');
+});

@@ -14,7 +14,9 @@ jobs:
         with:
           node-version: 22
       - name: Check the formatting of the interface
-        run: npx --yes prettier@3 --check skin "modules/**/*.{js,json,css}" "tests/**/*.{js,mjs,json}"
+        run: npx --yes prettier@3 --check core/page "modules/**/*.{js,json,css}" "tests/**/*.{js,mjs,json}"
+      - name: Check the JavaScript for mistakes
+        run: tests/run.sh lint
       - name: Unit tests
         run: tests/run.sh unit
       - name: Build the plugin
@@ -41,4 +43,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: report-${{ matrix.jellyfin }}
+          path: tests/playwright-report
+  speed:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Speed tests
+        run: tests/run.sh speed
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-speed
           path: tests/playwright-report

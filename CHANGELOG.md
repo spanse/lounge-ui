@@ -2,6 +2,7 @@
 
 ## 1.12.0.0
 
+- **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.
 - **Every standard theme is checked in full.** Anything misspelled, missing or out of range is listed for administrators under the themes in Lounge's settings.
@@ -10,6 +11,8 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
+- **Sorting is smoother.** Titles that make room for others fly out past the nearest edge, and only when all of them are gone do the others come in. In Flow the whole row leaves upwards and the new one comes down.
+- A film that stops as soon as it starts no longer opens Jellyfin's own page. Lounge stays where it is and says what happened.
 - On a phone, Curator's bars for how much of a series is there stay within the screen.
 - "3 daies ago" is now "3 days ago".
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.

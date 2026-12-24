@@ -5,13 +5,13 @@ import { read, run } from '../../../support/scripts.mjs';
 
 const { Daily, today } = run(
   [
-    'skin/sounds.js',
-    'skin/app/01-icons.js',
-    'modules/themes/loader/02-theme.js',
-    'skin/app/03-options.js',
-    'skin/app/04-helpers.js',
+    'core/page/sounds.js',
+    'core/page/app/01-icons.js',
+    'modules/themes/page/02-theme.js',
+    'core/page/app/03-options.js',
+    'core/page/app/04-helpers.js',
     'modules/picture-of-the-day/page/13-daily.js',
-    'skin/app/15-memory.js',
+    'core/page/app/15-memory.js',
   ],
   'Daily today',
 );

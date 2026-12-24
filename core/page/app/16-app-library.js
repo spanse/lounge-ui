@@ -1,0 +1,405 @@
+// What is in the library, which part of it is listed, and what a title's buttons do.
+extend(
+  App,
+  class {
+    async load() {
+      const { userId } = this.props;
+      this.setState({ error: null });
+      try {
+        const [data, me] = await Promise.all([loadLibrary(userId), api().getCurrentUser()]);
+        await loadProgress(userId, data.titles);
+        if (this.gone) return;
+        const waiting = Array.from(data.titles.values()).some((t) => t.order !== null);
+        const can = me.Policy || {};
+        // Libraries can be removed between visits, so drop filters that no longer exist.
+        const picks = this.state.picks.filter((id) => data.libs.some((l) => l.Id === id));
+        this.setState({ data, admin: !!can.IsAdministrator, curate: !!(can.IsAdministrator || can.EnableCollectionManagement) }, () =>
+          this.filter({ picks, kind: waiting ? 'resume' : 'all' }),
+        );
+        this.loadSets(data);
+        this.countEpisodes(data);
+      } catch (e) {
+        console.error('Lounge could not load the library.', e);
+        if (this.gone) return;
+        if (clips.skip) clips.skip();
+        sounds.say('error');
+        this.setState({ error: 'Could not reach your library.' });
+      }
+    }
+    async countEpisodes(data) {
+      try {
+        await loadEpisodes(this.props.userId, data.titles);
+        if (!this.gone && this.state.data === data) this.touch();
+      } catch (e) {
+        console.warn('Lounge could not add up the episodes.', e);
+      }
+    }
+    async loadSets(data) {
+      const todo = Array.from(data.sets.values());
+      const work = async () => {
+        while (todo.length && !this.gone) {
+          const set = todo.shift();
+          await loadSet(this.props.userId, data, set).catch(() => {
+            set.count = null;
+          });
+        }
+      };
+      await Promise.all([work(), work(), work()]);
+      if (!this.gone && this.state.data === data && data.sets.size) this.touch();
+    }
+    touch() {
+      this.setState((s) => ({ marks: (s.marks || 0) + 1 }));
+    }
+    // Called when Lounge comes back into view, usually after watching something.
+    async refresh() {
+      const { data } = this.state;
+      if (!data) {
+        if (this.state.error) this.load();
+        return;
+      }
+      try {
+        const fresh = await loadLibrary(this.props.userId);
+        await loadProgress(this.props.userId, fresh.titles);
+        if (this.gone) return;
+        // Keep what is still being counted from the last time, so nothing flickers.
+        for (const [id, t] of fresh.titles) {
+          const old = this.state.data.titles.get(id);
+          if (old) {
+            t.eps = old.eps;
+            if (!t.film) t.seen = old.seen;
+          }
+        }
+        for (const [id, t] of fresh.sets) {
+          const old = this.state.data.sets.get(id);
+          if (old && old.members) {
+            t.members = old.members.filter((m) => fresh.titles.has(m));
+            t.count = t.members.length;
+            t.collage = old.collage;
+          }
+        }
+        this.setState(
+          (s) => ({ data: fresh, stamp: s.stamp + 1, open: s.open && fresh.titles.has(s.open) ? s.open : null }),
+          () => this.filter({}, true),
+        );
+        this.loadSets(fresh);
+        this.countEpisodes(fresh);
+      } catch (e) {
+        console.warn('Lounge could not refresh.', e);
+      }
+    }
+    // After marking something as watched: only that title and what is next up can have changed.
+    async recount(t) {
+      const { userId } = this.props,
+        { data } = this.state;
+      try {
+        const [item] = await Promise.all([
+          get('Items/' + t.id, { userId }),
+          loadProgress(userId, data.titles),
+          t.film ? null : loadEpisodes(userId, data.titles, t.id),
+        ]);
+        if (this.gone || this.state.data !== data) return;
+        const u = item.UserData || {};
+        t.watched = !!u.Played;
+        if (t.film || !u.LastPlayedDate) t.seen = u.LastPlayedDate;
+        this.setState(
+          (s) => ({ stamp: s.stamp + 1 }),
+          () => this.filter({}, true),
+        );
+      } catch (e) {
+        console.warn('Lounge could not refresh that title.', e);
+      }
+    }
+    inKind(t, kind) {
+      return (
+        kind === 'all' ||
+        (kind === 'resume' ? t.order !== null : kind === 'film' ? t.film : kind === 'series' ? !t.film : kind === 'saved' ? t.saved : false)
+      );
+    }
+    inPicks(t, picks) {
+      return !picks.length || picks.some((id) => t.libs.has(id));
+    }
+    list(given = this.state) {
+      if (!given.data) return [];
+      const s = this.held && given.held !== false && this.held.of === this.holding(given) ? { ...given, ...this.held } : given;
+      const same = this.cache;
+      if (same && ['data', 'stamp', 'kind', 'genre', 'picks', 'only', 'q', 'sort', 'flip', 'marks'].every((k) => same.was[k] === s[k]))
+        return same.list;
+      const words = s.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const sets = Array.from(s.data.sets.values()),
+        from = words.length
+          ? sets.concat(Array.from(s.data.titles.values()))
+          : s.only
+            ? s.only.ids.map((id) => s.data.titles.get(id)).filter(Boolean)
+            : s.kind === 'sets'
+              ? sets
+              : Array.from(s.data.titles.values());
+      const list = from.filter((t) => {
+        if (words.length) {
+          const text = (t.t + ' ' + t.genres.join(' ') + ' ' + (t.y || '')).toLowerCase();
+          return words.every((w) => text.includes(w));
+        }
+        return t.set || s.only || (this.inKind(t, s.kind) && this.inPicks(t, s.picks) && (!s.genre || t.genres.includes(s.genre)));
+      });
+      // Continue watching and collections keep the server's order.
+      if (words.length || !s.only) list.sort(s.kind === 'resume' && !words.length ? (a, b) => a.order - b.order : sorter(s.sort, s.flip));
+      this.cache = { was: s, list };
+      return list;
+    }
+    // Change what is listed and keep a title from the new list selected.
+    filter(change, stay) {
+      if (!stay) this.jumped = null;
+      this.setState((s) => {
+        const next = {
+            ...s,
+            curator: stay ? s.curator : false,
+            prefs: stay ? s.prefs : false,
+            only: stay ? s.only : null,
+            ...change,
+            open: stay ? s.open : null,
+            shown: stay ? s.shown : PAGE,
+            find: change.q === '' ? null : s.find,
+            ...(change.find ? { find: change.find } : {}),
+          },
+          l = this.list(next);
+        if (l.length && !l.some((t) => t.id === next.sel)) next.sel = l[next.kind === 'resume' ? 0 : Math.min(3, l.length - 1)].id;
+        return next;
+      });
+    }
+    current() {
+      const s = this.state;
+      if (!s.data) return null;
+      return s.data.titles.get(s.open || s.sel) || s.data.sets.get(s.sel) || null;
+    }
+    sortBy(name) {
+      const to = sortOf(name).same || name,
+        main = this.mainBox.current,
+        s = this.state,
+        flip = s.sort === to ? !s.flip : false;
+      this.jumped = null;
+      if (!main || !(this.pane.current || this.row.current) || !this.lively() || !this.visible()) {
+        this.setState({ sort: to, flip, shown: PAGE });
+        if (this.pane.current) this.pane.current.scrollTop = 0;
+        return;
+      }
+      // The page keeps the old order until the titles that leave are gone. The button shows the new one straight away.
+      const turn = (this.held = { ...(this.held || { sort: s.sort, flip: s.flip }), of: this.held ? this.held.of : this.holding(s) });
+      this.setState({ sort: to, flip });
+      const next = this.list({ ...s, sort: to, flip, held: false }),
+        t = next.find((x) => x.id === s.sel) || next[0];
+      const pictures = Promise.all(this.first(next, t).map(warm));
+      moves
+        .sortOut(main, this.staying(next))
+        // New pictures get a moment to load, so that they come in complete.
+        .then(() => Promise.race([pictures, new Promise((done) => setTimeout(done, 250))]))
+        .then(() => {
+          if (this.held !== turn || this.gone) return;
+          const places = moves.places(main);
+          this.held = null;
+          if (this.pane.current) this.pane.current.scrollTop = 0;
+          this.setState({ shown: PAGE }, () =>
+            // The shelves first draw what is on them now.
+            Promise.resolve().then(() => {
+              if (!this.held && !this.gone && this.mainBox.current) moves.sortIn(this.mainBox.current, places);
+            }),
+          );
+        })
+        // Another order was chosen meanwhile, or another page.
+        .catch(() => {});
+    }
+    // What is on the page while titles leave: it only holds for the same list.
+    holding(s) {
+      return [this.page(s).join(), s.q, s.picks, s.stamp, s.marks, s.data && s.data.titles.size].join('|');
+    }
+    unhold() {
+      this.held = null;
+      moves.stopSorting();
+    }
+    // Which of the titles in sight will still be in sight in another order: those in the first rows, or all if all fit.
+    staying(next) {
+      const pane = this.pane.current,
+        seen = pane ? Array.from(moves.places(this.mainBox.current).keys()) : [];
+      if (seen.length >= next.length) return () => true;
+      if (!pane || this.state.view === 'Bookshelf' || !seen.length) return () => false;
+      const { top, height } = seen[seen.length - 1].getBoundingClientRect(),
+        row = seen.filter((el) => Math.abs(el.getBoundingClientRect().top - top) < 4).length,
+        first = new Set(next.slice(0, Math.max(1, Math.floor((pane.clientHeight - 60) / (height + 8))) * row).map((t) => t.id));
+      return (el) => first.has(el.dataset.id);
+    }
+    // The letters only apply when the list is sorted by name.
+    lettered(list) {
+      const s = { ...this.state, ...this.held };
+      return s.sort === 'A to Z' && s.kind !== 'resume' && !s.only && !s.q.trim() && list.length > 20;
+    }
+    // Libraries narrow whatever is being browsed. A genre the chosen libraries do not have is dropped.
+    pick(picks) {
+      const s = this.state,
+        left = Array.from(s.data.titles.values()).some((t) => this.inKind(t, s.kind) && this.inPicks(t, picks)),
+        kind = left ? s.kind : 'all';
+      const keep =
+        s.genre &&
+        Array.from(s.data.titles.values()).some((t) => t.genres.includes(s.genre) && this.inKind(t, kind) && this.inPicks(t, picks));
+      this.filter({ picks, kind, genre: keep ? s.genre : null, q: '' });
+    }
+    route(v) {
+      const end = '&serverId=' + api().serverId();
+      if (v.CollectionType === 'music') return '#/music?topParentId=' + v.Id + '&collectionType=music' + end;
+      if (v.CollectionType === 'livetv') return '#/livetv?collectionType=livetv' + end;
+      return '#/list?parentId=' + v.Id + end;
+    }
+    openCard(id) {
+      const set = this.state.data.sets.get(id);
+      if (set) this.openSet(set);
+      else this.setState({ sel: id, open: id });
+    }
+    async openSet(set) {
+      try {
+        if (!set.members) await loadSet(this.props.userId, this.state.data, set);
+        this.filter({
+          kind: 'sets',
+          genre: null,
+          q: '',
+          only: { name: set.t, ids: set.members, set, back: { kind: 'sets', sel: set.id } },
+        });
+      } catch (e) {
+        this.say('Could not open that collection.', e);
+      }
+    }
+    async openPerson(p, from) {
+      try {
+        const l = (
+          await get('Items', {
+            userId: this.props.userId,
+            Recursive: true,
+            PersonIds: p.Id,
+            IncludeItemTypes: 'Movie,Series,Episode',
+            CollapseBoxSetItems: false,
+            EnableImages: false,
+            EnableUserData: false,
+            EnableTotalRecordCount: false,
+          })
+        ).Items;
+        // Guest parts are listed on the episode, so show the series it belongs to.
+        const { kind, genre, only, q, find, sel } = this.state,
+          ids = Array.from(new Set(l.map((i) => i.SeriesId || i.Id)));
+        this.filter({
+          kind,
+          genre,
+          q: '',
+          only: {
+            name: p.Name,
+            ids,
+            back: from ? { kind, genre, only, sel: from.id, open: from.id } : { kind, genre, only, q, find, sel },
+          },
+        });
+      } catch (e) {
+        this.say('Could not look that person up.', e);
+      }
+    }
+    async lookForPeople() {
+      const q = this.state.q.trim();
+      try {
+        const l = (await get('Persons', { userId: this.props.userId, searchTerm: q, Limit: 60, EnableTotalRecordCount: false })).Items;
+        if (!this.gone && this.state.q.trim() === q) this.setState({ people: { q, list: l } });
+      } catch (e) {
+        console.warn('Lounge could not search for people.', e);
+      }
+    }
+    // Shows people when People is selected, or when there are no matching titles.
+    finding(list) {
+      const s = this.state;
+      return s.q.trim() && (s.find || (!list.length && s.people && s.people.list.length ? 'people' : 'titles'));
+    }
+    async start(getItem) {
+      if (this.starting) return;
+      this.starting = true;
+      this.setState({ busy: true });
+      const t = this.current(),
+        el = document.activeElement,
+        r = !this.pressed && el && el.getBoundingClientRect();
+      if (clips.spare.play && clips.spare.play.tune) sounds.hold();
+      else sounds.say('play');
+      if (this.lively())
+        moves.dark(
+          ...(this.pressed
+            ? [this.pressed.x, this.pressed.y]
+            : r && r.width < innerWidth / 2
+              ? [r.left + r.width / 2, r.top + r.height / 2]
+              : [innerWidth / 2, innerHeight / 2]),
+          t && t.t,
+        );
+      try {
+        const ready = async () => {
+          const item = await getItem();
+          return [item, await lastStarted(item.id, this.props.userId).catch(() => null)];
+        };
+        const [[item, before]] = await Promise.all([ready(), clips.play()]);
+        await play(item);
+        this.follow(item, before, 4);
+      } catch (e) {
+        this.setState({ busy: false });
+        this.say('Could not start playback. ' + (e.message || ''), e);
+      } finally {
+        this.starting = false;
+      }
+    }
+    // Lounge is paused as soon as the player shows. Until then, look every two seconds at what became of it.
+    follow(item, before, left) {
+      clearTimeout(this.playTimer);
+      const turn = (this.playTimer = setTimeout(async () => {
+        let stopped = false;
+        try {
+          stopped =
+            before !== null && (await lastStarted(item.id, this.props.userId)) !== before && !((await ownSession()) || {}).NowPlayingItem;
+        } catch (e) {
+          console.warn('Lounge could not ask what is playing.', e);
+        }
+        if (this.gone || this.playTimer !== turn || !document.documentElement.classList.contains('lounge-on')) return;
+        if (stopped) {
+          // A file can say that it is longer than it is, and then a saved position lies past its end.
+          this.setState({ busy: false });
+          this.say(
+            'This stopped as soon as it started.' +
+              (item.at ? (this.state.phone ? ' Choose Restart' : ' Choose Restart under More...') + ' to play it from the beginning.' : ''),
+          );
+          this.refresh();
+        } else if (left > 1) this.follow(item, before, left - 1);
+        else {
+          // The app never picked the command up, so hand over to Jellyfin's own page for it.
+          this.setState({ busy: false });
+          go('#/details?id=' + item.id + '&serverId=' + api().serverId());
+        }
+      }, 2000));
+    }
+    playTitle(t, picked) {
+      this.start(async () => ({ ...(await whatToPlay(t, this.props.userId)), ...picked }));
+    }
+    async rate(t, mine) {
+      const was = t.mine;
+      t.mine = mine;
+      this.touch();
+      try {
+        await (mine
+          ? send('POST', 'UserItems/' + t.id + '/UserData', { userId: this.props.userId }, { Rating: mine })
+          : send('DELETE', 'UserItems/' + t.id + '/Rating', { userId: this.props.userId }));
+      } catch (e) {
+        t.mine = was;
+        this.touch();
+        this.say('Could not save your rating.', e);
+      }
+    }
+    async mark(t, key, call) {
+      const was = t[key];
+      t[key] = !was;
+      this.touch();
+      if (!was) sounds.say(key === 'saved' ? 'favourite' : 'watched');
+      try {
+        await call(!was);
+        if (key === 'watched') this.recount(t);
+      } catch (e) {
+        t[key] = was;
+        this.touch();
+        this.say('Could not save that change.', e);
+      }
+    }
+  },
+);

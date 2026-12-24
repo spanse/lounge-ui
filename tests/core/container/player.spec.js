@@ -1,0 +1,86 @@
+// Playing a film: Lounge asks Jellyfin's own player, and dresses its controls.
+import { ADMIN, must, signIn } from '../../support/server.js';
+import { expect, test } from '../../support/page.js';
+import { change, library } from '../../support/library.js';
+
+test.use({ choices: { view: 'Grid' } });
+const player = (page) => page.locator('#videoOsdPage:not(.hide)');
+const named = (page, name) => page.locator('.l-named-button', { hasText: name }).first();
+
+async function playing() {
+  const { token } = await signIn(ADMIN);
+  return (await must('/Sessions', { token }))
+    .map((s) => s.NowPlayingItem && { name: s.NowPlayingItem.Name, at: s.PlayState.PositionTicks })
+    .find(Boolean);
+}
+
+test('plays a film, names the controls, and comes back', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(player(page)).toBeAttached({ timeout: 30000 });
+  await expect(page.locator('html.lounge-player')).toBeAttached();
+  await expect.poll(async () => (await playing())?.name).toBe('Moss (2022)');
+  for (const name of ['Back', 'Rewind', 'Pause', 'Forward', 'Full screen']) await expect(named(page, name), name).toBeAttached();
+  await page.mouse.move(400, 300);
+  await page.locator('.btnPause').first().click();
+  await expect(named(page, 'Play')).toBeAttached();
+  await page.goBack();
+  await expect(page.locator('html.lounge-player')).toHaveCount(0);
+  await expect(page.locator('.l-named-button')).toHaveCount(0);
+  await expect(page.locator('html.lounge-on')).toBeAttached();
+  await expect(lounge.root.locator('.title .panel')).toContainText('Moss');
+});
+
+test('goes on where a film was stopped', async ({ lounge, page }) => {
+  await change((await library()).find('Moss'), { PlaybackPositionTicks: 200e7 });
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(player(page)).toBeAttached({ timeout: 30000 });
+  await expect.poll(async () => (await playing())?.at || 0, { timeout: 30000 }).toBeGreaterThan(195e7);
+});
+
+test('says when a film cannot be started', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await page.route('**/Sessions?*', (route) => route.fulfill({ json: [] }));
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(lounge.root.locator('.note')).toContainText('Could not start playback.');
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
+  lounge.errors.splice(0);
+});
+
+// What the app does with the command to play: it starts and stops again without ever showing the player, or nothing at all.
+const instead = (page, reports) =>
+  page.route('**/Sessions/*/Playing?*', async (route) => {
+    const request = route.request(),
+      headers = { ...(await request.allHeaders()), 'content-type': 'application/json' },
+      ItemId = new URL(request.url()).searchParams.get('ItemIds');
+    for (const what of reports)
+      await page.request.post('/Sessions/Playing' + what, { headers, data: { ItemId, PlaySessionId: 'short', PositionTicks: 300e7 } });
+    await route.fulfill({ status: 204 });
+  });
+
+test('stays on the page when a film stops as soon as it starts', async ({ lounge, page }) => {
+  await change((await library()).find('Moss'), { PlaybackPositionTicks: 300e7 });
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await instead(page, ['', '/Stopped']);
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(lounge.root.locator('.note')).toHaveText(
+    'This stopped as soon as it started. Choose Restart under More... to play it from the beginning.',
+  );
+  await expect(lounge.root.locator('.app.busy')).toHaveCount(0);
+  await lounge.root.getByRole('button', { name: 'More...' }).first().click();
+  await expect(lounge.root.getByRole('button', { name: /Restart|Play from the start/ }).first()).toBeVisible();
+  expect(new URL(page.url()).hash).toMatch(/^#\/home/);
+});
+
+test('opens Jellyfin’s own page when the app does not react', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await instead(page, []);
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(page).toHaveURL(/#\/details\?id=/);
+});

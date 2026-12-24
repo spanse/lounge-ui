@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { ADMIN, PLUGIN, call, firstStart, must, signIn, signInPage, until } from '../../support/server.js';
+import { ADMIN, CONTAINER, PLUGIN, call, firstStart, must, signIn, signInPage, until } from '../../support/server.js';
 
-const NAME = 'lounge-tests-install';
+const NAME = CONTAINER + '-install';
 const PORT = process.env.INSTALL_PORT || 8198;
 const AT = 'http://localhost:' + PORT;
 const ROOT = new URL('../../../', import.meta.url).pathname;
@@ -97,6 +97,7 @@ test('keeps someone’s own themes and settings through an update', async ({ pag
   expect(files()).toBe(before);
   const { Themes } = await must('/Lounge/Themes', { token, at: AT });
   expect(Themes.map((t) => [t.Id, t.Official])).toEqual([
+    ['accessible', true],
     ['aquarium', true],
     ['deep-space', true],
     ['default', true],
