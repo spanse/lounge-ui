@@ -37,7 +37,7 @@
 - **Lounge is much lighter while nobody touches it.** An unseen loading animation kept every page being drawn at full speed, also Jellyfin's own. The moving light of a theme takes less than half the work and looks the same.
 - A theme's picture, which drifts about a pixel a second, is drawn 20 times a second instead of 60 or more. With still backgrounds, Lounge no longer looks for changes in every frame of the screen.
 - **Without hardware acceleration in the browser, the background does not move.** It is a still picture from the theme, or if the theme has none, one made from the chosen title. The moving one was rendered in software there, which kept one or more processor cores busy.
-- **Lounge's settings show whether this device has hardware acceleration** for WebGL 2, which moving backgrounds need, and the name of its GPU. When an administrator changes the settings of someone else, they show the same for the last connected device of that person.
+- **Lounge's settings show whether this device has hardware acceleration** for WebGL 2, which moving backgrounds need, in a badge at the top, and the name of its GPU further down. When an administrator changes the settings of someone else, they show the same for the last connected device of that person.
 - When that is the artwork of the title, the buttons take their colours from it. They had those that a theme chose for its own background.
 - An administrator whose own device cannot show a moving background can now still choose one for someone else.
 - Lounge no longer reads the whole library again when it comes back into view, unless something in it has changed.

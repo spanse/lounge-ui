@@ -78,13 +78,20 @@ extend(
       const { guest, phone, admin, folk } = this.state;
       return [
         // On a phone the bar above every page has the name.
-        !phone && h('header', { class: 'bar', key: 'bar' }, h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings')),
+        !phone &&
+          h(
+            'header',
+            { class: 'bar l-named', key: 'bar' },
+            h('h1', null, guest ? 'Settings for ' + guest.name : 'Lounge settings'),
+            this.badge(),
+          ),
         h(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
             Panel,
             null,
+            phone && h('div', { class: 'l-top', key: 'badge' }, this.badge()),
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
             this.viewSettings(),
@@ -117,7 +124,7 @@ extend(
       );
     }
     // Whether this device, or for someone else their last connected one, can show moving backgrounds.
-    accelerationSettings() {
+    accelerated() {
       const { guest } = this.state,
         device = guest ? guest.device : null,
         own = acceleration(),
@@ -145,6 +152,20 @@ extend(
                       ? ''
                       : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
                 ];
+      return { guest, own, device, from, accelerated, says };
+    }
+    // The same in short, at the top of the page. Not a button, so it does not look like one.
+    badge() {
+      const { accelerated, says } = this.accelerated();
+      return h(
+        'span',
+        { class: 'l-badge' + (accelerated ? ' l-has' : ''), key: 'badge' },
+        availability(says[0]),
+        h('span', null, 'Hardware Acceleration: ', h('b', null, says[1])),
+      );
+    }
+    accelerationSettings() {
+      const { guest, own, device, from, accelerated, says } = this.accelerated();
       return setting(
         'Hardware Acceleration',
         'Moving backgrounds need WebGL 2 with hardware acceleration: a GPU, and a browser or app that uses it.',
