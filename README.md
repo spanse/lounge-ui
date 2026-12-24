@@ -28,6 +28,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | Design | For more details on design rules and project goals: [Design Guidelines](docs/design-rules.md) |
 | Testing | For supported devices and test requirements: [Testing Documentation](docs/testing.md) |
 | Curator | For details on the Curator feature: [Curator Documentation](modules/curator/README.md) |
+| Picture of the day | For its sources and what the server keeps: [Picture of the Day Documentation](modules/picture-of-the-day/README.md) |
 
 Also: [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -98,7 +99,7 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 Lounge has no tracking and no server of its own. Your Jellyfin server contacts other sites for two things only:
 
 - **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off.
-- **Picture of the day** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
+- **[Picture of the day](modules/picture-of-the-day/README.md#sources)** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
 
 Keys you enter stay in the plugin's settings on your server.
 

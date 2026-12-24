@@ -23,7 +23,6 @@ If any step fails, standard Jellyfin is shown.
 | `settings.html` | The settings page in the dashboard |
 | `Web.cs` | Reads other sites, no faster than each allows |
 | `People.cs`, `PeopleController.cs` | Keep each account's theme and options |
-| `Daily/` | The picture of the day |
 
 ### `skin/`: the interface, in plain JavaScript and CSS
 
@@ -59,6 +58,8 @@ A module keeps its code, its files and its documentation together. The plugin bu
 These parts of Lounge use what a theme sets, and are not part of the module: `sounds.js` plays sounds, `tank.js` draws backgrounds and pointer trails, `start.js` shows the loading screen, and `settings.html` has the server's choice of theme.
 
 **[Curator](../modules/curator/README.md#in-this-folder)** has the library checks in `server/`, and its page in `page/`. The button that opens it is in `16-app.js`, and its folder setting is in `settings.html`.
+
+**[Picture of the day](../modules/picture-of-the-day/README.md#in-this-folder)** has the sources and the preparing of pictures in `server/`, and what is shown of it in `page/`. `16-app.js` puts it behind the page, and its Pexels key is in `settings.html`.
 
 ### `tests/`: unit tests and container tests
 
