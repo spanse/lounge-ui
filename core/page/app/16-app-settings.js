@@ -47,6 +47,25 @@ const onOff = (label, now, onPick, off) =>
   );
 const action = (text, onClick, off) => h('button', { key: text, class: 'hv plain', disabled: !!off, onClick }, text);
 
+// The page's panel. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
+// page that gets shorter.
+class Panel extends Component {
+  constructor(props) {
+    super(props);
+    this.el = createRef();
+  }
+  getSnapshotBeforeUpdate() {
+    const el = this.el.current,
+      { top, bottom } = el.getBoundingClientRect();
+    el.style.minHeight = Math.max(0, Math.min(bottom, el.parentNode.getBoundingClientRect().bottom) - top) + 'px';
+    return null;
+  }
+  componentDidUpdate() {}
+  render({ children }) {
+    return h('div', { class: 'list glass', ref: this.el }, children);
+  }
+}
+
 extend(
   App,
   class {
@@ -59,8 +78,8 @@ extend(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           h(
-            'div',
-            { class: 'list glass' },
+            Panel,
+            null,
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
             this.viewSettings(),

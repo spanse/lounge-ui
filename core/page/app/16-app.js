@@ -389,18 +389,22 @@ class App extends Component {
         },
         onWheel: jumpy ? glide : null,
       },
-      s.back === 'none'
-        ? h('div', { key: 'flat', class: 'scene flat' })
-        : s.plain
-          ? h(Scene, { key: 'scene', canvas: s.scene })
-          : h(Tank, {
-              key: 'tank',
-              onLost: () =>
-                this.setState({ plain: true }, () => {
-                  this.tinting = null;
-                  this.forceUpdate();
-                }),
-            }),
+      // In a list of its own, so that changing it leaves the page beside it where it is. A page that is moved in the document
+      // loses how far it was scrolled.
+      [
+        s.back === 'none'
+          ? h('div', { key: 'flat', class: 'scene flat' })
+          : s.plain
+            ? h(Scene, { key: 'scene', canvas: s.scene })
+            : h(Tank, {
+                key: 'tank',
+                onLost: () =>
+                  this.setState({ plain: true }, () => {
+                    this.tinting = null;
+                    this.forceUpdate();
+                  }),
+              }),
+      ],
       s.phone && this.handBar(),
       this.side(),
       s.phone && this.handTabs(),
