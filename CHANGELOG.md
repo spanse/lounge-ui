@@ -10,6 +10,7 @@
 - A button gradient in the main `colours` of a theme now works. It was ignored before.
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Lounge's settings use more of the width of the window**, with smaller buttons and shorter texts. Nothing moves any more when something else is chosen.
+- The button **Show only the background** is gone. The background is still shown on its own after four minutes without input.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
 - **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
 - The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.

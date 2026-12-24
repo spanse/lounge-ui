@@ -906,7 +906,7 @@
   padding-top: 10px;
 }
 
-/* messages, the question before leaving, and the background on its own */
+/* messages, and the question before leaving */
 #lounge .l-phone .note {
   width: calc(100% - 32px);
   max-width: 520px;
@@ -922,24 +922,4 @@
 #lounge .l-phone .iris p {
   padding: 0 24px;
   font-size: 34px;
-}
-#lounge .l-phone.watching .l-top-bar,
-#lounge .l-phone.watching .l-tabbar {
-  opacity: 0;
-  visibility: hidden;
-}
-#lounge .l-phone .placard {
-  left: 12px;
-  right: 12px;
-  bottom: calc(16px + var(--down));
-  flex-wrap: wrap;
-  padding: 16px;
-}
-#lounge .l-phone .placard > div {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-#lounge .l-phone .placard h2 {
-  font-size: 24px;
 }

@@ -63,6 +63,14 @@ class Lounge {
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
   }
+  // Four minutes without input, after which only the background is shown.
+  async leaveAlone() {
+    await this.page.evaluate(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + 241000;
+    });
+    await expect(this.root.locator('.placard')).toBeVisible();
+  }
   // A row of the menu on the left, such as Films or a genre.
   row(name) {
     return this.root.locator('.side .row', { hasText: name }).first();

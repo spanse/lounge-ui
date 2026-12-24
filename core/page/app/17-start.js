@@ -30,7 +30,7 @@ window.Lounge = {
     if (app && forUser === options.userId) {
       if (tank && !app.state.plain && app.state.back !== 'none') tank.resume();
       app.came = performance.now();
-      app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: null } : {}) });
+      app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: false } : {}) });
       app.refresh();
       app.catchUp();
       return;

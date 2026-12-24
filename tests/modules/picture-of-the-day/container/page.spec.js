@@ -44,9 +44,8 @@ for (const [kind, subjects, wanted] of [
   test.describe('a ' + kind, () => {
     test.use({ choices: { back: 'daily', subjects } });
     test(`shows a ${kind} behind the page`, async ({ lounge, page }) => {
-      await lounge.openSettings();
-      await expect(section(lounge).locator('.by')).toBeVisible();
-      await lounge.root.getByRole('button', { name: 'Show only the background' }).click();
+      await lounge.open();
+      await lounge.leaveAlone();
       const middle = async () => {
         const shot = (await page.screenshot({ clip: { x: 440, y: 150, width: 400, height: 200 } })).toString('base64');
         return page.evaluate(async (data) => {
@@ -102,9 +101,8 @@ test('keeps the chosen subjects for the account', async ({ lounge, page }) => {
 });
 
 test('shows only the background, with its credit and the arrow keys', async ({ lounge, page }) => {
-  await lounge.openSettings();
-  await expect(section(lounge).locator('.by')).toBeVisible();
-  await lounge.root.getByRole('button', { name: 'Show only the background' }).click();
+  await lounge.open();
+  await lounge.leaveAlone();
   const placard = lounge.root.locator('.placard');
   await expect(placard.locator('h2')).toHaveText('Picture of the day');
   await expect(placard.locator('.by')).toHaveText('Ada, CC BY 4.0, Wikimedia Commons');

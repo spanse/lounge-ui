@@ -105,11 +105,10 @@ extend(
             s.plain && !flat ? 'art' : s.back,
             (k) => this.setBack(k),
           ),
-          action('Show only the background', () => this.watch('asked'), s.plain || flat || s.back === 'art'),
         ),
         setting(
           'Background Detail',
-          s.guest ? 'Each device has its own, so it cannot be set for someone else.' : 'Only for this device.',
+          s.guest && 'Each device has its own, so it cannot be set for someone else.',
           choices('Background Detail', DETAIL, s.detail, (detail) => this.setDetail(detail), s.plain || flat || s.guest),
         ),
         // Last on the page, because it is only there for some backgrounds and would move whatever is under it.
@@ -137,7 +136,7 @@ extend(
         ),
         setting(
           'Title Posters',
-          'The large posters in Flow.',
+          null,
           choices(
             'Title Posters',
             [
@@ -184,7 +183,7 @@ extend(
       return [
         setting(
           'Sounds',
-          'For buttons, sliders and moving between pages.',
+          null,
           choices(
             'Sounds',
             // The loudest first.
@@ -213,7 +212,7 @@ extend(
           ),
         setting(
           'Animations',
-          'How Lounge goes from one page to the next.',
+          null,
           choices(
             'Animations',
             [
