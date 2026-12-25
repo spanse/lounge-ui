@@ -16,6 +16,7 @@
 - **An opened episode has Read more** when its description is long. The rest of it could not be read.
 - **Double Click Protection** is a new setting for people who click everything twice. The second click is ignored, for a time that a slider sets from 0.2 to 1 second. It also covers the buttons over a film. It is on at 0.2 seconds, and everyone can change it or turn it off.
 - **Ultra Simple** is a new setting that leaves only what is needed to find something and play it. The menu has no Libraries, Genres or More in Jellyfin, everything is sorted from A to Z, and the buttons for Info, sorting, **More...** beside Play, and Details are gone. An opened episode has no Download or Play from the start. What was chosen there comes back when it is turned off.
+- **Lounge's settings are divided into Accessibility and Look & Feel.** **Accessible Defaults** sets everything under Accessibility with one press, and can be undone. Hardware acceleration is only a badge at the top.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
 - **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
 - The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.

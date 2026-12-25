@@ -41,6 +41,7 @@ class App extends Component {
       guide: false, // whether the TV channels are open
       prefs: asked(),
       undone: null, // the changes to a theme that were just taken back
+      uneased: null, // what Accessible Defaults has just replaced
       colours: DEFAULT,
       toast: null,
       stamp: 0,

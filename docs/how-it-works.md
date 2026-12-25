@@ -50,7 +50,7 @@ These parts of Lounge use what a theme sets, and are not part of the module: `so
 
 `People.cs` keeps a small file for each account in `lounge-settings`, in Jellyfin's data folder. A page reads it as it starts and when it comes back into view, and sends only what was changed. Everyone can read and change their own, and administrators everyone's. `SHARED` in `core/page/app/15-memory.js` lists what is kept there. The rest is remembered by each browser.
 
-The same file has the account's last connected device: its name and app, as Jellyfin has them, whether it has hardware-accelerated WebGL 2, and what renders WebGL there. A page reports this a few seconds after Lounge comes into view (`connected` in `16-app-accounts.js`), and the settings show it to the account itself and to administrators. The file is only written when the device or its answer changes, or after an hour.
+The same file has the account's last connected device: its name and app, as Jellyfin has them, whether it has hardware-accelerated WebGL 2, and what renders WebGL there. A page reports this a few seconds after Lounge comes into view (`connected` in `16-app-accounts.js`), and a badge at the top of the settings tells the account itself and administrators whether it has. The file is only written when the device or its answer changes, or after an hour.
 
 ### Hardware acceleration
 

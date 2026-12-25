@@ -107,13 +107,13 @@ function wardrobe(s, choose, give) {
         h(
           'div',
           { class: 'l-fact', key: 'about' },
-          h('h3', null, look.name),
+          h('h4', null, look.name),
           h('p', null, [look.about, own && look.author && 'By ' + look.author + '.'].filter(Boolean).join(' ')),
         ),
         h(
           'div',
           { class: 'l-fact l-types', key: 'types' },
-          h('h3', null, 'Theme Badges'),
+          h('h4', null, 'Theme Badges'),
           h('p', null, seal('official'), h('span', null, h('b', null, 'Official'), ' comes with Lounge')),
           h('p', null, seal('standard'), h('span', null, h('b', null, 'Standard'), ' is checked by Lounge')),
           h('p', null, seal('non-standard'), h('span', null, h('b', null, 'Non-standard'), ' has its own styling, not checked')),
