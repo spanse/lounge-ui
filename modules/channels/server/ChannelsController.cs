@@ -1,8 +1,11 @@
+using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Entities;
+using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Jellyfin.Plugin.Lounge.Channels;
@@ -11,7 +14,7 @@ namespace Jellyfin.Plugin.Lounge.Channels;
 [ApiController]
 [Route("Lounge/Channels")]
 [Authorize]
-public class ChannelsController(ChannelsService channels, Tuned tuned, IUserManager users, ILibraryManager library) : ControllerBase
+public class ChannelsController(ChannelsService channels, Tuned tuned, Preview preview, IUserManager users, ILibraryManager library) : ControllerBase
 {
     /// <summary>Gets what is on. The offset is how far the clock of the page is ahead of UTC, in minutes.</summary>
     [HttpGet]
@@ -55,6 +58,49 @@ public class ChannelsController(ChannelsService channels, Tuned tuned, IUserMana
         }
 
         return NoContent();
+    }
+
+    /// <summary>A silent picture of a program that is in the guide, from a point in it, in Jellyfin's ticks.</summary>
+    [HttpGet("Preview/{item:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult> Watch(Guid item, [FromQuery] long at, CancellationToken stop)
+    {
+        if (Me is not { } me || !me.HasPermission(PermissionKind.EnableMediaPlayback) || !me.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding))
+        {
+            return Forbid();
+        }
+
+        if (!channels.Airs(item) || library.GetItemById(item) is not Video video || !video.IsVisibleStandalone(me))
+        {
+            return NotFound();
+        }
+
+        var from = TimeSpan.FromTicks(Math.Clamp(at, 0, Math.Max(0, video.RunTimeTicks ?? 0)));
+        if (preview.Start(video, from) is not { } run)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        try
+        {
+            Response.ContentType = "video/webm";
+            Response.Headers.CacheControl = "no-store";
+            HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+            await run.StandardOutput.BaseStream.CopyToAsync(Response.Body, 16384, stop).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException)
+        {
+            // Something else was chosen.
+        }
+        finally
+        {
+            preview.Stop(run);
+        }
+
+        return new EmptyResult();
     }
 
     private User? Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? users.GetUserById(id) : null;
