@@ -68,6 +68,12 @@ export async function must(path, options) {
   return answer.data;
 }
 
+/** Waits until Jellyfin has finished looking through its libraries. */
+export const scanned = (token, at = URL) =>
+  until('the end of the scan', async () =>
+    (await must('/ScheduledTasks', { token, at })).every((task) => task.Key !== 'RefreshLibrary' || task.State === 'Idle'),
+  );
+
 /** Goes through Jellyfin's first questions, with ADMIN as the first account. */
 export async function firstStart(at = URL) {
   const post = (path, body) => must(path, { method: 'POST', body, at });

@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
-import { ADMIN, NO_SOURCES, PLUGIN, VIEWER, call, firstStart, must, signIn, signedIn, until, worker } from './server.js';
+import { ADMIN, NO_SOURCES, PLUGIN, VIEWER, call, firstStart, must, scanned, signIn, signedIn, until, worker } from './server.js';
 
 const KEPT = '.server',
   CREDENTIALS = 'jellyfin_credentials',
@@ -62,9 +62,7 @@ async function prepare() {
     const counts = (await call('/Items/Counts', { token, at })).data;
     return counts.MovieCount === 3 && counts.EpisodeCount === 2;
   });
-  await until('the end of the scan', async () =>
-    (await must('/ScheduledTasks', { token, at })).every((task) => task.Key !== 'RefreshLibrary' || task.State === 'Idle'),
-  );
+  await scanned(token, at);
 
   const { Id } = await must('/System/Info/Public', { at });
   // Its database is only whole while it does not run.

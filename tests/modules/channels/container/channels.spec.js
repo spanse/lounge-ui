@@ -1,6 +1,6 @@
 // TV Channels: the guide, joining a channel, and what is remembered of it.
 import { data } from '../../../support/library.js';
-import { ADMIN, VIEWER, call, inContainer, must, signIn, until } from '../../../support/server.js';
+import { ADMIN, VIEWER, call, inContainer, must, scanned, signIn, until } from '../../../support/server.js';
 import { expect, test } from '../../../support/page.js';
 
 const LONG = { timeout: 30000 };
@@ -33,6 +33,8 @@ test.beforeAll(async () => {
     body: { LibraryOptions: { EnableInternetProviders: false, TypeOptions: [{ Type: 'Movie', MetadataFetchers: [], ImageFetchers: [] }] } },
   });
   await until('the channels', async () => (await guide(ADMIN)).length > 0);
+  // Until then, Jellyfin can have two copies of a film in memory, each with its own idea of what was watched.
+  await scanned(token);
 });
 test.afterAll(async () => {
   const { token } = await signIn(ADMIN);
