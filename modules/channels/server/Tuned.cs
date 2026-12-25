@@ -13,13 +13,15 @@ public sealed class Tuned : IDisposable
 {
     private readonly IUserDataManager _data;
     private readonly IUserManager _users;
+    private readonly ILibraryManager _library;
     private readonly Viewings<UserItemData> _viewings = new();
     private readonly AsyncLocal<bool> _own = new();
 
-    public Tuned(IUserDataManager data, IUserManager users)
+    public Tuned(IUserDataManager data, IUserManager users, ILibraryManager library)
     {
         _data = data;
         _users = users;
+        _library = library;
         data.UserDataSaved += OnSaved;
     }
 
@@ -69,6 +71,12 @@ public sealed class Tuned : IDisposable
             try
             {
                 _data.SaveUserData(user, e.Item, Copy(before), UserDataSaveReason.UpdateUserData, CancellationToken.None);
+
+                // While the library is scanned, Jellyfin can have read the film anew just now. Each of the two remembers what was watched by itself.
+                if (_library.GetItemById(e.Item.Id) is { } now && !ReferenceEquals(now, e.Item))
+                {
+                    _data.SaveUserData(user, now, Copy(before), UserDataSaveReason.UpdateUserData, CancellationToken.None);
+                }
             }
             finally
             {
