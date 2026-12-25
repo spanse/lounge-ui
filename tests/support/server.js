@@ -20,8 +20,9 @@ export const VIEWER = { name: 'viewer', password: 'lounge-tests' };
 /** Where the browser finds an account that is signed in. */
 export const signedIn = (who, n = nth) => `.auth/${n}-${who.name}.json`;
 
-export async function call(path, { token, method = 'GET', body, at = URL } = {}) {
-  const who = 'MediaBrowser Client="Lounge tests", Device="tests", DeviceId="tests", Version="1"' + (token ? `, Token="${token}"` : '');
+export async function call(path, { token, method = 'GET', body, at = URL, device = 'tests' } = {}) {
+  const who =
+    `MediaBrowser Client="Lounge tests", Device="${device}", DeviceId="${device}", Version="1"` + (token ? `, Token="${token}"` : '');
   const answer = await fetch(at + path, {
     method,
     headers: { Authorization: who, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },

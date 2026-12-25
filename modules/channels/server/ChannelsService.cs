@@ -227,7 +227,7 @@ public sealed class ChannelsService : IDisposable
         var offset = (old.Offset ?? (int)TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(now)).TotalMinutes) * 60_000L;
         var plans = new List<(Channel Channel, List<Title> Titles, Plan Plan)>();
         var themed = Lineup.For(titles, DateTimeOffset.FromUnixTimeMilliseconds(now + offset));
-        foreach (var (channel, fitting) in themed.Concat(Dynamic.For(titles, themed, old.Channels)))
+        foreach (var (channel, fitting) in themed.Concat(Dynamic.For(titles, themed, old.Channels, DateTimeOffset.FromUnixTimeMilliseconds(now + offset).Year)))
         {
             var was = old.Plans.GetValueOrDefault(channel.Key) ?? new Plan();
             var plan = new Plan
@@ -264,6 +264,10 @@ public sealed class ChannelsService : IDisposable
         }
 
         _logger.LogInformation("Lounge planned {Themed} themed TV channels and {Dynamic} made for this library of {Titles} titles, in {Time} ms: {Names}", themed.Count, plans.Count - themed.Count, titles.Count, Now - now, string.Join(", ", next.Channels.Select(c => c.Number + " " + c.Name)));
+
+        // What the channels have to do without, and genres that no channel but one of their own is made for.
+        var unknown = titles.SelectMany(t => t.Facts.Genres.Where(g => !Kinds.Knows(g))).GroupBy(g => g, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(10).Select(g => g.Key + " " + g.Count());
+        _logger.LogInformation("Of these, {Genres} have no genre, {Tags} no tags, {Ratings} no parental rating and {Places} no country. Genres that belong to no kind: {Unknown}", titles.Count(t => t.Facts.Genres.Count == 0), titles.Count(t => t.Facts.Tags.Count == 0), titles.Count(t => t.Rating.Length == 0), titles.Count(t => t.Facts.Places.Count == 0), string.Join(", ", unknown.DefaultIfEmpty("none")));
         return next;
     }
 
@@ -302,11 +306,13 @@ public sealed class ChannelsService : IDisposable
             {
                 Name = item.Name ?? string.Empty,
                 Tags = item.Tags,
+                Genres = item.Genres,
                 Studios = item.Studios,
                 Stars = people.Where(p => p.Type == PersonKind.Actor).Take(4).Select(p => p.Name).ToList(),
                 Directors = people.Where(p => p.Type == PersonKind.Director).Select(p => p.Name).ToList(),
                 Sets = (item is Movie { CollectionName: { Length: > 0 } name } ? sets.Append(name) : sets).ToList(),
                 Places = item.ProductionLocations,
+                Age = item.InheritedParentalRatingValue,
                 Score = item.CommunityRating ?? 0
             }
         };

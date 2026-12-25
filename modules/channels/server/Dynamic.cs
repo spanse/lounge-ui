@@ -22,8 +22,11 @@ public static class Dynamic
     // How much of one may be on another. More than that is the same channel under another name.
     private const double Alike = 0.7;
 
+    // What nearly everything is says little.
+    private const double Nearly = 0.7;
+
     // How much of a channel may be films that belong together, or films with the same actor.
-    private const double Same = 0.34;
+    private const double SameRow = 0.34;
     private const double SameStar = 0.5;
 
     /// <summary>What channels can be made of. Each has its own hundred in the guide, and a share of the places.</summary>
@@ -44,6 +47,7 @@ public static class Dynamic
     private static readonly Sort _eras = new("era", 600, 12, 8, 14);
     private static readonly Sort _makers = new("maker", 700, 6, 6, 14);
     private static readonly Sort _regions = new("region", 800, 6, 5, 10);
+    private static readonly Sort _others = new("genre", 900, 10, 6, 10);
 
     // Words that many names start with, without belonging together.
     private static readonly HashSet<string> _small = new(StringComparer.OrdinalIgnoreCase) { "the", "a", "an", "of", "and", "&", "in", "on", "to", "is", "my", "i", "at", "for", "with", "from", "it", "you", "your", "we", "or", "vs", "vs.", "de", "la", "le", "les", "der", "die", "das", "el", "un", "une" };
@@ -52,11 +56,12 @@ public static class Dynamic
     /// <param name="library">Every title.</param>
     /// <param name="themed">The channels that are there already.</param>
     /// <param name="before">The channels of the last time.</param>
-    public static List<(Channel Channel, List<Title> Titles)> For(IReadOnlyList<Title> library, IReadOnlyList<(Channel Channel, List<Title> Titles)> themed, IReadOnlyList<Shown> before)
+    /// <param name="year">The year that it is now.</param>
+    public static List<(Channel Channel, List<Title> Titles)> For(IReadOnlyList<Title> library, IReadOnlyList<(Channel Channel, List<Title> Titles)> themed, IReadOnlyList<Shown> before, int year)
     {
         var family = Families(library);
         var known = before.ToDictionary(b => b.Key, StringComparer.Ordinal);
-        var ideas = Ideas(library).Select(i => i with { Titles = Varied(i.Titles, family) }).Where(i => Enough(i, known.ContainsKey(i.Key) ? 0.7 : 1)).ToList();
+        var ideas = Ideas(library, year).Select(i => i with { Titles = Varied(i.Titles, family) }).Where(i => Enough(i, known.ContainsKey(i.Key) ? 0.7 : 1)).ToList();
         var names = themed.Select(t => t.Channel.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var others = themed.Where(t => !t.Channel.Always).Select(t => t.Titles).ToList();
         var chosen = new List<Idea>();
@@ -96,8 +101,9 @@ public static class Dynamic
             }
 
             if (chosen.Count >= room
-                || others.Exists(o => Lineup.Overlap(o, idea.Titles) > alike)
-                || chosen.Exists(c => Lineup.Overlap(c.Titles, idea.Titles) > alike)
+                || (!stays && idea.Titles.Count > library.Count * Nearly)
+                || others.Exists(o => Same(o, idea.Titles, alike))
+                || chosen.Exists(c => Same(c.Titles, idea.Titles, alike))
                 || (!stays && idea.Titles.Count(t => often.GetValueOrDefault(t.Id) >= 5) * 2 > idea.Titles.Count))
             {
                 return false;
@@ -118,16 +124,25 @@ public static class Dynamic
     private static List<Title> Varied(List<Title> titles, Dictionary<Guid, List<string>> family)
     {
         var some = titles.OrderByDescending(t => t.Facts.Score).ThenBy(t => t.Id).ToList();
-        while ((TooMuch(t => family.GetValueOrDefault(t.Id) ?? [], Same) ?? TooMuch(t => t.Facts.Stars, SameStar)) is { } worst)
+        while (Trim(t => family.GetValueOrDefault(t.Id) ?? [], SameRow) || Trim(t => t.Facts.Stars, SameStar))
         {
-            some.Remove(worst);
         }
 
         return some;
 
-        // The least liked of whatever there is the most of. Two are never too many.
-        Title? TooMuch(Func<Title, IReadOnlyList<string>> what, double part) =>
-            By(some, what).Where(g => g.Titles.Count > Math.Max(2, some.Count * part)).OrderByDescending(g => g.Titles.Count).ThenBy(g => g.Name, StringComparer.Ordinal).Select(g => g.Titles[^1]).FirstOrDefault();
+        // Takes the least liked of whatever there is the most of, until it is no longer too much. Two are never too many.
+        bool Trim(Func<Title, IReadOnlyList<string>> what, double part)
+        {
+            var most = By(some, what).OrderByDescending(g => g.Titles.Count).ThenBy(g => g.Name, StringComparer.Ordinal).Select(g => g.Titles).FirstOrDefault() ?? [];
+            if (most.Count <= Math.Max(2, some.Count * part))
+            {
+                return false;
+            }
+
+            var spare = Math.Min(most.Count - 2, (int)Math.Ceiling((most.Count - (some.Count * part)) / (1 - part)));
+            some = some.Except(most.TakeLast(Math.Max(1, spare))).ToList();
+            return true;
+        }
     }
 
     // Which films and series belong together: by the collections, and by names that begin the same, as series are in no collection.
@@ -137,6 +152,10 @@ public static class Dynamic
             .SelectMany(g => g.Titles, (g, t) => (t.Id, g.Name))
             .GroupBy(x => x.Id)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Name).ToList());
+
+    // Lists that differ much in length cannot be the same, which is quick to see.
+    private static bool Same(List<Title> one, List<Title> other, double alike) =>
+        Math.Min(one.Count, other.Count) > alike * Math.Max(one.Count, other.Count) && Lineup.Overlap(one, other) > alike;
 
     private static bool Enough(Idea idea, double part) => idea.Titles.Count >= idea.Sort.Titles * part && idea.Titles.Sum(t => t.Milliseconds) >= idea.Sort.Hours * part * Hour;
 
@@ -166,13 +185,18 @@ public static class Dynamic
         return made;
     }
 
-    private static IEnumerable<Idea> Ideas(IReadOnlyList<Title> library)
+    private static IEnumerable<Idea> Ideas(IReadOnlyList<Title> library, int year)
     {
         var films = library.Where(t => t.Film).ToList();
         var series = library.Where(t => !t.Film && t.Parts.Count >= 4 && !t.Is(Kinds.Documentary)).ToList();
         foreach (var (name, about, fits) in Groups.Shows)
         {
-            yield return Make(_shows, name, about, series.Where(fits).ToList());
+            yield return Make(_shows, name, about, series.Where(t => fits(t, year)).ToList());
+        }
+
+        foreach (var decade in series.Where(t => t.Year >= 1950).GroupBy(t => t.Year / 10 * 10))
+        {
+            yield return Make(_shows, Decade(decade.Key) + " TV", $"Series that began between {decade.Key} and {decade.Key + 9}", [.. decade]);
         }
 
         foreach (var (name, about, fits) in Groups.Moods)
@@ -196,6 +220,10 @@ public static class Dynamic
             }
         }
 
+        // Whoever a library has a lot of, also when no list knows them.
+        yield return Make(_casts, "Familiar Faces", "The actors that turn up again and again here", Often(films, t => t.Facts.Stars));
+        yield return Make(_casts, "The Usual Directors", "Whoever made the most of what is here", Often(films, t => t.Facts.Directors));
+
         foreach (var (name, about, words) in Groups.Subjects)
         {
             yield return Make(_topics, name, about, library.Where(t => !t.Is(Kinds.Documentary)).Where(Lineup.About(words)).ToList());
@@ -208,7 +236,7 @@ public static class Dynamic
 
         foreach (var decade in library.Where(t => t.Year >= 1920).GroupBy(t => t.Year / 10 * 10))
         {
-            var name = decade.Key < 2000 ? $"{decade.Key % 100}s" : $"{decade.Key}s";
+            var name = Decade(decade.Key);
             yield return Make(_eras, "The " + name, $"Films and series from {decade.Key} to {decade.Key + 9}", [.. decade]);
             foreach (var (genre, kind) in Groups.Genres)
             {
@@ -227,6 +255,30 @@ public static class Dynamic
             var english = places.Any(Lineup.English);
             yield return Make(_regions, name, about, library.Where(t => !t.Is(Kinds.Anime) && t.Facts.Places.Any(places.Contains) && !t.Facts.Places.Any(p => english ? !places.Contains(p) && Lineup.English(p) : Lineup.English(p))).ToList());
         }
+
+        // Genres that Lounge does not know, such as those that someone thought of. They keep their own names.
+        foreach (var (name, titles) in By(library, t => t.Facts.Genres.Where(g => !Kinds.Knows(g)).ToList()))
+        {
+            yield return Make(_others, name, $"Everything under {name}", titles);
+        }
+    }
+
+    private static string Decade(int first) => first < 2000 ? $"{first % 100}s" : $"{first}s";
+
+    // The films of up to ten people who made the most of them, as long as that is not half of all. With fewer than three it is not a group.
+    private static List<Title> Often(List<Title> films, Func<Title, IReadOnlyList<string>> who)
+    {
+        var most = By(films, who).Where(g => g.Titles.Count >= 3).OrderByDescending(g => g.Titles.Count).ThenBy(g => g.Name, StringComparer.Ordinal).Take(10).ToList();
+        for (var n = most.Count; n >= 3; n--)
+        {
+            var some = most.Take(n).SelectMany(g => g.Titles).Distinct().ToList();
+            if (some.Count * 2 <= films.Count)
+            {
+                return some;
+            }
+        }
+
+        return [];
     }
 
     private static Idea Make(Sort sort, string name, string about, List<Title> titles) =>

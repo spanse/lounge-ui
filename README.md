@@ -32,7 +32,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | TV Channels | For the channels, their themes and how the schedule is made: [TV Channels Documentation](modules/channels/README.md) |
 | Core | For how the rest of the code is organized: [Core Documentation](core/README.md) |
 
-Also: [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+Also: [How it works](docs/how-it-works.md) · [How TV Channels are made](docs/tv-channels.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## A look around
 

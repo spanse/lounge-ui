@@ -178,8 +178,11 @@
 #lounge .l-guide {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: scroll;
   overscroll-behavior: contain;
+  /* the hours cover the top */
+  scroll-padding: 48px 0 20px;
   padding: 0 8px 24px 0;
 }
 #lounge .l-hours,
@@ -207,11 +210,30 @@
   padding-left: 16px;
   font-weight: 700;
 }
-#lounge .l-hours > div,
+/* What cuts the programs off at the edges. The room above and below is for shadows, and lies over the space between the channels. */
+#lounge .l-view,
 #lounge .l-lane {
   position: relative;
   flex: 1;
   min-width: 0;
+  contain: paint;
+}
+#lounge .l-lane {
+  margin: -4px 0 -18px;
+}
+#lounge .l-view {
+  margin-bottom: -8px;
+}
+/* It slides, with all that is on it. */
+#lounge .l-track {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+#lounge .l-lane > .l-track {
+  top: 4px;
 }
 #lounge .l-hours span {
   position: absolute;
@@ -230,7 +252,7 @@
 }
 #lounge .l-now {
   position: absolute;
-  bottom: -6px;
+  top: 30px;
   width: 20px;
   height: 16px;
   margin-left: -10px;
@@ -238,16 +260,26 @@
   clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
 }
 /* The time now, all the way down. It is white with a dark edge, as it goes over every colour. */
+#lounge .l-rows {
+  position: relative;
+}
+#lounge .l-over {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  bottom: 6px;
+  left: 224px;
+  contain: paint;
+  pointer-events: none;
+}
 #lounge .l-line {
   position: absolute;
-  z-index: 2;
   top: 0;
-  bottom: -6px;
+  bottom: 0;
   width: 4px;
   margin-left: -2px;
   background: #fff;
   box-shadow: 0 0 0 1.5px rgba(var(--shadow), 0.75);
-  pointer-events: none;
 }
 #lounge .l-channel {
   height: 64px;
@@ -297,7 +329,6 @@
   top: 0;
   height: 64px;
   overflow: hidden;
-  padding: 0 12px;
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.09)), rgba(var(--shade), 0.82);
   box-shadow: var(--raised-edge);
@@ -325,7 +356,7 @@
 #lounge .l-card-row.l-on:hover::before {
   opacity: 0.55;
 }
-#lounge .l-on > * {
+#lounge .l-card-row.l-on > * {
   position: relative;
 }
 #lounge .l-cell.on,
@@ -337,37 +368,35 @@
 #lounge .l-cell:disabled {
   opacity: 0.5;
 }
+/* Its words are at the left edge when the program began before that. */
+#lounge .l-says {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 14px 0 12px;
+  transition: opacity 0.2s;
+}
 /* Too narrow for words. */
-#lounge .l-thin {
-  padding: 0;
-}
-#lounge .l-thin > * {
-  visibility: hidden;
-}
-/* It began before what is shown, or goes on after it. */
-#lounge .l-begun {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-#lounge .l-goes {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+#lounge .l-thin > .l-says {
+  opacity: 0;
 }
 .lounge-keys #lounge .l-cell:focus {
   outline-offset: -4px;
 }
-#lounge .l-cell b,
-#lounge .l-cell span {
+#lounge .l-says > * {
   display: block;
   overflow: hidden;
   white-space: pre;
   text-overflow: ellipsis;
   line-height: 1.35;
 }
-#lounge .l-cell b {
+#lounge .l-says > b {
   font-weight: 700;
 }
-#lounge .l-cell span {
+#lounge .l-says > span {
   font-size: 16px;
 }
 @media (max-width: 1300px) {

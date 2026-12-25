@@ -16,11 +16,15 @@ public sealed record Title(Guid Id, bool Film, IReadOnlySet<string> Kinds, int Y
 
     public bool Is(params string[] kinds) => kinds.Any(Kinds.Contains);
 
+    // What the letters say, where Jellyfin does not know an age for them.
+    private readonly bool _young = Ratings.Young(Rating);
+    private readonly bool _adult = Ratings.Adult(Rating);
+
     /// <summary>Gets a value indicating whether it is rated as fit for children. Without a rating nobody can tell.</summary>
-    public bool Young { get; } = Ratings.Young(Rating);
+    public bool Young => Facts.Age is { } age ? age <= 10 : _young;
 
     /// <summary>Gets a value indicating whether it is rated for adults.</summary>
-    public bool Adult { get; } = Ratings.Adult(Rating);
+    public bool Adult => Facts.Age is { } age ? age >= 16 || (age == 15 && _adult) : _adult;
 
     /// <summary>Gets how long one part of it usually is.</summary>
     public long Usual => Milliseconds / Math.Max(1, Parts.Count);
@@ -43,6 +47,9 @@ public sealed record Facts
 
     public IReadOnlyList<string> Tags { get; init; } = [];
 
+    /// <summary>Gets its genres as they are in Jellyfin.</summary>
+    public IReadOnlyList<string> Genres { get; init; } = [];
+
     public IReadOnlyList<string> Studios { get; init; } = [];
 
     /// <summary>Gets who is named first in the cast.</summary>
@@ -54,6 +61,9 @@ public sealed record Facts
     public IReadOnlyList<string> Sets { get; init; } = [];
 
     public IReadOnlyList<string> Places { get; init; } = [];
+
+    /// <summary>Gets the age that its rating is for. Jellyfin knows the ratings of most countries, and reads the same letters differently in each.</summary>
+    public int? Age { get; init; }
 
     /// <summary>Gets how good people think it is, up to 10, or 0 when that is not known.</summary>
     public double Score { get; init; }
@@ -125,7 +135,7 @@ public static class Lineup
         new("fresh", 6, "Fresh", "What came out this year or last year", t => t.Year >= DateTime.UtcNow.Year - 1, Day(Named("New Episodes", 0, Series), Plain(0.4), Named("Premiere", 0.95, t => t.Film), Named("Late Premiere", 0.7, t => !t.Young))) { Titles = 6, Hours = 12 },
 
         Kind("comedy", 10, "Comedy", "Comedies, short and long", Kinds.Comedy, Day(Named("Breakfast Laughs", 0, Series), Plain(0.3), Named("Comedy Double Bill", 0.95, t => t.Film), Named("After Hours", 0.5, t => t.Adult), (DayOfWeek.Friday, Named("Friday Funnies", 0.5)), (DayOfWeek.Saturday, Named("Date Night", 0.9, t => t.Is(Kinds.Romance))))),
-        new("sitcoms", 11, "Sitcoms", "Half an hour of laughs, again and again", t => !t.Film && t.Is(Kinds.Comedy) && !t.Is(Kinds.Animation, Kinds.Reality, Kinds.Documentary) && t.Usual <= 35 * 60_000, Day(Named("Reruns", 0, t => t.Year is > 0 and < 2005), Plain(0), Named("Prime Time Comedy", 0), Named("Late Reruns", 0, t => t.Year is > 0 and < 2005))) { Hours = 20 },
+        new("sitcoms", 11, "Sitcoms", "Half an hour of laughs, again and again", t => !t.Film && t.Is(Kinds.Comedy) && !t.Is(Kinds.Animation, Kinds.Anime, Kinds.Reality, Kinds.Documentary) && t.Usual <= 35 * 60_000, Day(Named("Reruns", 0, t => t.Year is > 0 and < 2005), Plain(0), Named("Prime Time Comedy", 0), Named("Late Reruns", 0, t => t.Year is > 0 and < 2005))) { Hours = 20 },
         Kind("drama", 12, "Drama", "Drama series and films", Kinds.Drama, Day(Named("Daytime Drama", 0, Series), Named("Afternoon Story", 0.6), Named("Prestige Drama", 0.3, t => t.Facts.Score >= 7.5), Named("Dark Drama", 0.4, t => t.Is(Kinds.Crime)), (DayOfWeek.Sunday, Named("The Sunday Film", 1, t => t.Film)))),
         Kind("action", 13, "Action & Adventure", "Action, adventure, war and westerns", Kinds.Action, Day(Named("Adventure Hour", 0.1, t => t.Young), Named("Afternoon Adventure", 0.5), Named("Blockbuster", 1, t => t.Film), Named("Midnight Action", 0.7, t => t.Adult), (DayOfWeek.Friday, Named("Explosive Friday", 1, t => t.Film)))),
         Kind("scifi", 14, "Sci-Fi & Fantasy", "Other worlds and other times", Kinds.SciFi, Day(Named("Morning Worlds", 0, Series), Plain(0.3), Named("Other Worlds", 0.8), Named("Strange Hours", 0.5, t => t.Is(Kinds.Horror, Kinds.Crime)), (DayOfWeek.Thursday, Named("Sci-Fi Showcase", 1, t => t.Film)))),
@@ -245,8 +255,26 @@ public static class Kinds
         ("horror", Horror), ("romance", Romance), ("animation", Animation), ("cartoon", Animation), ("anime", Anime),
         ("family", Family), ("kids", Family), ("children", Family), ("documentary", Documentary),
         ("reality", Reality), ("talk", Reality), ("game show", Reality),
-        ("war", War), ("western", Western), ("history", History), ("biography", History), ("music", Music)
+        ("war", War), ("western", Western), ("history", History), ("biography", History), ("music", Music),
+
+        // German, French, Spanish, Italian, Dutch and Portuguese, where they are not the same.
+        ("komödie", Comedy), ("comédie", Comedy), ("comedia", Comedy), ("commedia", Comedy), ("komedie", Comedy), ("comédia", Comedy),
+        ("drame", Drama), ("dramma", Drama),
+        ("acción", Action), ("azione", Action), ("actie", Action), ("ação", Action), ("abenteuer", Action), ("aventur", Action), ("avventura", Action), ("avontuur", Action),
+        ("krieg", Action), ("guerr", Action), ("oorlog", Action), ("krieg", War), ("guerr", War), ("oorlog", War),
+        ("science-fiction", SciFi), ("ciencia ficción", SciFi), ("fantascienza", SciFi), ("ficção científica", SciFi), ("fantasía", SciFi), ("fantasia", SciFi), ("fantastique", SciFi),
+        ("krimi", Crime), ("crimen", Crime), ("misdaad", Crime), ("policier", Crime), ("mystère", Crime), ("misterio", Crime), ("mistero", Crime), ("mistério", Crime), ("suspens", Crime),
+        ("horreur", Horror), ("terror", Horror), ("orrore", Horror),
+        ("liebesfilm", Romance), ("romanti", Romance), ("romántic", Romance),
+        ("animación", Animation), ("animazione", Animation), ("animatie", Animation), ("animação", Animation), ("zeichentrick", Animation),
+        ("famili", Family), ("famille", Family), ("famigli", Family), ("família", Family), ("kinder", Family),
+        ("dokumentar", Documentary), ("documental", Documentary), ("documentaire", Documentary), ("documentario", Documentary), ("documentário", Documentary),
+        ("historie", History), ("histoire", History), ("historia", History), ("storia", History), ("história", History), ("geschiedenis", History),
+        ("musik", Music), ("musique", Music), ("música", Music), ("musica", Music), ("muziek", Music)
     ];
+
+    /// <summary>Whether a genre says something about the kind.</summary>
+    public static bool Knows(string genre) => _words.Any(w => genre.Contains(w.Part, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlySet<string> Of(IEnumerable<string> genres, IEnumerable<string> tags, IEnumerable<string> places)
     {

@@ -156,7 +156,7 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await expect(root.locator('.l-hours span').first()).toHaveText(before);
   await expect(root.locator('.l-program .acts button')).toHaveCount(2); // and the reminder
   // The name of a channel leads to what is on there now, also from another time.
-  await expect(root.locator('.l-line')).toHaveCount(await root.locator('.l-channel').count());
+  await expect(root.locator('.l-line')).toHaveCount(1);
   await later.click();
   await later.click();
   await expect(root.locator('.l-line')).toHaveCount(0);
@@ -180,24 +180,62 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
 
 test.describe('with all movement', () => {
   test.use({ choices: { view: 'Grid', motion: 'Full' } });
-  test('slides to another time', async ({ lounge }) => {
+  test('slides to another time in one movement, in which nothing changes its size', async ({ lounge }) => {
     await openGuide(lounge);
-    const places = await lounge.root.getByRole('button', { name: 'Later' }).evaluate(
-      (later) =>
-        new Promise((done) => {
-          const seen = new Set(),
-            began = performance.now(),
-            look = () => {
-              seen.add([...document.querySelectorAll('#lounge .l-hours span')].map((el) => el.style.left).join());
-              if (performance.now() - began < 1500) requestAnimationFrame(look);
-              else done([...seen]);
-            };
-          later.click();
-          look();
-        }),
-    );
+    const { page, root } = lounge;
+    const hours = await root.locator('.l-hours span').count();
+    // Looks at every frame while the buttons are pressed.
+    const during = async (...names) => {
+      await page.evaluate(() => {
+        const guide = document.querySelector('#lounge .l-guide'),
+          seen = (window.slid = { places: [], widths: {}, over: 0 });
+        const look = () => {
+          if (window.slid !== seen) return;
+          seen.places.push(Math.round(new DOMMatrix(getComputedStyle(guide.querySelector('.l-lane .l-track')).transform).m41));
+          // A scroll bar at the bottom would come and go.
+          seen.over = Math.max(seen.over, guide.scrollWidth - guide.clientWidth);
+          guide.querySelectorAll('.l-channel').forEach((row) =>
+            row.querySelectorAll('.l-cell').forEach((cell) => {
+              const key = row.dataset.key + cell.getAttribute('aria-label');
+              (seen.widths[key] = seen.widths[key] || new Set()).add(cell.offsetWidth);
+            }),
+          );
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      for (const name of names) {
+        await root.getByRole('button', { name, exact: true }).click();
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- the next one comes halfway
+        await page.waitForTimeout(names.length > 1 ? 150 : 0);
+      }
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- for as long as it moves, and a little more
+      await page.waitForTimeout(1200);
+      return page.evaluate(() => {
+        const { places, widths, over } = window.slid;
+        window.slid = null;
+        return { places, over, sizes: Math.max(...Object.values(widths).map((w) => w.size)) };
+      });
+    };
+    // It is put where it was, and goes back from there: that is one way and then the other.
+    const ways = (places) =>
+      places
+        .slice(1)
+        .map((x, i) => Math.sign(x - places[i]))
+        .filter(Boolean)
+        .filter((x, i, all) => x !== all[i - 1]);
+    const once = await during('Later');
     // A slow machine draws few of the places on the way: there is at least one between the first and the last.
-    expect(places.length).toBeGreaterThan(2);
+    expect(new Set(once.places).size).toBeGreaterThan(2);
+    expect(once.places.at(-1)).toBe(0);
+    expect({ sizes: once.sizes, over: once.over }).toEqual({ sizes: 1, over: 0 });
+    // Pressed again on the way, it goes on from where it is.
+    const often = await during('Later', 'Later', 'Now');
+    expect(often.places.at(-1)).toBe(0);
+    expect({ sizes: often.sizes, over: often.over }).toEqual({ sizes: 1, over: 0 });
+    expect(ways(once.places)).toHaveLength(2);
+    // Only what can be seen is left.
+    await expect(root.locator('.l-hours span')).toHaveCount(hours);
   });
 });
 
@@ -232,7 +270,7 @@ test('joins what is on where it is now, goes on to what follows, and forgets it'
     on = channel.Programs.findIndex((p) => p.Start <= now && p.End > now),
     { Item, Start } = channel.Programs[on],
     before = await watched(Item);
-  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('[data-key=films] .l-on .l-says').click();
   await root.locator('.l-program .play').click();
   await expect.poll(() => reached(page), LONG).toBeGreaterThan((now - Start) / 1000 - 15);
   expect(await video(page).evaluate((v) => v.currentTime)).toBeLessThan((Date.now() - Start) / 1000 + 15);
@@ -306,6 +344,34 @@ test('forgets a channel that was left as soon as it started, in whichever order 
   await post('/Lounge/Channels/Leave');
 });
 
+test('counts the same film on another device', async () => {
+  const { token } = await signIn(ADMIN),
+    device = 'second',
+    { AccessToken } = await must('/Users/AuthenticateByName', {
+      method: 'POST',
+      body: { Username: ADMIN.name, Pw: ADMIN.password },
+      device,
+    }),
+    { Ids } = await must('/Lounge/Channels/films/Join', { token, method: 'POST' }),
+    says = (what, seconds, on) =>
+      must('/Sessions/Playing' + what, {
+        ...on,
+        method: 'POST',
+        body: { ItemId: Ids[0], MediaSourceId: Ids[0].replace(/-/g, ''), PositionTicks: seconds * 1e7, CanSeek: true },
+      }),
+    other = { token: AccessToken, device },
+    reached = async () => (await must(`/UserItems/${Ids[0]}/UserData`, { token })).PlaybackPositionTicks / 1e7;
+  await says('', 1500, { token });
+  await says('', 0, other);
+  await says('/Progress', 1510, { token });
+  await says('/Stopped', 1200, other);
+  expect(await reached()).toBe(1200);
+  await says('/Stopped', 1520, { token });
+  expect(await reached()).toBe(1200);
+  await must('/Lounge/Channels/Leave', { token, method: 'POST' });
+  await must(`/UserItems/${Ids[0]}/UserData`, { token, method: 'POST', body: { PlaybackPositionTicks: 0, PlayCount: 0, Played: false } });
+});
+
 test('stays away when it is left while the audio or subtitles are being put right', async ({ lounge }) => {
   test.slow();
   await openGuide(lounge);
@@ -322,7 +388,7 @@ test('stays away when it is left while the audio or subtitles are being put righ
     asked.add(pathname);
     await route.continue();
   });
-  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('[data-key=films] .l-on .l-says').click();
   await root.locator('.l-program .play').click();
   // Not every program needs other audio.
   for (let i = 0; i < 8 && !again; i++) {
@@ -444,7 +510,7 @@ test('starts every program in English, or with English subtitles when it is not 
   await openGuide(lounge);
   const { page, root } = lounge,
     wanted = async () => tracksFor((await playing()).NowPlayingItem.Name);
-  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('[data-key=films] .l-on .l-says').click();
   await root.locator('.l-program .play').click();
   const seen = new Set();
   for (let i = 0; i < 8 && seen.size < 2; i++) {
