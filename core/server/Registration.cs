@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.Lounge.Channels;
 using Jellyfin.Plugin.Lounge.Curator;
 using Jellyfin.Plugin.Lounge.Daily;
 using MediaBrowser.Controller;
@@ -16,5 +17,7 @@ public class Registration : IPluginServiceRegistrator
         serviceCollection.AddSingleton<People>();
         serviceCollection.AddSingleton<CuratorService>();
         serviceCollection.AddSingleton<DailyService>();
+        serviceCollection.AddSingleton<ChannelsService>();
+        serviceCollection.AddSingleton<Tuned>();
     }
 }

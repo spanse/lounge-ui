@@ -193,6 +193,7 @@ extend(
           ...s,
           ...(!stay && s.soon ? { ...s.soon.to, soon: null } : {}),
           curator: stay ? s.curator : false,
+          guide: stay ? s.guide : false,
           prefs: stay ? s.prefs : false,
           only: stay ? s.only : null,
           ...change,
@@ -405,7 +406,8 @@ extend(
       const s = this.state;
       return s.q.trim() && (s.find || (!list.length && s.people && s.people.list.length ? 'people' : 'titles'));
     }
-    async start(getItem) {
+    // name: what the screen says while it loads, when that is not the title that is chosen.
+    async start(getItem, name) {
       if (this.starting) return;
       const turn = (this.starting = {});
       this.setState({ busy: true });
@@ -421,12 +423,13 @@ extend(
             : r && r.width < innerWidth / 2
               ? [r.left + r.width / 2, r.top + r.height / 2]
               : [innerWidth / 2, innerHeight / 2]),
-          t && t.t,
+          name || (t && t.t),
           () => this.cancel(),
         );
       try {
         const ready = async () => {
           const item = await getItem();
+          if (!item.channel) await leaveChannel();
           return [item, await lastStarted(item.id, this.props.userId).catch(() => null)];
         };
         const [[item, before]] = await Promise.all([ready(), clips.play()]);

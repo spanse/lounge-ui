@@ -1,0 +1,78 @@
+/* The player while a channel is on: the way back to the guide, audio, subtitles and the volume. Jellyfin's other controls are left out, as a channel
+   goes on by itself. The names are Jellyfin's, as in 50-player.css. */
+.lounge-channel .osdHeader .pageTitle,
+.lounge-channel .osdHeader .headerRight,
+.lounge-channel .osdHeader .headerLeft > :not(.headerBackButton),
+.lounge-channel .osdHeader .videoOsd-appBar > :not(button),
+.lounge-channel .osdControls > :not(.buttons),
+.lounge-channel #videoOsdPage .buttons > div:not(.volumeButtons),
+.lounge-channel #videoOsdPage .buttons > button:not(.btnAudio):not(.btnSubtitles),
+.lounge-channel #videoOsdPage .buttons > :first-child > :not(.btnPause),
+.lounge-channel .skip-button-container,
+.lounge-channel .upNextContainer {
+  display: none !important;
+}
+.lounge-channel .osdControls {
+  box-sizing: border-box;
+  width: -moz-max-content !important;
+  width: max-content !important;
+  flex: none;
+  margin: 0 auto;
+  padding: 12px 18px;
+}
+.lounge-channel #videoOsdPage .buttons {
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+}
+.lounge-channel #videoOsdPage .volumeButtons {
+  display: flex !important;
+  align-items: center;
+  margin: 0;
+}
+.lounge-channel .osdVolumeSliderContainer {
+  display: block;
+  width: 240px;
+  margin: 0 8px 0 14px !important;
+}
+/* Phones and tablets have buttons of their own for how loud it is, and many do not let a page change it. */
+.lounge-channel .volumeButtons.hide .osdVolumeSliderContainer,
+.lounge-channel.lounge-touch .osdVolumeSliderContainer {
+  display: none;
+}
+/* Only when something else has paused it, such as a phone call. */
+.lounge-channel.lounge-paused #videoOsdPage .buttons > :first-child {
+  position: static;
+  display: flex !important;
+  flex: none;
+  order: 0;
+  margin: 0 8px 0 0;
+  transform: none;
+}
+.lounge-channel #videoOsdPage .buttons button {
+  flex: none;
+  width: auto;
+  min-width: 100px;
+  margin: 0 3px;
+}
+
+.lounge-channel .osdHeader .headerBackButton,
+.lounge-channel .osdHeader .videoOsd-appBar > button,
+.lounge-channel.lounge-touch .osdHeader .headerBackButton,
+.lounge-channel.lounge-touch .osdHeader .videoOsd-appBar > button {
+  width: auto;
+  padding: 0 24px;
+}
+.lounge-channel .osdHeader .headerBackButton .l-named-button b,
+.lounge-channel .osdHeader .videoOsd-appBar > button .l-named-button b {
+  display: block;
+}
+@media (max-width: 899px), (max-height: 499px) {
+  .lounge-channel #videoOsdPage .buttons button {
+    min-width: 76px;
+  }
+  .lounge-channel .osdHeader .headerBackButton .l-named-button b,
+  .lounge-channel .osdHeader .videoOsd-appBar > button .l-named-button b {
+    font-size: 18px;
+  }
+}

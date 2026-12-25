@@ -28,7 +28,8 @@ tests/
 │   │   ├── unit/
 │   │   └── container/
 │   ├── curator/
-│   └── picture-of-the-day/
+│   ├── picture-of-the-day/
+│   └── channels/
 └── support/         The demo server, and what the tests share
 ```
 
@@ -114,6 +115,17 @@ A new kind of problem has to come with tests: they fail until it is in `problems
 | [container/page.spec.js](modules/picture-of-the-day/container/page.spec.js) | The picture behind the page, its credit, and its part of the settings |
 
 No other site is contacted. [container/pictures.js](modules/picture-of-the-day/container/pictures.js) gives the server search results that lead to its own files.
+
+## Modules: TV Channels
+
+| File | What it covers |
+|---|---|
+| [unit/PlannerTests.cs](modules/channels/unit/PlannerTests.cs) | What airs when: no gaps, themes, episodes in order, ratings, repeats, and which titles fit a channel |
+| [unit/TracksTests.cs](modules/channels/unit/TracksTests.cs) | Which audio and subtitles a program starts with |
+| [unit/page.test.mjs](modules/channels/unit/page.test.mjs) | Where programs stand in the guide, and what is said about them |
+| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, joining a channel partway, its simple player, what is remembered of it, and phones |
+
+The container tests add a library of their own that is long enough for a channel, and remove it again.
 
 ## The demo server
 
