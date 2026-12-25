@@ -1,0 +1,92 @@
+name: Jellyfin releases
+# Opens an issue for every new version of Jellyfin, and tests Lounge with a new server.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jellyfin-releases
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      untested: ${{ steps.untested.outputs.versions }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open an issue for each new version
+        run: scripts/jellyfin-releases.sh open
+      - name: Find the servers that are not tested yet
+        id: untested
+        run: |
+          versions=$(scripts/jellyfin-releases.sh untested)
+          echo "versions=$versions" | tee -a "$GITHUB_OUTPUT"
+  # Nobody waits for this, so one computer runs all of the tests. They have no access to the issues.
+  test:
+    needs: releases
+    if: needs.releases.outputs.untested != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        jellyfin: ${{ fromJSON(needs.releases.outputs.untested) }}
+    name: Tests (${{ matrix.jellyfin }})
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: |
+          mkdir result
+          status=0
+          tests/run.sh container 2>&1 | tee result/output || status=$?
+          echo "$status" > result/status
+          exit "$status"
+        shell: bash
+        env:
+          JELLYFIN: ${{ matrix.jellyfin }}
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.jellyfin }}
+          path: result
+          overwrite: true
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.jellyfin }}
+          path: tests/playwright-report
+          overwrite: true
+  report:
+    needs: [releases, test]
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: results
+      - name: Add the result to the issue
+        run: |
+          for version in $(jq -r '.[]' <<<"$VERSIONS"); do
+            scripts/jellyfin-releases.sh report "$version" "results/result-$version"
+          done
+        env:
+          VERSIONS: ${{ needs.releases.outputs.untested }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
