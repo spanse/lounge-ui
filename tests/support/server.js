@@ -3,7 +3,11 @@ import { execFileSync } from 'node:child_process';
 
 // Every worker has a server of its own, as a test may change what another one looks at. Playwright numbers them.
 const nth = +(process.env.TEST_PARALLEL_INDEX || 0);
-export const URL = 'http://localhost:' + (+(process.env.PORT || 8199) + nth);
+export const worker = (n) => {
+  const port = +(process.env.PORT || 8199) + n;
+  return { port, url: 'http://localhost:' + port, name: (process.env.CONTAINER || 'lounge-tests') + (n ? '-' + n : '') };
+};
+export const { url: URL, name: CONTAINER } = worker(nth);
 export const PLUGIN = '13288c0c-e04d-4fd3-b412-9c322320db18';
 // Curator looks nothing up, so that no test depends on another site.
 export const NO_SOURCES = {
@@ -11,11 +15,10 @@ export const NO_SOURCES = {
   FilmSources: '-TMDb,-Wikidata,-AniList',
   CompareAllSources: false,
 };
-export const CONTAINER = (process.env.CONTAINER || 'lounge-tests') + (nth ? '-' + nth : '');
 export const ADMIN = { name: 'admin', password: 'lounge-tests' };
 export const VIEWER = { name: 'viewer', password: 'lounge-tests' };
 /** Where the browser finds an account that is signed in. */
-export const signedIn = (who) => `.auth/${nth}-${who.name}.json`;
+export const signedIn = (who, n = nth) => `.auth/${n}-${who.name}.json`;
 
 export async function call(path, { token, method = 'GET', body, at = URL } = {}) {
   const who = 'MediaBrowser Client="Lounge tests", Device="tests", DeviceId="tests", Version="1"' + (token ? `, Token="${token}"` : '');

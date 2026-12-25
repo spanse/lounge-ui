@@ -3,30 +3,15 @@
 #   demo.sh start    builds nothing, so run scripts/build.sh first
 #   demo.sh stop
 # JELLYFIN is the version, such as 12.0. PORT is where it listens, and CONTAINER its name, for two at the same time.
-# WORKERS is how many to make, for as many tests at once. The others get the next ports, and a number after their name.
+# The tests make a copy of it for each other worker (see setup.js), with the next ports and a number after the name.
 set -e
 cd "$(dirname "$0")/../.."
 name=${CONTAINER:-lounge-tests}
 port=${PORT:-8199}
-if [ "${WORKERS:-1}" -gt 1 ]; then
-  n=0
-  all=
-  while [ "$n" -lt "$WORKERS" ]; do
-    [ "$n" = 0 ] && one=$name || one=$name-$n
-    WORKERS=1 CONTAINER=$one PORT=$((port + n)) tests/support/demo.sh "$1" &
-    all="$all $!"
-    n=$((n + 1))
-  done
-  for one in $all; do wait "$one"; done
-  exit
-fi
-if [ "$1" = stop ]; then
-  docker rm --force --volumes "$name" >/dev/null 2>&1 || true
-  exit
-fi
+docker ps --all --format '{{.Names}}' | grep -xE "$name(-[0-9]+)?" | xargs -r docker rm --force --volumes >/dev/null
+[ "$1" != stop ] || exit 0
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' core/server/Jellyfin.Plugin.Lounge.csproj)
 [ -d "dist/Lounge_$version" ] || { echo "Run scripts/build.sh first." >&2 && exit 1; }
-docker rm --force --volumes "$name" >/dev/null 2>&1 || true
 docker create --name "$name" --publish "127.0.0.1:$port:8096" "jellyfin/jellyfin:${JELLYFIN:-12.4}" >/dev/null
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
