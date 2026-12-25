@@ -126,5 +126,6 @@ These are made from what a library has a lot of. Each is a group of titles, list
 | [page/16-channels.js](page/16-channels.js) | The guide, and what the player leaves out while a channel is on |
 | [page/16-channel-lag.js](page/16-channel-lag.js) | Sees that a channel keeps stopping |
 | [page/16-channel-quality.js](page/16-channel-quality.js) | Opens Jellyfin's menu for the quality |
+| [page/16-channel-menus.js](page/16-channel-menus.js) | Opens the menus out of their buttons |
 | [page/16-channel-notes.js](page/16-channel-notes.js) | The small windows, and the reminders |
 | [tests](../../tests/README.md#modules-tv-channels) | The schedule, the guide, and joining a channel on a real server |

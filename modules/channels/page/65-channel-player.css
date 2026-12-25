@@ -39,8 +39,23 @@
 .lounge-channel.lounge-graded #videoOsdPage .buttons > button.btnVideoOsdSettings:not(.hide) {
   display: inline-flex !important;
 }
-.lounge-grading .actionSheet {
+.lounge-grading .actionSheet:not(.l-upward) {
   visibility: hidden !important;
+}
+/* A menu grows out of its button. 16-channel-menus.js puts it there. Its shadow stays off the button. */
+.lounge-player.lounge-channel .dialogContainer .actionSheet.l-upward {
+  width: auto;
+  padding: 8px;
+  border-radius: var(--big-round) !important;
+  box-shadow:
+    var(--edge),
+    0 -8px 40px rgba(var(--shadow), 0.6);
+}
+@keyframes l-upward {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
 }
 /* Phones and tablets have buttons of their own for how loud it is, and many do not let a page change it. */
 .lounge-channel .volumeButtons.hide .osdVolumeSliderContainer,

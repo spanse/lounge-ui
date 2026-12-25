@@ -459,6 +459,48 @@ test('says when a channel keeps stopping, and can pause it for a moment', async 
   await expect(root.locator('.l-guide')).toBeVisible();
 });
 
+// The menu that is open is right above its button, and grows out of it.
+async function opensFrom(page, button) {
+  const menu = page.locator('.actionSheet.l-upward');
+  await expect(menu).toBeVisible();
+  await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const from = await button.boundingBox(),
+    to = await menu.boundingBox();
+  expect(Math.abs(to.y + to.height + 10 - from.y)).toBeLessThan(2);
+  // In the middle of it, unless the edge of the screen is in the way.
+  const { width } = page.viewportSize(),
+    x = Math.max(10, Math.min(width - to.width - 10, from.x + from.width / 2 - to.width / 2));
+  expect(Math.abs(to.x - x)).toBeLessThan(2);
+  expect(to.width).toBeLessThan(420);
+  expect(to.y).toBeGreaterThanOrEqual(0);
+}
+
+test('opens the menus for subtitles out of their button', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { page, root } = lounge;
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  const wake = async () => {
+      await page.mouse.move(400, 300);
+      await page.mouse.move(460, 340);
+    },
+    off = page.locator('.actionSheet [data-id="-1"]'),
+    subtitles = page.locator('#videoOsdPage .btnSubtitles');
+  await wake();
+  await subtitles.click();
+  await opensFrom(page, subtitles);
+  // The menu for a second language opens from there too. It takes subtitles that are on.
+  await page.locator('.actionSheet button', { hasText: 'English' }).first().click();
+  await expect(page.locator('.actionSheet')).toHaveCount(0);
+  await wake();
+  await subtitles.click();
+  await page.locator('.actionSheet [data-id="secondarysubtitle"]').click();
+  await expect(page.locator('.actionSheet')).toContainText('Secondary Subtitles');
+  await opensFrom(page, subtitles);
+  await off.click();
+  await expect(page.locator('.actionSheet')).toHaveCount(0);
+});
+
 test('can lower the quality of a channel that keeps stopping, with Jellyfin’s own menu, until it is Auto again', async ({ lounge }) => {
   test.slow();
   await openGuide(lounge);
@@ -497,8 +539,7 @@ test('can lower the quality of a channel that keeps stopping, with Jellyfin’s 
   await expect(entries.filter({ hasText: '420 kbps' })).toBeVisible();
   await page.waitForFunction(() => window.menuFrames > 40);
   expect(await page.evaluate(() => window.buttonGone)).toBe(undefined);
-  // The menu is at the button, and not in a corner.
-  expect((await page.locator('.actionSheet').boundingBox()).x).toBeGreaterThan(200);
+  await opensFrom(page, quality);
   const asked = page.waitForRequest((r) => /PlaybackInfo/.test(r.url()) && r.method() === 'POST');
   await entries.filter({ hasText: '420 kbps' }).click();
   expect((await asked).postDataJSON().MaxStreamingBitrate).toBe(420000);
@@ -638,5 +679,11 @@ test.describe('on a phone', () => {
       const fits = (el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth;
       expect(await back.evaluate(fits, null, { timeout: 1000 })).toBe(true);
     }).toPass(LONG);
+    const subtitles = page.locator('#videoOsdPage .btnSubtitles');
+    await expect(async () => {
+      if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
+      await subtitles.click({ timeout: 1000 });
+    }).toPass(LONG);
+    await opensFrom(page, subtitles);
   });
 });
