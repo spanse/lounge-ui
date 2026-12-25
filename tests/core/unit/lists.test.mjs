@@ -79,6 +79,13 @@ test('narrows by genre and library together', () => {
   assert.deepEqual(listed({ picks: ['more', 'shows'] }), ['Cobalt', 'Slate']);
 });
 
+test('passes over what was chosen while it is Ultra Simple', () => {
+  const chosen = { genre: 'Comedy', picks: ['more'], sort: 'Year', flip: false };
+  assert.deepEqual(listed(chosen), ['Cobalt']);
+  assert.deepEqual(listed({ ...chosen, ultra: true }), ['Amber', 'Cobalt', 'Slate']);
+  assert.deepEqual(listed({ ...chosen, ultra: true, kind: 'resume' }), ['Slate', 'Amber'], 'the last one watched is still first');
+});
+
 test('searches names, genres and years, everywhere', () => {
   assert.deepEqual(listed({ q: ' AMB ' }), ['Amber']);
   assert.deepEqual(listed({ q: 'drama 2023' }), ['Slate']);

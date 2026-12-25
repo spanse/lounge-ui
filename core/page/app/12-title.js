@@ -489,7 +489,7 @@ class Title extends Component {
 
   /* the tabs under the buttons */
   tabs() {
-    return (this.props.t.film ? [] : ['Episodes']).concat('Cast', 'More like this', 'Details');
+    return (this.props.t.film ? [] : ['Episodes']).concat('Cast', 'More like this', this.props.ultra ? [] : 'Details');
   }
   ghostRail(kind) {
     return h(
@@ -637,10 +637,10 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, onSave, onWatched, onPlay }, s) {
+  render({ t, phone, ultra, onSave, onWatched, onPlay }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
-      tab = s.tab || tabs[0],
+      tab = tabs.includes(s.tab) ? s.tab : tabs[0],
       pick = (n) =>
         h(
           'button',
@@ -734,22 +734,23 @@ class Title extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.playTitle() }, icon('play'), h('span', null, playText(t))),
-          phone
-            ? this.more(actions)
-            : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, [
-                ...actions(),
-                h(
-                  Menu,
-                  {
-                    key: 'rate',
-                    name: t.mine ? 'Your rating: ' + t.mine : 'Your rating',
-                    cls: 'round' + (t.mine ? ' on' : ''),
-                    label: t.mine ? String(t.mine) : icon('star'),
-                  },
-                  (shut) => this.ratings(shut),
-                ),
-                this.more(),
-              ]),
+          !ultra &&
+            (phone
+              ? this.more(actions)
+              : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, [
+                  ...actions(),
+                  h(
+                    Menu,
+                    {
+                      key: 'rate',
+                      name: t.mine ? 'Your rating: ' + t.mine : 'Your rating',
+                      cls: 'round' + (t.mine ? ' on' : ''),
+                      label: t.mine ? String(t.mine) : icon('star'),
+                    },
+                    (shut) => this.ratings(shut),
+                  ),
+                  this.more(),
+                ])),
         ),
         h(
           'div',
