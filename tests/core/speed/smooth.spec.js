@@ -13,6 +13,7 @@ async function smooth(meter, name, act, { layouts, hold = FREEZE }) {
   meter.limit(name + ', layouts', did.layouts, layouts);
   meter.limit(name + ', longest hold-up', did.longest, hold, 'ms');
   // Script, layout and styles, for the whole movement.
+  meter.note(name + ', longest hold-up by the clock', did.wall);
   meter.note(name + ', work', did.own);
   meter.note(name + ', late frames', (slow / Math.max(1, did.gaps.length)) * 100, '%');
 }

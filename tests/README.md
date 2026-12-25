@@ -137,7 +137,7 @@ The container tests add a library of their own that is long enough for a channel
 
 - **Every worker has a demo server of its own**, so a test can change whatever it likes there. `WORKERS` is how many there are. Without it there is one for each core, and at most four. The speed tests have half of that.
 - A file whose tests share something that takes a while to make, such as the channels, stays on one worker: `test.describe.configure({ mode: 'default' })`.
-- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/8 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
+- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/7 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
 - **The moving background is off**, because without a graphics card the processor draws it and everything else waits. A test that is about it, or about what is in front of it, asks for it with `test.use({ moving: true })`.
 - **Files that need much of the processor are named in [playwright.config.js](playwright.config.js)**, and only two of their tests run at once. `tests/run.sh heavy` runs those, and `tests/run.sh light` the others.
 
