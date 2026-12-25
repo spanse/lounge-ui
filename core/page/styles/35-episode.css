@@ -80,6 +80,16 @@
   margin: 0 0 0 10px;
   border-radius: 25px;
 }
+#lounge .l-save {
+  width: 100%;
+  height: 42px;
+  margin-top: 10px;
+  border-radius: 21px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  animation: l-fade 0.4s backwards;
+}
 #lounge .l-story {
   flex: 1;
   min-width: 0;

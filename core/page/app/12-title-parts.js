@@ -62,6 +62,78 @@ class AddTo extends Component {
   }
 }
 
+// Saves the files of films or episodes, each as a file of its own, the way Jellyfin's own page does.
+const saveFiles = (items) => {
+  const shell = window.NativeShell || {},
+    files = items.map((i) => ({
+      // Not getItemDownloadUrl: it still sends the token as api_key, which Jellyfin 12 refuses.
+      url: api().getUrl('Items/' + i.Id + '/Download', { ApiKey: api().accessToken() }),
+      item: i,
+      itemId: i.Id,
+      serverId: i.ServerId,
+      title: i.Name,
+      filename: (i.Path || i.Name).split(/[\\/]/).pop(),
+    }));
+  if (shell.downloadFiles) shell.downloadFiles(files);
+  else if (shell.downloadFile) files.forEach((f) => shell.downloadFile(f));
+  // Without a pause between them, a browser only takes the last one.
+  else
+    files.forEach((f, n) => setTimeout(() => Object.assign(document.createElement('a'), { href: f.url, download: '' }).click(), n * 100));
+};
+
+// What can be downloaded of a series: a season or everything. Each button says how much that is before it is pressed.
+class Downloads extends Component {
+  constructor() {
+    super();
+    this.state = { eps: null };
+  }
+  componentDidMount() {
+    const { t, userId, onDone, onError } = this.props;
+    get('Shows/' + t.id + '/Episodes', { userId, Fields: 'CanDownload,Path,MediaSources' }).then(
+      (r) => !this.gone && this.setState({ eps: r.Items.filter((e) => e.CanDownload && e.LocationType !== 'Virtual') }),
+      (e) => {
+        if (this.gone) return;
+        onDone();
+        onError('Could not load the episodes. Try again in a moment.', e);
+      },
+    );
+  }
+  componentWillUnmount() {
+    this.gone = true;
+  }
+  row(name, eps) {
+    const bytes = eps.reduce((sum, e) => sum + (((e.MediaSources || [])[0] || {}).Size || 0), 0);
+    return h(
+      'button',
+      {
+        key: name,
+        class: 'hv',
+        onClick: () => {
+          this.props.onDone();
+          saveFiles(eps);
+        },
+      },
+      name + ': ' + joined([eps.length + (eps.length === 1 ? ' episode' : ' episodes'), bytes > 0 && size(bytes).replace(' ', '\u00a0')]),
+    );
+  }
+  render(props, { eps }) {
+    if (!eps)
+      return h(
+        'div',
+        null,
+        several(3, (i) => pulse('text', i)),
+      );
+    if (!eps.length) return h('p', null, 'No episodes to download.');
+    const seasons = new Map();
+    eps.forEach((e) => {
+      const name = e.SeasonName || (e.ParentIndexNumber === 0 ? 'Specials' : 'Season ' + e.ParentIndexNumber);
+      seasons.set(name, (seasons.get(name) || []).concat(e));
+    });
+    const rows = Array.from(seasons).map(([name, l]) => this.row(name, l));
+    return h('div', null, rows, seasons.size > 1 && this.row('All seasons', eps));
+  }
+}
+
 // A bubble that says More... and slides open to the right to show what is in it.
 class Tray extends Component {
   constructor() {

@@ -79,6 +79,7 @@ class Episode extends Component {
               icon('restart'),
             ),
         ),
+        info && info.CanDownload && !missing && h('button', { class: 'second hv l-save', onClick: () => saveFiles([info]) }, 'Download'),
       ),
       info &&
         h(

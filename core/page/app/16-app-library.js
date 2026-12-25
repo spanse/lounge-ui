@@ -14,7 +14,12 @@ extend(
         const can = me.Policy || {};
         // Libraries can be removed between visits, so drop filters that no longer exist.
         const picks = this.state.picks.filter((id) => data.libs.some((l) => l.Id === id));
-        this.setState({ data, admin: !!can.IsAdministrator, curate: !!(can.IsAdministrator || can.EnableCollectionManagement) }, () =>
+        const may = {
+          admin: !!can.IsAdministrator,
+          curate: !!(can.IsAdministrator || can.EnableCollectionManagement),
+          downloads: !!can.EnableContentDownloading,
+        };
+        this.setState({ data, ...may }, () =>
           // On a phone, a part of the library can be chosen before it is here.
           this.settle({ picks, kind: this.early ? this.state.kind : waiting ? 'resume' : 'all' }),
         );

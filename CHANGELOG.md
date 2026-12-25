@@ -44,6 +44,8 @@
 - **A theme can have a still picture beside each video.** It is shown when Background Detail is on Fast, which fetched the whole video before to show one frame of it, and on devices without hardware acceleration. Aquarium has them.
 - **With hardware acceleration, the browser's compositor turns Flow** on its own, instead of a script in every frame. It moves as before, with less work for the CPU.
 - Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
+- **Download for series.** The menu of a series offers each season and all of them, with the number of episodes and their size. An opened episode has its own Download button. Every episode is a file of its own, as in standard Jellyfin.
+- **Download works again.** It opened a page with an error, because Jellyfin 12 no longer accepts the kind of address that Lounge used.
 
 ## 1.11.0.0
 

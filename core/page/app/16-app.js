@@ -290,6 +290,7 @@ class App extends Component {
           genre: s.genre,
           admin: s.admin,
           curate: s.curate,
+          downloads: s.downloads,
           inSet: s.only && s.only.set,
           onChanged: () => this.recount(open),
           onPerson: (p) => this.openPerson(p, open),

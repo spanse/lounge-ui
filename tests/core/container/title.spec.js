@@ -124,3 +124,69 @@ test('offers to go on where a film was stopped', async ({ lounge }) => {
   await reveal(lounge);
   await expect(more(lounge).or(lounge.root).getByRole('button', { name: 'Play from the start' }).first()).toBeVisible();
 });
+
+const startDownload = async (lounge) => {
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  await lounge.root.getByRole('button', { name: 'Download', exact: true }).click();
+};
+
+test('downloads the file of a film', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), startDownload(lounge)]);
+  expect(file.suggestedFilename()).toBe('Moss (2022).webm');
+  expect(await file.failure()).toBe(null);
+  expect(page.context().pages()).toHaveLength(1);
+});
+
+test('gives the desktop app an address that the server accepts', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  // Only now, because Jellyfin's page expects much more of an app while it starts.
+  await page.evaluate(() => (window.NativeShell = { downloadFile: (file) => (window.asked = file) }));
+  await startDownload(lounge);
+  const { url, filename } = await page.evaluate(() => window.asked);
+  expect(filename).toBe('Moss (2022).webm');
+  // Opened outside the app, so only the address says who is asking.
+  expect((await fetch(url, { headers: { Range: 'bytes=0-9' } })).status).toBe(206);
+});
+
+test('downloads every episode of a series', async ({ lounge, page }) => {
+  const files = [];
+  page.on('download', (file) => files.push(file.suggestedFilename()));
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await startDownload(lounge);
+  const season = lounge.root.getByRole('button', { name: /^Season 1: 2 episodes\s+·\s+\d+ MB$/ });
+  await expect(season).toBeVisible();
+  expect(files).toEqual([]);
+  await season.click();
+  await expect.poll(() => files.sort()).toEqual(['Slate S01E01.webm', 'Slate S01E02.webm']);
+  await expect(season).toHaveCount(0);
+});
+
+test('downloads one episode', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await lounge.root.locator('.rail .ep .go').nth(1).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    lounge.root.locator('.l-episode').getByRole('button', { name: 'Download' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('Slate S01E02.webm');
+});
+
+test('offers no downloads to an account that may not download', async ({ lounge, page }) => {
+  await page.route(/\/Users\/[0-9a-f]{32}$/, async (route) => {
+    const answer = await route.fetch(),
+      me = await answer.json();
+    await route.fulfill({ response: answer, json: { ...me, Policy: { ...me.Policy, EnableContentDownloading: false } } });
+  });
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await reveal(lounge);
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  await expect(lounge.root.getByRole('button', { name: 'Add to playlist' })).toBeVisible();
+  await expect(lounge.root.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
+});
