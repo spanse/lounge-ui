@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-4fhtsp]
 permissions:
   contents: read
 concurrency:
@@ -23,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Open an issue for each new version
         run: scripts/jellyfin-releases.sh open
+        env:
+          SINCE: '2026-10-25'
       - name: Find the servers that are not tested yet
         id: untested
         run: |
