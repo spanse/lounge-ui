@@ -5,7 +5,8 @@ import { expect, test } from '../../support/page.js';
 import { change, library } from '../../support/library.js';
 
 const ALL = ['Amber (2020)', 'Cobalt (2021)', 'Moss (2022)', 'Slate'];
-const heading = (lounge) => lounge.root.locator('.bar h1');
+// Not the copy of the page that is leaving, which is in the wings.
+const heading = (lounge) => lounge.root.locator('.bar h1:not(.wings *)');
 const sort = (lounge, name) => lounge.root.getByRole('group', { name: 'Sort' }).getByRole('button', { name });
 const view = (lounge, name) => lounge.root.getByRole('group', { name: 'View' }).getByRole('button', { name, exact: true });
 

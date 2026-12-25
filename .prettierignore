@@ -4,5 +4,6 @@ dist/
 tests/modules/themes/container/fixtures/broken/
 tests/node_modules/
 tests/.auth/
+tests/.server/
 tests/test-results/
 tests/playwright-report/

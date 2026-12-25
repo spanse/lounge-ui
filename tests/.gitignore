@@ -1,4 +1,5 @@
 node_modules/
 .auth/
+.server/
 test-results/
 playwright-report/
