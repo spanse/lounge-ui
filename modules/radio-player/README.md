@@ -2,7 +2,7 @@
 
 Stations made from the music in your library, and internet radio. **Radio Player** is in the menu, below TV Channels, and has a page for each:
 
-- **Your stations:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too. Each says what is on now and what comes next.
+- **Your stations:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too. They are in a guide like that of [TV Channels](../channels/README.md): the stations below each other, and their songs from left to right.
 - **Internet radio:** enter a town, anywhere in the world, and its stations are listed with those nearby. **Find a station** looks for one by its name in every country. What is chosen as a favourite comes first.
 
 **Radio Player** in Lounge's settings can leave only one of the two. Each account has its own choice, and an administrator can change it for someone else.
@@ -11,13 +11,19 @@ Stations made from the music in your library, and internet radio. **Radio Player
 
 | Button | What it does |
 |---|---|
-| A station | Plays it |
-| Stop, Play | Stops it, and starts it again at what is on now |
+| The name of a station | Plays it. The one that plays has a bright edge |
+| A song in the guide | Chooses it, and shows who it is by and when it is on |
+| Listen, Stop | Joins the station at what is on now, and stops it |
 | Skip | Goes on to the next song, on your stations |
+| Earlier, Now, Later | Moves the guide by a quarter of an hour, up to an hour and a half ahead. The arrow keys go from one song or station to the next |
 | Favourite | Keeps a station of internet radio at the top. Up to 60 for each account, on all its devices |
-| Volume | For the radio only, and kept on each device. Phones use their own buttons |
 | Change town | Looks for another town. The town follows the account to its other devices |
 
+- **The line down the guide is the time now,** and what is on now has a colour of its own.
+- **After Skip you are ahead of the guide.** The top of the page always says what you hear.
+- **Internet radio has no times,** as nobody publishes what those stations will play. Each has a row that says what is known about it.
+- On a phone, each station shows the song that is on and the one that follows. Pressing it plays it.
+- The volume is in the bar at the bottom. It is for the radio only, and kept on each device. Phones use their own buttons.
 - **The radio goes on while the library is looked at**, and also on Jellyfin's own pages. The bar at the bottom says what plays, and stops it.
 - **It makes way for a film.** Whatever starts to play in Jellyfin stops it.
 - When the connection breaks, it is made again. If that does not help, the page says that the station cannot be played.

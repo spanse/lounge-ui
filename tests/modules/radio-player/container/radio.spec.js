@@ -55,9 +55,9 @@ const open = async (lounge) => {
   await lounge.open();
   await lounge.row('Radio Player').click();
 };
-const tune = (lounge, name) => lounge.root.locator('.l-stations .l-tune', { has: lounge.page.locator('b', { hasText: name }) });
-const status = (lounge) => lounge.root.locator('.l-tuner [role=status]');
-const button = (lounge, name) => lounge.root.locator('.l-tuner .play', { hasText: name });
+const tune = (lounge, name) => lounge.root.locator('.l-radio .l-card-row, .l-radio button.l-station', { hasText: name });
+const status = (lounge) => lounge.root.locator('.l-program [role=status]');
+const button = (lounge, name) => lounge.root.locator('.l-program .play', { hasText: name });
 
 test('answers only those who are signed in, and only sensible questions', async () => {
   const { token } = await signIn(VIEWER);
@@ -83,8 +83,8 @@ test.describe('without a town', () => {
     await page.keyboard.type('springfield');
     await page.keyboard.press('Enter');
     await lounge.root.getByRole('button', { name: 'Springfield Illinois, United States' }).click();
-    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['In Springfield', 'Nearby']);
-    await expect(lounge.root.locator('.l-stations .l-tune b')).toHaveText(['Sun 95', '96.3 Wave FM', 'Bolt FM']);
+    await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['In Springfield', 'Nearby']);
+    await expect(lounge.root.locator('.l-card-row .l-station span')).toHaveText(['Sun 95', '96.3 Wave FM', 'Bolt FM']);
     await expect(tune(lounge, 'Bolt FM')).toContainText('56 mi');
     const { token, id: me } = await signIn(ADMIN);
     await until('the town', async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.town.Name === 'Springfield');
@@ -107,13 +107,13 @@ test.describe('with a town', () => {
     await open(lounge);
     await tune(lounge, 'Wave').click();
     await expect(status(lounge)).toHaveText('Playing now');
-    await expect(lounge.root.locator('.l-tuner h2')).toHaveText('96.3 Wave FM');
+    await expect(lounge.root.locator('.l-program h2')).toHaveText('96.3 Wave FM');
     await expect(tune(lounge, 'Wave')).toHaveAttribute('aria-pressed', 'true');
     await expect(lounge.row('Radio Player')).toContainText('Playing');
     await expect.poll(() => asked).toContain('played');
     expect(asked).not.toContain('relayed');
     await button(lounge, 'Stop').click();
-    await expect(status(lounge)).toHaveText('Not playing');
+    await expect(status(lounge)).toHaveText('Live');
     await expect(lounge.row('Radio Player')).not.toContainText('Playing');
   });
 
@@ -174,12 +174,12 @@ test.describe('with a town', () => {
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
     await lounge.root.getByRole('button', { name: 'Find a station' }).click();
-    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['Favourites', 'In Springfield', 'Nearby']);
+    await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['Favourites', 'In Springfield', 'Nearby']);
     const { token, id: me } = await signIn(ADMIN),
       kept = async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.tuned.map((s) => s.Name).join();
     await until('the favourite', async () => (await kept()) === 'Far Away FM');
     await heart.click();
-    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['In Springfield', 'Nearby']);
+    await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['In Springfield', 'Nearby']);
     await until('no favourite', async () => (await kept()) === '');
   });
 
@@ -188,7 +188,7 @@ test.describe('with a town', () => {
     await open(lounge);
     const places = () =>
       lounge.root
-        .locator('.l-tuner .play, .l-tuner h2, .l-tune')
+        .locator('.l-program .play, .l-program h2, .l-card-row')
         .evaluateAll((all) => all.map((el) => [el.offsetTop, el.offsetLeft, el.offsetWidth]));
     await expect(tune(lounge, 'Sun 95')).toBeVisible();
     const before = await places();
@@ -235,10 +235,10 @@ test.describe('with a station from the library', () => {
     await page.route('**/Audio/a/stream?*', (route) => route.fulfill({ ...sound, body: tone(2) }));
     await page.route('**/Audio/b/stream?*', (route) => route.fulfill(sound));
     await open(lounge);
-    await expect(tune(lounge, 'Lounge Mix')).toContainText('First \u00b7 Ada');
-    await expect(tune(lounge, 'Lounge Mix')).toContainText('Next: Second \u00b7 Ada');
+    await expect(lounge.root.locator('.l-cell').first()).toContainText('FirstAda');
+    await expect(lounge.root.locator('.l-program')).toContainText('Next: Second \u00b7 Ada');
     await tune(lounge, 'Lounge Mix').click();
-    const now = lounge.root.locator('.l-tuner .l-onair:not(.l-after)');
+    const now = lounge.root.locator('.l-program h2');
     await expect(now).toContainText('First');
     await expect(now).toContainText('Second');
     await expect(status(lounge)).toHaveText('Playing now');
@@ -315,18 +315,18 @@ test.describe('the library', () => {
 
   test.describe('played', () => {
     test.use({ choices: { stations: 'library', town: TOWN } });
-    const song = (lounge) => lounge.root.locator('.l-tuner .l-onair:not(.l-after)');
+    const song = (lounge) => lounge.root.locator('.l-program h2');
     for (const way of ['as it is', 'made for the app'])
       test('plays ' + way + ', skips, and asks no other site', async ({ page, lounge }) => {
         const asked = [];
         page.on('request', (r) => /Radio\/(Stations|Places)|stream\.mp3/.test(r.url()) && asked.push(r.url()));
         if (way !== 'as it is') await page.route('**/Audio/*/stream?*', (route) => route.fulfill({ status: 404 }));
         await open(lounge);
-        await expect(lounge.root.locator('.l-stations h2')).toHaveText(['From your library', 'Playlists']);
+        await expect(lounge.root.locator('.l-station')).toHaveCount(4);
         await expect(lounge.root.locator('.l-change')).toHaveCount(0);
         await tune(lounge, 'Rock').click();
         await expect(status(lounge)).toHaveText('Playing now', { timeout: 30000 });
-        await expect(song(lounge)).toContainText('Rock Band');
+        await expect(song(lounge)).toContainText('Rock ');
         const first = await song(lounge).textContent();
         await lounge.root.locator('.l-skip').click();
         await expect(song(lounge)).not.toHaveText(first);
@@ -338,14 +338,43 @@ test.describe('the library', () => {
       });
   });
 
+  test.describe('in the guide', () => {
+    test.use({ choices: { stations: 'library' } });
+    test('songs are chosen as programs are, and only what is on now can be heard', async ({ page, lounge }) => {
+      await open(lounge);
+      const chosen = lounge.root.locator('.l-program'),
+        times = lounge.root.getByRole('group', { name: 'Time' });
+      await expect(chosen).toContainText('On now');
+      await expect(chosen).toContainText('Lounge Mix');
+      await expect(lounge.root.locator('.l-channel').first().locator('.l-cell.l-on')).toHaveCount(1);
+      await page.keyboard.press('ArrowDown');
+      await expect(chosen).toContainText('Jazz & Blues');
+      await expect(chosen.locator('h2')).toContainText('Jazz ');
+      await page.keyboard.press('ArrowRight');
+      await expect(chosen.locator('.play')).toContainText('Starts at');
+      await expect(chosen.locator('.play')).toBeDisabled();
+      await expect(times.getByRole('button', { name: 'Earlier' })).toBeDisabled();
+      for (let i = 0; i < 6 && (await times.getByRole('button', { name: 'Later' }).isEnabled()); i++)
+        await times.getByRole('button', { name: 'Later' }).click();
+      await expect(times.getByRole('button', { name: 'Later' })).toBeDisabled();
+      // There are songs up to the end.
+      await expect(lounge.root.locator('.l-channel').first().locator('.l-cell').last()).toBeVisible();
+      await tune(lounge, 'Rock').click();
+      await expect(times.getByRole('button', { name: 'Now' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(status(lounge)).toHaveText('Playing now', { timeout: 30000 });
+      await expect(tune(lounge, 'Rock')).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
   test.describe('and the town', () => {
     test.use({ choices: { town: TOWN } });
     test('have a page each, until one is chosen in the settings', async ({ page, lounge }) => {
       await page.route('**/Lounge/Radio/Stations?*', (route) => route.fulfill({ json: STATIONS }));
       await open(lounge);
-      const heads = lounge.root.locator('.l-stations h2');
+      const heads = lounge.root.locator('.l-radio .l-guide h2');
+      const names = lounge.root.locator('.l-channel .l-station span');
       const which = lounge.root.getByRole('group', { name: 'Which radio' });
-      await expect(heads).toHaveText(['From your library', 'Playlists']);
+      await expect(names).toHaveText(['Lounge Mix', 'Jazz & Blues', 'Rock', 'Five']);
       await which.getByRole('button', { name: 'Internet radio' }).click();
       await expect(heads).toHaveText(['In Springfield', 'Nearby']);
       // It is remembered on this device.
@@ -353,8 +382,7 @@ test.describe('the library', () => {
       await lounge.row('Radio Player').click();
       await expect(heads).toHaveText(['In Springfield', 'Nearby']);
       await which.getByRole('button', { name: 'Your stations' }).click();
-      await expect(heads).toHaveText(['From your library', 'Playlists']);
-      await expect(tune(lounge, 'Rock')).toContainText('Next:');
+      await expect(names).toHaveText(['Lounge Mix', 'Jazz & Blues', 'Rock', 'Five']);
       await lounge.openSettings();
       await lounge.root.getByRole('group', { name: 'Radio Player' }).getByRole('button', { name: 'Internet radio' }).click();
       await lounge.row('Radio Player').click();

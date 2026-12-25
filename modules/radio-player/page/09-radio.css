@@ -1,245 +1,89 @@
-/* Radio Player: what plays at the top, and the stations below it. */
+/* Radio Player: the looks of TV Channels, with what is different here. */
 #lounge .bar .l-change,
 #lounge .l-strip .l-change {
   flex: none;
+  width: 168px;
   height: 48px;
-  padding: 0 22px;
+  margin-left: 10px;
+  padding: 0 10px;
   border-radius: 24px;
+  overflow: hidden;
   font-size: 16px;
   font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #lounge .l-changes {
   display: flex;
   flex: none;
 }
-#lounge .l-changes .l-change {
-  width: 168px;
-  text-align: center;
-  margin-left: 10px;
-  padding: 0 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#lounge .l-radio {
-  position: absolute;
-  top: 88px;
-  left: 32px;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-}
 
-/* its height never changes, so the stations stay where they are */
-#lounge .l-tuner {
-  flex: none;
+/* what is chosen: covers are square */
+#lounge .app .l-radio.l-channels .l-still-picture {
   display: flex;
-  align-items: center;
-  height: 216px;
-  margin: 8px 32px 12px 0;
+  width: 248px;
+  height: 248px;
 }
 #lounge .l-dial {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  height: 52px;
-  margin-right: 14px;
-  border-radius: 12px;
-  background: var(--sunk);
-  box-shadow: var(--sunk-edge);
   color: var(--acc);
-  font-size: 20px;
-  font-weight: 700;
+  font: 600 72px/1 var(--big);
 }
-#lounge .l-dial.l-large {
-  width: 200px;
-  height: 200px;
-  margin-right: 28px;
-  border-radius: 20px;
-  overflow: hidden;
-  font: 600 60px/1 var(--big);
+#lounge .l-radio .l-hidden {
+  visibility: hidden;
 }
-#lounge .l-dial img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#lounge .l-dial.l-live {
-  box-shadow:
-    var(--sunk-edge),
-    inset 0 0 0 2.5px var(--acc),
-    0 0 30px -4px var(--acc);
-}
-#lounge .l-tuner-words {
-  flex: 1;
-  min-width: 0;
-}
-#lounge .l-tuner p,
-#lounge .l-tuner h2 {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-shadow:
-    0 1px 2px rgba(var(--shadow), 0.7),
-    0 1px 14px rgba(var(--shadow), 0.8);
-}
-#lounge .l-tuner p {
-  color: var(--acc);
-  font-weight: 700;
-  line-height: 26px;
-}
-#lounge .l-tuner p.l-onair {
-  color: inherit;
-  font-size: 18px;
-  font-weight: 400;
-}
-#lounge .l-after {
-  opacity: 0.85;
-}
-#lounge .l-tuner p.l-bad {
+#lounge .l-radio .l-when.l-bad b {
   color: #ffb3a8;
 }
-#lounge .l-tuner h2 {
-  font-family: var(--big);
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 52px;
+#lounge .app:not(.l-phone) .l-radio .l-program .acts .play {
+  width: 200px;
 }
-#lounge .l-tuner .acts {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  margin: 12px 0 0;
-}
-#lounge .l-tuner .acts .play {
-  flex: none;
-  justify-content: center;
-  width: 170px;
-  height: 56px;
-  margin: 0 12px 0 0;
-  border-radius: 28px;
-}
-#lounge .l-tuner .acts .l-skip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
+#lounge .l-radio .l-program .acts .l-skip {
   width: 150px;
-  height: 56px;
-  padding: 0;
-  margin: 0 24px 0 0;
-  border-radius: 28px;
 }
-#lounge .l-tuner .acts .l-skip svg {
-  margin-right: 8px;
-}
-#lounge .l-keep.on {
-  color: var(--ink);
-  background: var(--acc);
-}
-#lounge .l-keep.on svg {
+#lounge .l-radio .l-program .acts .l-skip.on svg {
   fill: currentColor;
 }
-#lounge .l-volume {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  max-width: 380px;
-}
-#lounge .l-volume svg {
-  flex: none;
-}
 
-/* the stations */
-#lounge .l-stations {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: scroll;
-  overscroll-behavior: contain;
-  padding: 0 24px 24px 0;
-}
-#lounge .l-stations h2 {
-  margin: 8px 0 10px;
-  font: 600 24px/1.3 var(--big);
-  text-shadow: 0 1px 14px rgba(var(--shadow), 0.8);
-}
-#lounge .l-stations > div,
-#lounge .l-places {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  grid-gap: 12px;
-  margin-bottom: 18px;
-}
-#lounge .l-stations > .acts {
-  display: block;
-  margin-top: 16px;
-}
-#lounge .l-none {
-  font-size: 21px;
-}
-#lounge .l-tune {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: 76px;
-  padding: 0 16px 0 12px;
-  border-radius: 16px;
-  background: var(--raised);
-  box-shadow: var(--raised-edge);
-  text-align: left;
-}
-/* with what is on, and what comes after it */
-#lounge .l-tune.l-own-tune {
-  height: 100px;
-}
-#lounge .l-tune:hover {
-  background: var(--raised-more);
-}
-#lounge .l-tune:active {
-  box-shadow: var(--pressed-edge);
-}
-#lounge .l-tune.on {
+/* the station that plays */
+#lounge button.l-station.on {
   box-shadow:
     var(--raised-edge),
     inset 0 0 0 2.5px var(--acc),
     inset 0 0 18px -4px var(--acc);
 }
-#lounge .l-tune-words {
-  flex: 1;
-  min-width: 0;
+
+/* internet radio: a row for each station, below the names of what they belong to */
+#lounge .l-radio h2.l-hours {
+  padding-left: 16px;
 }
-#lounge .l-tune b,
-#lounge .l-tune-words > span {
+#lounge .l-radio .l-guide > button + h2 {
+  margin-top: 16px;
+}
+#lounge .app:not(.l-phone) .l-web .l-station {
+  width: 300px;
+  font-size: inherit;
+}
+#lounge .app:not(.l-phone) .l-web .l-station > b {
+  width: 76px;
+  font-size: 20px;
+}
+#lounge .l-web svg {
   display: block;
-  overflow: hidden;
-  white-space: pre;
-  text-overflow: ellipsis;
-  line-height: 26px;
+  margin: 0 auto;
 }
-#lounge .l-tune b {
-  font-size: 18px;
-  font-weight: 700;
+#lounge .l-radio .l-web .l-now-next {
+  align-self: center;
 }
-#lounge .l-tune-words > span {
-  font-size: 16px;
+#lounge .l-radio .l-guide > .acts {
+  display: block;
+  margin-top: 16px;
 }
-/* A name with nothing below it has room for two lines. */
-#lounge .l-tune .l-only > b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
+#lounge .l-radio .l-guide > p {
+  margin-top: 12px;
 }
 
-/* choosing a town */
-#lounge .l-town {
-  overflow-y: auto;
-  padding: 12px 32px 24px 4px;
-}
+/* looking for a town or a station */
 #lounge .l-town h2 {
   font: 600 30px/1.3 var(--big);
   text-shadow: 0 1px 14px rgba(var(--shadow), 0.8);
@@ -270,24 +114,49 @@
   min-height: 28px;
   margin-bottom: 10px;
 }
-#lounge .l-places .l-tune {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 0 20px;
+#lounge .l-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-gap: 12px;
 }
-#lounge .l-stations.l-town {
-  padding: 0 24px 24px 0;
+#lounge .l-tune {
+  min-width: 0;
+  height: 76px;
+  padding: 0 20px;
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--raised-edge);
+  text-align: left;
+}
+#lounge .l-tune:hover {
+  background: var(--raised-more);
+}
+#lounge .l-tune:active {
+  box-shadow: var(--pressed-edge);
+}
+#lounge .l-tune > * {
+  display: block;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  line-height: 26px;
+}
+#lounge .l-tune > b {
+  font-size: 18px;
 }
 @media (max-height: 760px) {
-  #lounge .app:not(.l-phone) .l-tuner p.l-after {
+  #lounge .app:not(.l-phone) .l-radio.l-channels .l-still-picture {
+    width: 190px;
+    height: 190px;
+  }
+}
+@media (max-width: 1100px) {
+  /* the menu says it too */
+  #lounge .l-both > h1 {
     display: none;
   }
-  #lounge .app:not(.l-phone) .l-tuner {
-    height: 176px;
-  }
-  #lounge .app:not(.l-phone) .l-dial.l-large {
-    width: 160px;
-    height: 160px;
+  #lounge .app:not(.l-phone) .l-radio.l-channels .l-still-picture {
+    width: 180px;
+    height: 180px;
   }
 }

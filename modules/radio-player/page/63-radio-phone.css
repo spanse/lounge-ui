@@ -1,29 +1,25 @@
-/* Radio Player on a phone. */
-#lounge .l-phone .l-radio {
-  top: 60px;
-  left: 0;
-}
-/* two rows at the top: which radio, and what to look for */
-#lounge .l-phone .l-radio.l-two {
-  top: 116px;
-}
-#lounge .l-phone .l-radio-strip .seg {
+/* Radio Player on a phone. With a choice of radio there are two rows at the top. */
+#lounge .l-phone .l-both .seg:not(.l-times) {
   position: absolute;
   z-index: 2;
   top: 4px;
   left: 12px;
   right: 12px;
-  margin: 0;
-}
-#lounge .l-phone .l-radio-strip .seg button {
-  flex: 1;
 }
 #lounge .l-phone .l-changes {
   position: absolute;
   z-index: 2;
-  top: 60px;
+  top: 4px;
   left: 12px;
   right: 12px;
+}
+#lounge .l-phone .l-both .l-times,
+#lounge .l-phone .l-both .l-changes {
+  top: 60px;
+}
+#lounge .l-phone .l-both + .l-channels,
+#lounge .l-phone .l-both + .msg {
+  top: 112px;
 }
 #lounge .l-phone .l-changes .l-change {
   flex: 1;
@@ -34,60 +30,16 @@
 #lounge .l-phone .l-changes .l-change + .l-change {
   margin-left: 8px;
 }
-#lounge .l-phone .l-tuner p.l-after {
-  display: none;
+#lounge .l-phone .l-radio .l-program .acts .l-skip {
+  flex: none;
+  width: 140px;
 }
-#lounge .l-phone .l-tuner {
-  height: 156px;
-  margin: 4px 12px 8px;
-}
-#lounge .l-phone .l-dial.l-large {
-  width: 104px;
-  height: 136px;
-  margin-right: 16px;
-  font-size: 34px;
-}
-#lounge .l-phone .l-tuner h2 {
-  font-size: 24px;
-  line-height: 32px;
-}
-#lounge .l-phone .l-tuner .acts {
-  margin-top: 6px;
-}
-#lounge .l-phone .l-tuner .acts .play {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  height: 48px;
-  margin: 0 8px 0 0;
-  padding: 0 8px;
-}
-#lounge .l-phone .l-tuner .acts .l-skip {
-  width: 124px;
-  height: 48px;
-  margin: 0;
-}
-#lounge .l-phone .l-tuner p.l-onair {
-  font-size: 16px;
-}
-#lounge .l-phone .l-stations {
-  overflow-y: auto;
-  padding: 0 12px 16px;
-}
-#lounge .l-phone .l-stations > div,
 #lounge .l-phone .l-places {
   grid-template-columns: 1fr;
 }
-#lounge .l-phone .l-town {
-  padding: 4px 12px 16px;
+#lounge .l-phone .l-web .l-station {
+  width: 140px;
 }
-#lounge .l-phone.l-flat .l-radio {
-  flex-direction: row;
-}
-#lounge .l-phone.l-flat .l-tuner {
-  width: 42%;
-  margin-right: 8px;
-}
-#lounge .l-phone.l-flat .l-town {
-  flex: 1;
+#lounge .l-phone .l-web .l-station > b {
+  width: 50px;
 }

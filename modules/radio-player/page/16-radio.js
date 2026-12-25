@@ -35,6 +35,7 @@ const tuner = {
   station: null, // the last one that was chosen
   song: null, // what it plays, if it is one of the library's
   next: [], // the songs after that
+  since: 0, // when it began, or would have when it was joined partway
   status: 'off', // off, wait, on, or bad when it could not be played
   audio: null,
   turn: null, // the last press of a button: what an earlier one is still waiting for is forgotten
@@ -143,11 +144,14 @@ const tuner = {
       const song = tuner.next.shift();
       if (!song) break;
       tuner.song = song;
+      const began = () => (tuner.since = Date.now() - Math.max(0, now && now - song.Start));
+      began();
       tuner.say('wait');
       for (const way of waysToSong(song, now)) {
         const heard = await tuner.attempt(way);
         if (tuner.turn !== turn) return;
         if (heard) {
+          began();
           tuner.heard(tuner.skip);
           return;
         }
@@ -187,49 +191,196 @@ const tuner = {
 const placeMore = (p) => [p.Region, p.Country].filter(Boolean).join(', ');
 const idOf = (s) => s.Key || s.Feeds[0].Id;
 const sameStation = (a, b) => !!a && !!b && idOf(a) === idOf(b);
+const tunedTo = (s) => sameStation(s, tuner.station) && (tuner.status === 'on' || tuner.status === 'wait');
 // The United States and the United Kingdom measure in miles.
 const distance = (km, language) => (/^en-(US|GB)$/i.test(language) ? Math.round(km / 1.609) + ' mi' : km + ' km');
 const MOST_KEPT = 60; // favourite stations, as each account has limited room for its settings
-const SAID = { off: 'Not playing', wait: 'Connecting', on: 'Playing now', bad: 'This station cannot be played right now' };
+const SAID = { wait: 'Connecting', on: 'Playing now', bad: 'This station cannot be played right now' };
+const FIVE = 300000; // the times above the guide are five minutes apart, as a song is short
 
-class Radio extends Component {
+// What both pages have: which of the two is showing, and what is chosen, with its buttons.
+const radioBar = ({ phone, side, choice, onSide }, more) =>
+  h(
+    'header',
+    { class: (phone ? 'l-strip' : 'bar') + (choice ? ' l-both' : ''), key: 'bar' },
+    !phone && h('h1', null, 'Radio Player'),
+    choice &&
+      h(
+        'div',
+        { class: 'seg glass', role: 'group', 'aria-label': 'Which radio' },
+        [
+          ['own', 'Your stations'],
+          ['web', 'Internet radio'],
+        ].map(([k, name]) =>
+          h(
+            'button',
+            { key: k, class: side === k ? 'on' : '', 'aria-pressed': String(side === k), onClick: () => side !== k && onSide(k) },
+            name,
+          ),
+        ),
+      ),
+    !phone && h('span', { class: 'n' }),
+    more,
+  );
+// s: the station. when, name, about and next are its lines, and gone is how much of the song is over, from 0 to 1. later: what the button says when
+// the song is not on yet, or not any more.
+const radioPanel = ({ phone, s, picture, when, name, about, next, gone, later, second }) => {
+  const on = !!s && tunedTo(s),
+    bad = tuner.status === 'bad' && !!s && sameStation(s, tuner.station),
+    said = on || bad ? SAID[tuner.status] : '';
+  return h(
+    'section',
+    { class: 'l-program', 'aria-label': 'Chosen station' },
+    !phone && h('div', { class: 'l-still-picture' }, picture),
+    h(
+      'div',
+      { class: 'l-program-words' },
+      h('p', { class: 'l-when' + (bad ? ' l-bad' : '') }, h('b', { role: 'status' }, said || when[0]), bad ? '' : when[1]),
+      h('h2', null, name || '\u00a0'),
+      h('p', { class: 'l-which' }, about || '\u00a0'),
+      h('i', { class: 'l-gone-by' + (gone === null ? ' l-hidden' : '') }, h('i', { style: { width: (gone || 0) * 100 + '%' } })),
+      !phone && h('p', { class: 'l-plot' }, next),
+      h(
+        'div',
+        { class: 'acts' },
+        h(
+          'button',
+          { class: 'play', disabled: !s || (!on && !!later), onClick: () => (on ? tuner.stop() : tuner.play(s)) },
+          icon(on ? 'stop' : 'play'),
+          h('span', null, on ? 'Stop' : later || (bad ? 'Try again' : 'Listen')),
+        ),
+        second,
+      ),
+    ),
+  );
+};
+
+// The stations made from the library, in the same guide as TV Channels, with songs for programs.
+class OwnRadio extends Channels {
   constructor(props) {
     super(props);
-    // mine: the stations from the library. stations: those of the town. seeking: what is being looked for, a town or a station.
-    this.state = { seeking: null, words: '', results: null, finding: false, failed: false, mine: null, ...props.was };
+    this.kind = ' l-radio';
+    this.apart = FIVE;
+    this.hop = 3 * FIVE;
+    this.reach = 18 * FIVE;
+    if (tuner.station && tuner.station.Key) this.state.channel = tuner.station.Key;
+  }
+  async read() {
+    const { Now, Stations } = await get('Lounge/Radio/Library');
+    return {
+      Now,
+      Channels: Stations.map(({ On, ...station }, i) => ({
+        ...station,
+        Number: i + 1,
+        station,
+        Programs: On.map((song) => ({ ...song, Item: song.Id })),
+      })).filter((c) => c.Programs.length),
+    };
+  }
+  starts(time) {
+    return Math.floor(time / FIVE) * FIVE;
+  }
+  // As many minutes as leave room for the name of a song.
+  span() {
+    return this.props.phone ? FIVE : Math.max(2, Math.round((this.props.wide - 256) / 250)) * FIVE;
+  }
+  // Songs have no preview and no description.
+  rest() {}
+  tell() {}
+  pick(c, p) {
+    const now = this.time();
+    this.choose(c, p);
+    if (p.Start <= now && p.End > now && !tunedTo(c.station)) tuner.play(c.station);
+  }
+  about() {
+    const { phone } = this.props,
+      { now } = this.state,
+      { c, p } = this.chosen();
+    if (!p) return h('div', { class: 'l-program' });
+    const on = p.Start <= now && p.End > now,
+      over = p.End <= now,
+      // After Skip it is another song than the one in the guide.
+      heard = on && tunedTo(c.station) && tuner.song,
+      song = heard || p,
+      long = song.End - song.Start,
+      gone = heard ? Math.min(long, Math.max(0, Date.now() - tuner.since)) : now - p.Start,
+      next = heard ? tuner.next[0] : programAfter(c, p);
+    return radioPanel({
+      phone,
+      s: c.station,
+      picture: song.Picture
+        ? h(Pic, { key: song.Picture, src: image(song.Picture, 'Primary', undefined, { fillWidth: 400, fillHeight: 400 }) })
+        : icon('note', 72),
+      when: [
+        on ? 'On now' : over ? 'Earlier' : 'Later',
+        joined([!heard && between(p), on && minutesLeft({ End: long }, gone), (!phone || heard) && c.Name]),
+      ],
+      name: song.Name,
+      about: joined([song.Artist, !phone && song.Album]),
+      next: next ? 'Next: ' + joined([next.Name, next.Artist]) : '',
+      gone: on ? gone / long : 0,
+      later: on ? '' : over ? 'Has ended' : (phone ? 'At ' : 'Starts at ') + clock(p.Start),
+      second: h(
+        'button',
+        { key: 'skip', class: 'l-remind l-skip', disabled: !tunedTo(c.station), onClick: () => tuner.skip() },
+        icon('next'),
+        h('span', null, 'Skip'),
+      ),
+    });
+  }
+  // Its name plays it.
+  station(c) {
+    const on = programAt(c, this.state.now);
+    return h(
+      'button',
+      {
+        class: 'l-station' + (tunedTo(c.station) ? ' on' : ''),
+        title: c.About,
+        disabled: !on,
+        'aria-pressed': String(tunedTo(c.station)),
+        onClick: () => {
+          this.pick(c, on);
+          this.goTo(null);
+        },
+      },
+      h('b', null, c.Number),
+      h('span', null, c.Name),
+    );
+  }
+  says({ data, error }) {
+    return error && !data
+      ? 'Could not read the music in your library.'
+      : data
+        ? 'There is no music in your library yet.' + (this.props.choice ? ' Internet radio works without it.' : '')
+        : 'Looking for music in your library.';
+  }
+  bar(some) {
+    return radioBar(this.props, some && this.times());
+  }
+}
+
+// Internet radio. Nobody knows what these stations will play, so there are no times: each has a row that says what it is.
+class WebRadio extends Component {
+  constructor(props) {
+    super(props);
+    // stations: those of the town. seeking: what is being looked for, a town or a station. chosen: a station, and the row it is in.
+    this.state = { seeking: null, words: '', results: null, finding: false, failed: false, chosen: null, ...props.was };
+    if (tuner.station && !tuner.station.Key && !this.state.chosen) this.state.chosen = { s: tuner.station };
   }
   componentDidMount() {
     this.load();
-    this.loadMine();
   }
   componentDidUpdate(prev) {
-    if (prev.town !== this.props.town || prev.side !== this.props.side) this.load();
-    if (prev.side !== this.props.side) this.loadMine();
+    if (prev.town !== this.props.town) this.load();
   }
   componentWillUnmount() {
     this.gone = true;
-    clearTimeout(this.timer);
-    const { stations, of, mine } = this.state;
-    Object.assign(this.props.was, { stations, of, mine });
-  }
-  async loadMine() {
-    clearTimeout(this.timer);
-    if (this.props.side !== 'own') return;
-    try {
-      const { Now, Stations } = await get('Lounge/Radio/Library');
-      if (this.gone || this.props.side !== 'own') return;
-      this.setState({ mine: Stations, mineFailed: false });
-      // Again when the first of the songs that are on has ended, so that each station says what is on now.
-      const ends = Stations.map((s) => s.On[0] && s.On[0].End - Now).filter((left) => left > 0);
-      if (ends.length) this.timer = setTimeout(() => this.loadMine(), Math.max(20000, Math.min(...ends) + 500));
-    } catch (e) {
-      console.warn('Lounge could not list the stations of the library.', e);
-      if (!this.gone) this.setState((s) => ({ mine: s.mine || [], mineFailed: !s.mine }));
-    }
+    const { stations, of, chosen } = this.state;
+    Object.assign(this.props.was, { stations, of, chosen });
   }
   async load() {
-    const { town, side } = this.props;
-    if (side !== 'web' || !town || (this.state.of === town && this.state.stations)) return;
+    const { town } = this.props;
+    if (!town || (this.state.of === town && this.state.stations)) return;
     this.setState({ of: town, stations: null, failed: false });
     try {
       const stations = await get('Lounge/Radio/Stations', {
@@ -326,7 +477,7 @@ class Radio extends Component {
       results &&
         h(
           'div',
-          { key: 'r', class: 'l-places' },
+          { key: 'r', class: town ? 'l-places' : '' },
           results.map((p) =>
             town
               ? h(
@@ -335,7 +486,7 @@ class Radio extends Component {
                   h('b', null, p.Name),
                   h('span', null, placeMore(p)),
                 )
-              : this.station(p),
+              : this.row({ key: 'found ' + idOf(p), s: p }),
           ),
         ),
     ];
@@ -353,228 +504,149 @@ class Radio extends Component {
       onTuned(tuned.concat({ Name: s.Name, About: s.About, Dial: s.Dial, Away: null, Feeds: s.Feeds.slice(0, 3) }));
     }
   }
-  // What plays, with its buttons. Everything keeps its place, whatever is chosen.
-  playing(first, side) {
-    const s = tuner.station || first,
-      { status, song, next } = tuner,
-      on = status === 'on' || status === 'wait',
-      own = s ? !!s.Key : side === 'own',
-      about = !s ? '' : song ? joined([song.Name, song.Artist]) : s.About || '';
-    return h(
-      'section',
-      { class: 'l-tuner', 'aria-label': 'Radio' },
-      h(
-        'div',
-        { class: 'l-dial l-large' + (status === 'on' ? ' l-live' : '') },
-        song && song.Picture
-          ? h('img', { key: song.Picture, src: image(song.Picture, 'Primary', undefined, { fillWidth: 400, fillHeight: 400 }), alt: '' })
-          : s && s.Dial
-            ? s.Dial
-            : icon(own ? 'note' : 'radio', 64),
+  // The rows, in the order in which they are listed: the favourites, the town, and what is nearby.
+  shelves(seeking) {
+    const { town, tuned } = this.props,
+      found = (town && this.state.stations) || [],
+      shelf = (key, name, stations) => ({ key, name, rows: stations.map((s) => ({ key: key + ' ' + idOf(s), s })) });
+    if (seeking) return [shelf('found', '', this.state.results || [])];
+    return [
+      shelf('tuned', 'Favourites', tuned),
+      shelf(
+        'own',
+        'In ' + (town || {}).Name,
+        found.filter((s) => !s.Away),
       ),
-      h(
-        'div',
-        { class: 'l-tuner-words' },
-        h('p', { role: 'status', class: status === 'bad' ? 'l-bad' : '' }, SAID[status]),
-        h('h2', null, s ? s.Name : '\u00a0'),
-        h('p', { class: 'l-onair' }, about || '\u00a0'),
-        h('p', { class: 'l-onair l-after' }, song && next[0] ? 'Next: ' + joined([next[0].Name, next[0].Artist]) : '\u00a0'),
-        h(
-          'div',
-          { class: 'acts' },
-          h(
-            'button',
-            { class: 'play', disabled: !s, onClick: () => (on ? tuner.stop() : tuner.play(s)) },
-            icon(on ? 'stop' : 'play'),
-            h('span', null, on ? 'Stop' : status === 'bad' ? 'Try again' : 'Play'),
-          ),
-          own
-            ? h(
-                'button',
-                { key: 'skip', class: 'second hv l-skip', disabled: !on, onClick: () => tuner.skip() },
-                icon('next'),
-                h('span', null, 'Skip'),
-              )
-            : h(
-                'button',
-                {
-                  key: 'keep',
-                  class: 'second hv l-skip l-keep' + (s && this.keeps(s) ? ' on' : ''),
-                  disabled: !s,
-                  'aria-pressed': String(!!s && this.keeps(s)),
-                  onClick: () => this.keep(s),
-                },
-                icon('saved'),
-                h('span', null, 'Favourite'),
-              ),
-          // Phones have buttons for it, and some do not let a page change it.
-          !touched() &&
-            h(
-              'label',
-              { class: 'l-volume' },
-              icon('sound'),
-              slider({
-                value: tuner.volume,
-                max: VOLUME,
-                'aria-label': 'Volume',
-                onInput: (e) => (tuner.volume = Number(e.target.value)),
-              }),
-            ),
-        ),
+      shelf(
+        'near',
+        'Nearby',
+        found.filter((s) => s.Away),
       ),
-    );
+    ].filter((x) => x.rows.length);
   }
-  station(s) {
-    const chosen = sameStation(s, tuner.station),
-      song = (i) => (s.On && s.On[i] ? joined([s.On[i].Name, s.On[i].Artist]) : ''),
-      about = s.Key ? song(0) || s.About : joined([s.About, s.Away && distance(s.Away, navigator.language)]);
+  rows(seeking) {
+    return this.shelves(seeking).reduce((all, x) => all.concat(x.rows), []);
+  }
+  // The arrow keys: to the station above or below.
+  key(name) {
+    const { chosen } = this.state,
+      rows = this.asks() ? [] : this.rows(this.state.seeking),
+      at = Math.max(
+        chosen ? rows.findIndex((r) => r.key === chosen.key) : 0,
+        chosen ? rows.findIndex((r) => sameStation(r.s, chosen.s)) : 0,
+      ),
+      to = rows[at + ({ ArrowUp: -1, ArrowDown: 1 }[name] || 0)];
+    if (!to) return;
+    this.setState({ chosen: to });
+    const row = this.base.parentNode.querySelector('[data-key="' + to.key + '"]');
+    if (row) row.scrollIntoView({ block: 'nearest' });
+  }
+  about(s) {
+    const kept = !!s && this.keeps(s);
+    return radioPanel({
+      phone: this.props.phone,
+      s,
+      picture: s && s.Dial ? h('b', { class: 'l-dial' }, s.Dial) : icon('radio', 72),
+      when: ['Live', ''],
+      name: s && s.Name,
+      about: s && s.About,
+      gone: null,
+      second: h(
+        'button',
+        {
+          key: 'keep',
+          class: 'l-remind l-skip' + (kept ? ' on' : ''),
+          disabled: !s,
+          'aria-pressed': String(kept),
+          onClick: () => this.keep(s),
+        },
+        icon('saved'),
+        h('span', null, 'Favourite'),
+      ),
+    });
+  }
+  row({ key, s }) {
+    const { chosen } = this.state,
+      on = !!chosen && sameStation(s, chosen.s);
     return h(
       'button',
       {
-        key: idOf(s),
-        class: 'l-tune' + (s.Key ? ' l-own-tune' : '') + (chosen ? ' on' : ''),
-        'aria-pressed': String(chosen),
+        key,
+        'data-key': key,
+        class: 'l-card-row l-web' + (tunedTo(s) ? ' l-on' : '') + (on ? ' on' : ''),
+        'aria-pressed': String(on),
         // Pressing what already plays leaves it alone. Stop has a button of its own.
-        onClick: () => !(chosen && (tuner.status === 'on' || tuner.status === 'wait')) && tuner.play(s),
+        onClick: () => {
+          this.setState({ chosen: { key, s } });
+          if (!tunedTo(s)) tuner.play(s);
+        },
       },
-      h('span', { class: 'l-dial' }, s.Dial || icon(s.Key ? 'note' : 'radio', 30)),
-      h(
-        'span',
-        { class: 'l-tune-words' + (about ? '' : ' l-only') },
-        h('b', null, s.Name),
-        about && h('span', null, about),
-        s.Key && h('span', { class: 'l-after' }, song(1) ? 'Next: ' + song(1) : '\u00a0'),
-      ),
+      h('span', { class: 'l-station' }, h('b', null, s.Dial || icon('radio', 26)), h('span', null, s.Name)),
+      h('span', { class: 'l-now-next' }, h('b', null, s.About || 'Live'), s.Away && h('span', null, distance(s.Away, navigator.language))),
     );
   }
-  // A row of stations under a heading.
-  shelf(key, name, stations) {
-    return (
-      stations.length > 0 && [
-        h('h2', { key }, name),
-        h(
-          'div',
-          { key: key + 's' },
-          stations.map((s) => this.station(s)),
-        ),
-      ]
-    );
+  // Without anything to hear, a town is asked for first.
+  asks() {
+    return this.state.seeking === 'town' || (!this.state.seeking && !this.props.town && !this.props.tuned.length);
   }
-  again(act) {
-    return h('div', { class: 'acts', key: 'again' }, h('button', { class: 'play', onClick: act }, 'Try again'));
-  }
-  // The stations made from the library.
-  own() {
-    const { mine, mineFailed } = this.state,
-      all = mine || [],
-      made = all.filter((s) => !s.Key.startsWith('list-')),
-      lists = all.filter((s) => s.Key.startsWith('list-'));
-    return [
-      this.playing([...made, ...lists][0], 'own'),
-      h(
-        'div',
-        { class: 'l-stations' + (all.length ? '' : ' l-none'), key: 'own' },
-        this.shelf('made', 'From your library', made),
-        this.shelf('lists', 'Playlists', lists),
-        h(
-          'p',
-          { key: 'says', role: 'status' },
-          !mine
-            ? 'Looking for music in your library.'
-            : mineFailed
-              ? 'Could not read the music in your library.'
-              : !all.length
-                ? 'There is no music in your library yet.' + (this.props.choice ? ' Internet radio works without it.' : '')
-                : '',
-        ),
-        mineFailed && this.again(() => this.loadMine()),
-      ),
-    ];
-  }
-  // Internet radio.
-  web(seeking) {
-    const { town, tuned } = this.props,
+  list() {
+    const { town } = this.props,
       { stations, failed } = this.state,
-      found = (town && stations) || [],
-      own = found.filter((s) => !s.Away),
-      near = found.filter((s) => s.Away);
-    if (seeking === 'town') return h('div', { class: 'l-town', key: 'town' }, this.finder('town'));
-    return [
-      this.playing([...tuned, ...own, ...near][0], 'web'),
-      seeking
-        ? h('div', { class: 'l-stations l-town', key: 'finder' }, this.finder('station'))
-        : h(
-            'div',
-            { class: 'l-stations' + (found.length || tuned.length ? '' : ' l-none'), key: 'web' },
-            this.shelf('tuned', 'Favourites', tuned),
-            town && this.shelf('own', 'In ' + town.Name, own),
-            town && this.shelf('near', 'Nearby', near),
-            found.length > 0 && h('p', { key: 'by' }, 'Stations from ', web('Radio Browser', 'https://www.radio-browser.info')),
-            h(
-              'p',
-              { key: 'says', role: 'status' },
-              !town
-                ? 'Choose a town to see its stations.'
-                : failed
-                  ? 'Could not read the list of stations. Is the server connected to the internet?'
-                  : !stations
-                    ? 'Looking for stations in and near ' + town.Name + '.'
-                    : !found.length
-                      ? 'No stations are known in or near ' + town.Name + '. Try a larger town.'
-                      : '',
-            ),
-            town && failed && this.again(() => this.load()),
-          ),
-    ];
+      none = town && stations && !stations.length;
+    return h(
+      'div',
+      { class: 'l-guide', key: 'web' },
+      this.shelves().map((x) => [h('h2', { class: 'l-hours', key: x.key }, x.name), x.rows.map((r) => this.row(r))]),
+      town && stations && !none && h('p', { key: 'by' }, 'Stations from ', web('Radio Browser', 'https://www.radio-browser.info')),
+      h(
+        'p',
+        { key: 'says', role: 'status' },
+        !town
+          ? 'Choose a town to see its stations.'
+          : failed
+            ? 'Could not read the list of stations. Is the server connected to the internet?'
+            : !stations
+              ? 'Looking for stations in and near ' + town.Name + '.'
+              : none
+                ? 'No stations are known in or near ' + town.Name + '. Try a larger town.'
+                : '',
+      ),
+      town && failed && h('div', { class: 'acts', key: 'again' }, h('button', { class: 'play', onClick: () => this.load() }, 'Try again')),
+    );
   }
-  render({ town, tuned, phone, side, choice, onSide }, state) {
-    // Without anything to hear, a town is asked for first.
-    const asks = side === 'web' && !town && !tuned.length,
-      seeking = side === 'web' && (state.seeking || (asks && 'town')),
+  render({ town }, { seeking, chosen }) {
+    const asks = this.asks(),
+      now = asks ? 'town' : seeking,
       way = (what, name) =>
         h(
           'button',
           {
             key: what,
-            class: 'second hv l-change' + (seeking === what ? ' on' : ''),
-            'aria-pressed': String(seeking === what),
-            onClick: () => this.seek(seeking === what ? null : what),
+            class: 'second hv l-change' + (now === what ? ' on' : ''),
+            'aria-pressed': String(now === what),
+            onClick: () => this.seek(now === what ? null : what),
           },
           name,
         );
     return [
-      h(
-        'header',
-        { class: phone ? 'l-strip l-radio-strip' : 'bar l-radio-bar', key: 'bar' },
-        !phone && h('h1', null, 'Radio Player'),
-        choice &&
-          h(
-            'div',
-            { class: 'seg glass', role: 'group', 'aria-label': 'Which radio' },
-            [
-              ['own', 'Your stations'],
-              ['web', 'Internet radio'],
-            ].map(([k, name]) =>
-              h(
-                'button',
-                { key: k, class: side === k ? 'on' : '', 'aria-pressed': String(side === k), onClick: () => side !== k && onSide(k) },
-                name,
-              ),
-            ),
-          ),
-        !phone && h('span', { class: 'n' }),
-        side === 'web' &&
-          h(
-            'div',
-            { class: 'l-changes' },
-            way('station', 'Find a station'),
-            way('town', town ? (seeking === 'town' ? 'Keep ' + town.Name : 'Change town') : 'Choose a town'),
-          ),
+      radioBar(
+        this.props,
+        h(
+          'div',
+          { class: 'l-changes' },
+          way('station', 'Find a station'),
+          way('town', town ? (asks ? 'Keep ' + town.Name : 'Change town') : 'Choose a town'),
+        ),
       ),
       h(
         'div',
-        { class: 'l-radio' + (phone && side === 'web' ? ' l-two' : ''), key: 'radio ' + side },
-        side === 'own' ? this.own() : this.web(seeking),
+        { class: 'l-channels l-radio', key: 'web' },
+        asks
+          ? h('div', { class: 'l-guide l-town', key: 'town' }, this.finder('town'))
+          : [
+              this.about(chosen ? chosen.s : (this.rows()[0] || {}).s),
+              seeking ? h('div', { class: 'l-guide l-town', key: 'finder' }, this.finder('station')) : this.list(),
+            ],
       ),
     ];
   }
@@ -586,15 +658,19 @@ extend(
   class {
     radioPage() {
       const s = this.state;
-      return h(Radio, {
-        key: 'radio',
-        was: this.dialling,
+      // Which of the two is showing, and whether there is a choice.
+      const side = s.stations === 'mix' ? s.band : s.stations === 'public' ? 'web' : 'own';
+      return h(side === 'web' ? WebRadio : OwnRadio, {
+        key: 'radio ' + side,
+        ref: this.dial,
+        was: this.dialling[side],
         town: s.town,
         tuned: s.tuned,
-        // Which of the two is showing, and whether there is a choice.
-        side: s.stations === 'mix' ? s.band : s.stations === 'public' ? 'web' : 'own',
+        side,
         choice: s.stations === 'mix',
         phone: s.phone,
+        wide: s.wide - this.edge(),
+        visible: () => this.visible(),
         say: (m) => this.say(m),
         onSide: (band) => this.setState({ band }),
         onTown: (town) => this.setState({ town }),

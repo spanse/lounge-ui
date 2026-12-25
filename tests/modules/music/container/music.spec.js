@@ -219,9 +219,9 @@ test('makes way for the radio and for a film', async ({ lounge, page }) => {
   await lounge.root.getByRole('button', { name: 'Shuffle all music' }).click();
   await expect(deck(lounge).locator('.l-waits')).toHaveCount(0, { timeout: 20000 });
   await lounge.row('Radio Player').click();
-  await lounge.root.locator('.l-stations .l-tune').first().click();
+  await lounge.root.locator('.l-radio button.l-station').first().click();
   await expect(deck(lounge).getByRole('button', { name: 'Stop the radio' })).toBeVisible();
-  await expect(lounge.root.locator('.l-tuner [role=status]')).toHaveText('Playing now', { timeout: 30000 });
+  await expect(lounge.root.locator('.l-program [role=status]')).toHaveText('Playing now', { timeout: 30000 });
   await lounge.row('Music').click();
   await lounge.root.getByRole('button', { name: 'Shuffle all music' }).click();
   await expect(deck(lounge).getByRole('button', { name: 'Stop the music' })).toBeVisible();

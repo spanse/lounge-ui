@@ -51,8 +51,9 @@ extend(
           else return;
         }
         e.preventDefault();
-      } else if (s.guide && !typing && !s.open && !s.prefs && /^Arrow/.test(e.key)) {
-        if (this.guide.current) this.guide.current.key(e.key);
+      } else if ((s.guide || (s.radio && e.target.type !== 'range')) && !typing && !s.open && !s.prefs && /^Arrow/.test(e.key)) {
+        const guide = (s.guide ? this.guide : this.dial).current;
+        if (guide) guide.key(e.key);
         e.preventDefault();
       } else if (
         !typing &&

@@ -78,9 +78,10 @@ class App extends Component {
     this.daily = new Daily(this, was.skips);
     this.curating = {};
     this.zapping = {}; // where the program guide was left
-    this.dialling = {}; // the stations that were found
+    this.dialling = { own: {}, web: {} }; // the same for the two pages of the radio
     this.tunes = new Map(); // the pages of music that were read
     this.guide = createRef();
+    this.dial = createRef();
     this.motionless = !tank; // known before the state is
     this.search = createRef();
     this.row = createRef();
