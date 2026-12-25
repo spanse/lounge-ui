@@ -36,7 +36,7 @@ A notification on the desktop comes with it where the app can show one:
 
 ## Channels
 
-There can be 100. A small library gets fewer: every channel needs enough of its own to show.
+There can be 100. A small library gets fewer: every channel needs enough of its own to show. How the server decides, what very different libraries get, and what has to be looked after over the years is in [TV Channels: how they are made](../../docs/tv-channels.md).
 
 ### Themed: up to 30
 
@@ -64,7 +64,7 @@ These were thought out beforehand, each with a name for the parts of its day, su
 | 37 | Holidays | By tags. Only from November 20 to January 1 | 4 titles, 6 hours |
 | 40 to 42 | Classics, The 80s, The 90s | By year. Classics is everything from before 1980 | |
 
-Two of these with almost the same titles are one channel, the first of them. Tags come from TMDB, so a library without them does not get the channels that go by tags.
+Two of these with almost the same titles are one channel, the first of them. Tags come from TMDB. Without them, only names of titles count for the channels that go by tags.
 
 ### Dynamic: up to 70
 
@@ -72,24 +72,25 @@ These are made from what a library has a lot of. Each is a group of titles, list
 
 | Numbers | Made from | What one needs |
 |---|---|---|
-| 100 and up | A kind of show, such as Case of the Week or Retro TV | 4 series, 20 hours |
+| 100 and up | A kind of show, such as Case of the Week or 90s TV | 4 series, 20 hours |
 | 200 and up | What films are like, such as Quick Watch or Sequel Season | 8 films, 14 hours |
-| 300 and up | Actors or directors who fit together, such as 80s Action Heroes | 6 films by 3 of them, 10 hours |
+| 300 and up | Actors or directors who fit together, such as 80s Action Heroes, or those who are there most | 6 films by 3 of them, 10 hours |
 | 400 and up | A subject, such as Time Travel or Martial Arts, by names and tags | 6 titles, 10 hours |
 | 500 and up | Two genres, such as Romantic Comedy | 8 titles, 14 hours |
 | 600 and up | A decade, or a genre in a decade | 8 titles, 14 hours |
 | 700 and up | Studios or networks of the same kind, such as British Telly | 6 titles, 14 hours |
 | 800 and up | A part of the world, such as European Tour | 5 titles, 10 hours |
+| 900 and up | A genre that Lounge does not know, under its own name | 6 titles, 10 hours |
 
 - **Not too much of the same:** films that belong together are a third of a channel at most, and those with the same actor half. The ones that people like least are left out.
 - **The places are shared:** each kind gets one in turn, the best first, so that there are not 70 of one kind.
-- **No two are nearly the same.** One that shares 70% with another is left out.
+- **No two are nearly the same.** One that shares 70% with another is left out, and so is one with 70% of the whole library.
 - **Not more than the library can carry:** there is one for every 4 titles at most.
 - **They stay.** A channel keeps its number, and is only taken away when well below what it needs. They are looked at again once a day.
 
 ### What is on
 
-- What is rated for adults is not on from 6:00 to 18:00, unless a channel has nothing else.
+- What is rated for 16 or older is not on from 6:00 to 18:00, unless a channel has nothing else.
 - Themes: Lounge Mix and Movie Channel have another one every evening of the week, and the other themed channels have special evenings, such as The Sunday Film.
 - Series go on where they were last on that channel, about an hour at a time. Their first time starts with one of their seasons.
 - A film rests for a week and a series for most of a day, unless there is too little to choose from.
@@ -102,7 +103,8 @@ These are made from what a library has a lot of. Each is a group of titles, list
 - When something leaves the library, something else of about the same length takes its place. When its file was only replaced, a series shows the same episode.
 - Themes follow the clock of the administrator who last opened the guide, or of whoever opened it first, as a server in a container often has no time zone.
 - The preview is a small video that the server makes with Jellyfin's ffmpeg while it is watched, two at a time at most. It uses the graphics card to read the film when Jellyfin's transcoding does. Only accounts that may transcode video see it, and some Dolby Vision films (profile 5) keep their picture.
-- While a channel plays, Jellyfin saves how far it is. The server puts back what was there before each time.
+- While a channel plays, Jellyfin saves how far it is. The server puts back what was there before each time. It goes by the device and by when each report came in, so the same film on another device counts as usual.
+- The log says once a day which channels there are, and what the library lacks for more of them. See [how to read it](../../docs/tv-channels.md#how-to-see-what-is-out-of-date).
 
 ## In This Folder
 
@@ -115,6 +117,8 @@ These are made from what a library has a lot of. Each is a group of titles, list
 | [server/ChannelsService.cs](server/ChannelsService.cs) | Reads the library, keeps the schedule, and makes the guide for an account |
 | [server/Tracks.cs](server/Tracks.cs) | Chooses audio and subtitles |
 | [server/Tuned.cs](server/Tuned.cs) | Keeps channels out of what has been watched |
+| [server/Viewings.cs](server/Viewings.cs) | Knows which device is on a channel, and until when |
+| [server/Reports.cs](server/Reports.cs) | Knows which device a report comes from, and when it came in |
 | [server/Preview.cs](server/Preview.cs) | Makes the moving picture of the chosen program |
 | [server/PlanTask.cs](server/PlanTask.cs) | The daily task |
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page |

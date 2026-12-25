@@ -95,6 +95,18 @@ const ownPlayer = {
   },
 };
 
+// The player says that it was paused and that it stopped at almost the same time. When the server hears them the other way around, it
+// would show the film as paused for five more minutes.
+async function forget() {
+  try {
+    const { NowPlayingItem, PlayState } = (await ownSession()) || {};
+    if (!NowPlayingItem || document.querySelector('.videoPlayerContainer')) return;
+    await api().reportPlaybackStopped({ ItemId: NowPlayingItem.Id, PositionTicks: (PlayState && PlayState.PositionTicks) || 0 });
+  } catch (e) {
+    console.warn('Lounge could not tell the server that nothing plays.', e);
+  }
+}
+
 // Ends what was asked for and is still loading. Jellyfin only stops a film that has started, so its video is held back until
 // then, and is never seen. A phone's own player has no video on the page, but the server knows of it.
 // again: it was stopped while it was loading once more, for other audio. Jellyfin then no longer knows of it when that is done, so
@@ -119,8 +131,10 @@ function unplay(again) {
       seen = true;
       return;
     }
-    if ((seen && !video) || elsewhere || ++turns > (again ? 200 : 600)) undone();
-    else if (!again && turns % 10 === 0)
+    if ((seen && !video) || elsewhere || ++turns > (again ? 200 : 600)) {
+      undone();
+      if (again && seen) setTimeout(forget, 1500);
+    } else if (!again && turns % 10 === 0)
       try {
         const own = await ownSession();
         if (mine !== undoing || !own || !own.NowPlayingItem) return;

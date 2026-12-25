@@ -12,13 +12,24 @@ const startOfHalf = (time) => {
 };
 const programAt = (channel, time) => channel.Programs.find((p) => p.Start <= time && p.End > time);
 const programAfter = (channel, p) => channel.Programs[channel.Programs.indexOf(p) + 1];
-// What is seen of a channel between two times, each with where it starts and how wide it is, in percent.
-const lane = (channel, from, span) =>
-  channel.Programs.filter((p) => p.End > from && p.Start < from + span).map((p) => {
-    const start = Math.max(p.Start, from),
-      end = Math.min(p.End, from + span);
-    return { p, left: ((start - from) / span) * 100, wide: ((end - start) / span) * 100, begun: p.Start < from, goes: p.End > from + span };
+// The programs of a channel between two times, on a track that is as wide as what can be seen: how far along each one starts and how
+// wide it is, in percent of that. Programs keep their whole length, and the edges of the guide cut them off. Their words are put
+// where they can be read: words and room say where those start and how wide they may be, in percent of the program.
+// drawn: more than what can be seen, while the guide slides.
+const lane = (channel, from, span, drawn = { from, until: from + span }) =>
+  channel.Programs.filter((p) => p.End > drawn.from && p.Start < drawn.until).map((p) => {
+    const long = p.End - p.Start,
+      part = (time) => ((Math.min(p.End, time + span) - Math.max(p.Start, time)) / long) * 100,
+      // While it slides, they have as much room as they had, or will have.
+      room = Math.max(0, part(from), drawn.was === undefined ? 0 : part(drawn.was));
+    return { p, left: ((p.Start - from) / span) * 100, wide: (long / span) * 100, words: pinned(p, from) * 100, room };
   });
+// How much of a program lies before what can be seen, from 0 to 1. Its words start there.
+const pinned = (p, from) => Math.max(0, Math.min(1, (from - p.Start) / (p.End - p.Start)));
+// How the guide slides: fast at first, and then ever slower.
+const SLIDE = 520, // how long it takes, in ms
+  STEPS = 26;
+const eased = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const programName = (p) => (p.Item ? p.Series || p.Name : 'Not available to you');
 const programMore = (p) =>
   !p.Item ? '' : p.Series ? joined([epCode({ ParentIndexNumber: p.Season, IndexNumber: p.Number }), p.Name]) : p.Year || '';
@@ -176,7 +187,6 @@ class Moving extends Component {
 const REST = 4000; // how long something is chosen before it moves
 const LANE = 70, // how high a channel is, with the space below it
   AROUND = 10; // how many channels above and below what can be seen are drawn too
-const SLIDE = 420; // how long the guide takes to its new time
 
 class Channels extends Component {
   constructor(props) {
@@ -198,6 +208,7 @@ class Channels extends Component {
     this.known = new Map();
     this.rows = createRef();
     this.far = new Map();
+    this.sliding = null; // { was, to, began, moves }: from one time to another
   }
   componentDidMount() {
     this.load();
@@ -209,15 +220,14 @@ class Channels extends Component {
     clearInterval(this.turn);
     clearTimeout(this.telling);
     clearTimeout(this.resting);
-    cancelAnimationFrame(this.sliding);
+    this.halt();
     const { data, channel } = this.state;
     Object.assign(this.props.was, { data, channel });
   }
   componentDidUpdate(_, was) {
-    const { from, channel, start } = this.state;
+    const { channel, start, slide } = this.state;
     if (was.channel !== channel || was.start !== start) this.rest();
-    if (was.from !== from && !this.props.phone)
-      this.slide(was.slide !== null ? was.slide : was.from === null ? startOfHalf(was.now) : was.from);
+    if (was.slide !== slide && slide) this.slide(slide);
   }
   // Whatever is chosen for a few seconds starts to move: what is on now from where it is, and what comes later from its beginning.
   rest() {
@@ -241,20 +251,62 @@ class Channels extends Component {
   watched() {
     return this.props.visible() && !document.hidden;
   }
-  // From one time to another, so that the eye can follow it.
-  slide(from) {
-    cancelAnimationFrame(this.sliding);
-    const to = this.from();
-    if (calm || from === to) return this.state.slide !== null && this.setState({ slide: null });
-    let began = 0;
-    const step = (time) => {
-      began = began || time;
-      const x = Math.min(1, (time - began) / SLIDE);
-      this.setState({ slide: x < 1 ? from + (to - from) * (1 - Math.pow(1 - x, 3)) : null });
-      if (x < 1) this.sliding = requestAnimationFrame(step);
+  // Everything that changes along with the time that the guide starts at. While it slides there, all that passes by is drawn.
+  goTo(from, change = {}, done) {
+    const now = change.now || this.state.now,
+      to = from === null ? startOfHalf(now) : from,
+      // It may be on its way there already.
+      was = this.sliding && this.sliding.to === to ? to : this.shows(),
+      still = calm || this.props.phone || !this.rows.current || was === to;
+    if (still && was !== to) this.halt();
+    const slide = still ? null : { was, to, from: Math.min(was, to), until: Math.max(was, to) + this.span() };
+    this.setState({ ...change, from, ...(was === to ? {} : { slide }) }, done);
+  }
+  // The time at the left edge, also halfway.
+  shows() {
+    const s = this.sliding;
+    return s ? s.was + (s.to - s.was) * eased((performance.now() - s.began) / SLIDE) : this.from();
+  }
+  halt() {
+    if (this.sliding) this.sliding.moves.forEach((m) => m.cancel());
+    this.sliding = null;
+  }
+  // The page is worked out once. Then the graphics card moves the tracks, and the words of a program that is cut off stay at the edge.
+  slide({ was, to }) {
+    this.halt();
+    const guide = this.rows.current,
+      hours = guide && guide.querySelector('.l-hours .l-track'),
+      span = this.span(),
+      wide = hours ? hours.clientWidth : 0;
+    if (!wide) return this.setState({ slide: null });
+    const box = guide.getBoundingClientRect(),
+      steps = several(STEPS + 1, (i) => was + (to - was) * eased(i / STEPS)),
+      go = (el, at) =>
+        el.animate(
+          steps.map((time) => ({ transform: 'translateX(' + at(time) + 'px)' })),
+          { duration: SLIDE },
+        ),
+      track = (el) => go(el, (time) => ((to - time) / span) * wide),
+      moves = [track(hours)];
+    guide.querySelectorAll('.l-over .l-track').forEach((el) => moves.push(track(el)));
+    guide.querySelectorAll('.l-channel').forEach((row) => {
+      const place = row.getBoundingClientRect(),
+        c = place.bottom > box.top && place.top < box.bottom && this.state.data.Channels.find((x) => x.Key === row.dataset.key);
+      if (!c) return;
+      moves.push(track(row.querySelector('.l-track')));
+      row.querySelectorAll('.l-says').forEach((el) => {
+        const p = c.Programs.find((x) => x.Start === Number(el.dataset.start));
+        if (!p || (pinned(p, was) === 0 && pinned(p, to) === 0)) return;
+        const px = ((p.End - p.Start) / span) * wide;
+        moves.push(go(el, (time) => (pinned(p, time) - pinned(p, to)) * px));
+      });
+    });
+    const mine = (this.sliding = { was, to, began: performance.now(), moves });
+    moves[0].onfinish = () => {
+      if (this.sliding !== mine) return;
+      this.sliding = null;
+      this.setState({ slide: null });
     };
-    this.setState({ slide: from });
-    this.sliding = requestAnimationFrame(step);
   }
   // By the server's clock, as that is what the schedule follows.
   time() {
@@ -295,8 +347,7 @@ class Channels extends Component {
       change.channel = on.Key;
       change.start = next.Start;
     }
-    if (from !== null && from <= startOfHalf(now)) change.from = null;
-    this.setState(change, () => this.tell());
+    this.goTo(from !== null && from <= startOfHalf(now) ? null : from, change, () => this.tell());
     if (Date.now() - this.asked > HALF) this.load();
   }
   // The description and the picture of what is chosen, once the choice has rested for a moment.
@@ -338,7 +389,7 @@ class Channels extends Component {
   move(by) {
     const first = startOfHalf(this.state.now),
       to = Math.min(this.last(), startOfHalf(this.from()) + by);
-    this.setState({ from: to <= first ? null : to });
+    this.goTo(to <= first ? null : to);
   }
   // The arrow keys: to the program before or after, or to what is on at that time on the channel above or below.
   key(name) {
@@ -361,7 +412,7 @@ class Channels extends Component {
       span = this.span();
     if (next.Start >= from + span || next.End <= from) {
       const half = startOfHalf(Math.min(next.Start, this.last()));
-      this.setState({ from: half <= startOfHalf(now) ? null : half });
+      this.goTo(half <= startOfHalf(now) ? null : half);
     }
     const row = this.rows.current && this.rows.current.querySelector('[data-key="' + to.Key + '"]');
     if (row) row.scrollIntoView({ block: 'nearest' });
@@ -464,12 +515,12 @@ class Channels extends Component {
       'div',
       { class: 'seg glass l-times', role: 'group', 'aria-label': 'Time' },
       h('button', { disabled: live, onClick: () => this.move(-HOUR) }, icon('left', 20), h('span', null, 'Earlier')),
-      h('button', { class: live ? 'on' : '', 'aria-pressed': String(live), onClick: () => this.setState({ from: null }) }, 'Now'),
+      h('button', { class: live ? 'on' : '', 'aria-pressed': String(live), onClick: () => this.goTo(null) }, 'Now'),
       h('button', { disabled: from >= this.last(), onClick: () => this.move(HOUR) }, h('span', null, 'Later'), icon('right', 20)),
       this.props.phone && h('p', null, clock(from)),
     );
   }
-  cell(c, { p, left, wide, begun, goes }) {
+  cell(c, { p, left, wide, words, room }) {
     const { channel, start, now } = this.state,
       chosen = channel === c.Key && start === p.Start,
       on = p.Start <= now && p.End > now,
@@ -478,21 +529,19 @@ class Channels extends Component {
       'button',
       {
         key: p.Start,
-        class:
-          'l-cell' +
-          (on ? ' l-on' : '') +
-          (chosen ? ' on' : '') +
-          (begun ? ' l-begun' : '') +
-          (goes ? ' l-goes' : '') +
-          (wide < 4 ? ' l-thin' : ''),
+        class: 'l-cell' + (on ? ' l-on' : '') + (chosen ? ' on' : '') + ((wide * room) / 100 < 6 ? ' l-thin' : ''),
         style: { left: left + '%', width: 'calc(' + wide + '% - 4px)' },
         disabled: !p.Item,
         'aria-pressed': String(chosen),
         'aria-label': joined([name, programMore(p), between(p)]),
         onClick: () => this.choose(c, p),
       },
-      h('b', null, name),
-      h('span', null, programMore(p)),
+      h(
+        'span',
+        { class: 'l-says', 'data-start': p.Start, style: { left: 'calc(' + words + '% + ' + words / 25 + 'px)', width: room + '%' } },
+        h('b', null, name),
+        h('span', null, programMore(p)),
+      ),
     );
   }
   // There can be a hundred channels, so only those around what can be seen get their programs. The others keep what was drawn for them.
@@ -516,7 +565,7 @@ class Channels extends Component {
         disabled: !(on || {}).Item,
         onClick: () => {
           this.choose(c, programAt(c, this.state.now));
-          this.setState({ from: null });
+          this.goTo(null);
         },
       },
       h('b', null, c.Number),
@@ -526,11 +575,12 @@ class Channels extends Component {
   // As on cable: the channels below each other, and the time from left to right.
   grid() {
     const { data, now, slide } = this.state,
-      from = slide === null ? this.from() : slide,
+      from = this.from(),
       span = this.span(),
-      at = ((now - from) / span) * 100,
-      seen = at >= 0 && at < 100,
-      first = startOfHalf(from);
+      drawn = slide || { from, until: from + span },
+      along = (time) => ((time - from) / span) * 100 + '%',
+      seen = now >= drawn.from && now < drawn.until,
+      first = startOfHalf(drawn.from);
     return h(
       'div',
       { class: 'l-guide', ref: this.rows, onScroll: (e) => this.onScroll(e) },
@@ -540,32 +590,40 @@ class Channels extends Component {
         h('b', null, dayName(from, now)),
         h(
           'div',
-          null,
-          several(span / HALF + 1, (i) => first + i * HALF)
-            .filter((t) => t >= from && t < from + span)
-            .map((t) => h('span', { key: t, style: { left: ((t - from) / span) * 100 + '%' } }, clock(t))),
-          seen && h('i', { class: 'l-now', style: { left: at + '%' } }),
-        ),
-      ),
-      data.Channels.map((c, i) => {
-        const near = this.near(i),
-          was = this.far.get(c.Key);
-        if (!near && was && was.c === c && was.now === now) return was.row;
-        const row = h(
-          'div',
-          { key: c.Key, class: 'l-channel', 'data-key': c.Key, role: 'group', 'aria-label': c.Name },
-          this.station(c),
+          { class: 'l-view' },
           h(
             'div',
-            { class: 'l-lane' },
-            near && lane(c, from, span).map((x) => this.cell(c, x)),
-            near && seen && h('i', { class: 'l-line', style: { left: at + '%' } }),
+            { class: 'l-track' },
+            several((drawn.until - first) / HALF + 1, (i) => first + i * HALF)
+              .filter((t) => t >= drawn.from && t < drawn.until)
+              .map((t) => h('span', { key: t, style: { left: along(t) } }, clock(t))),
+            seen && h('i', { class: 'l-now', key: 'now', style: { left: along(now) } }),
           ),
-        );
-        if (near) this.far.delete(c.Key);
-        else this.far.set(c.Key, { c, now, row });
-        return row;
-      }),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'l-rows' },
+        data.Channels.map((c, i) => {
+          const near = this.near(i),
+            was = this.far.get(c.Key);
+          if (!near && was && was.c === c && was.now === now) return was.row;
+          const row = h(
+            'div',
+            { key: c.Key, class: 'l-channel', 'data-key': c.Key, role: 'group', 'aria-label': c.Name },
+            this.station(c),
+            h('div', { class: 'l-lane' }, h('div', { class: 'l-track' }, near && lane(c, from, span, drawn).map((x) => this.cell(c, x)))),
+          );
+          if (near) this.far.delete(c.Key);
+          else this.far.set(c.Key, { c, now, row });
+          return row;
+        }),
+        h(
+          'div',
+          { class: 'l-over', key: 'over' },
+          h('div', { class: 'l-track' }, seen && h('i', { class: 'l-line', style: { left: along(now) } })),
+        ),
+      ),
     );
   }
   // On a phone there is only room for what is on, and what follows.

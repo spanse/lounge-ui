@@ -4,7 +4,7 @@ namespace Jellyfin.Plugin.Lounge.Channels;
 /// What the channels that are made for a library can be about. Each is a group: none is about one series, one row of films, or one actor.
 /// A word starts where a word in a name or a tag does. With a space after it, it has to be the whole word.
 /// </summary>
-internal static class Groups
+public static class Groups
 {
     private const long Minute = 60_000;
 
@@ -117,26 +117,23 @@ internal static class Groups
         ("Horror", Kinds.Horror), ("Romance", Kinds.Romance), ("Animation", Kinds.Animation), ("Family", Kinds.Family)
     ];
 
-    /// <summary>Gets kinds of series. Each channel has several of them.</summary>
-    public static (string Name, string About, Func<Title, bool> Fits)[] Shows { get; } =
+    /// <summary>Gets kinds of series, some by the year that it is now. Each channel has several of them. <see cref="Dynamic"/> adds their decades.</summary>
+    public static (string Name, string About, Func<Title, int, bool> Fits)[] Shows { get; } =
     [
-        ("Binge-Worthy Dramas", "One more, and then to bed", t => t.Is(Kinds.Drama) && !Drawn(t)),
-        ("Action Hour", "Series with a chase in every episode", t => t.Is(Kinds.Action) && !Drawn(t)),
-        ("Other Worlds", "Science fiction and fantasy, by the season", t => t.Is(Kinds.SciFi) && !Drawn(t)),
-        ("Case of the Week", "Series that solve it before the credits", t => t.Is(Kinds.Crime) && !Drawn(t)),
-        ("Animated Shows", "Drawn, and with many episodes", t => t.Is(Kinds.Animation) && !t.Is(Kinds.Anime)),
-        ("Anime Battles", "Power levels, rivals and very long fights", t => t.Is(Kinds.Anime) && t.Is(Kinds.Action)),
-        ("Anime Fantasy", "Other worlds, slimes and swords", t => t.Is(Kinds.Anime) && t.Is(Kinds.SciFi)),
-        ("Anime Comedy", "Loud, quick and silly", t => t.Is(Kinds.Anime) && t.Is(Kinds.Comedy)),
-        ("Anime Drama", "It starts quietly, and then it hurts", t => t.Is(Kinds.Anime) && t.Is(Kinds.Drama)),
-        ("Retro TV", "Series from before 1990", t => t.Year is > 0 and < 1990),
-        ("90s TV", "Series that began in the 90s", t => t.Year is >= 1990 and < 2000),
-        ("2000s TV", "Series that began between 2000 and 2009", t => t.Year is >= 2000 and < 2010),
-        ("2010s TV", "Series that began between 2010 and 2019", t => t.Year is >= 2010 and < 2020),
-        ("New Shows", "Series that began in 2020 or later", t => t.Year >= 2020),
-        ("Short Episodes", "Half an hour at most", t => t.Usual <= 32 * Minute),
-        ("Long Runners", "Series with a hundred episodes or more", t => t.Parts.Count >= 100),
-        ("One Season Wonders", "Short, and over too soon", t => t.Parts.Count <= 14 && t.Parts.Select(p => p.Season).Distinct().Count() == 1)
+        ("Binge-Worthy Dramas", "One more, and then to bed", (t, _) => t.Is(Kinds.Drama) && !Drawn(t)),
+        ("Action Hour", "Series with a chase in every episode", (t, _) => t.Is(Kinds.Action) && !Drawn(t)),
+        ("Other Worlds", "Science fiction and fantasy, by the season", (t, _) => t.Is(Kinds.SciFi) && !Drawn(t)),
+        ("Case of the Week", "Series that solve it before the credits", (t, _) => t.Is(Kinds.Crime) && !Drawn(t)),
+        ("Animated Shows", "Drawn, and with many episodes", (t, _) => t.Is(Kinds.Animation) && !t.Is(Kinds.Anime)),
+        ("Anime Battles", "Power levels, rivals and very long fights", (t, _) => t.Is(Kinds.Anime) && t.Is(Kinds.Action)),
+        ("Anime Fantasy", "Other worlds, slimes and swords", (t, _) => t.Is(Kinds.Anime) && t.Is(Kinds.SciFi)),
+        ("Anime Comedy", "Loud, quick and silly", (t, _) => t.Is(Kinds.Anime) && t.Is(Kinds.Comedy)),
+        ("Anime Drama", "It starts quietly, and then it hurts", (t, _) => t.Is(Kinds.Anime) && t.Is(Kinds.Drama)),
+        ("Retro TV", "Series that are more than 35 years old", (t, year) => t.Year > 0 && t.Year < year - 35),
+        ("New Shows", "Series that began in the last five years", (t, year) => t.Year > year - 6),
+        ("Short Episodes", "Half an hour at most", (t, _) => t.Usual <= 32 * Minute),
+        ("Long Runners", "Series with a hundred episodes or more", (t, _) => t.Parts.Count >= 100),
+        ("One Season Wonders", "Short, and over too soon", (t, _) => t.Parts.Count <= 14 && t.Parts.Select(p => p.Season).Distinct().Count() == 1)
     ];
 
     /// <summary>Gets what films are like, whatever they are about.</summary>
