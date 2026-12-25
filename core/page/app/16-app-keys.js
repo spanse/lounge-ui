@@ -1,4 +1,8 @@
 // The keyboard, the mouse, and where the list is.
+
+// Everything that a press of the mouse or a finger sends, from its start to its end.
+const PRESSES = ['pointerdown', 'mousedown', 'pointerup', 'pointercancel', 'mouseup', 'click', 'dblclick'];
+const NEAR = 40; // how far apart the two halves of a double click can be, in pixels: as wide as the smallest button
 extend(
   App,
   class {
@@ -63,6 +67,32 @@ extend(
       } else if (!typing && e.target.type !== 'range' && !/^(Enter| |Tab|Arrow.*)$/.test(e.key)) return;
       // Keep Jellyfin's own shortcuts from also acting on the hidden page.
       e.stopPropagation();
+    }
+    // Double click protection. Everything here takes one click, so with it on, a second one in the same place is left out until
+    // the time has passed. That is counted from the last click that did something, so whoever keeps clicking still gets on.
+    onTwice(e) {
+      if (e.type === 'pointerdown') {
+        const { single, wait } = this.state,
+          last = this.clicked,
+          near = (at) => Math.hypot(e.clientX - at.x, e.clientY - at.y) < NEAR;
+        this.twice = false;
+        this.held = null;
+        // Sliders are held and text is selected, which can take two quick presses.
+        if (e.button || !e.isPrimary || e.target.closest('input,textarea,select')) return;
+        // Wherever the first click led to, also when that is a page of Jellyfin's own.
+        this.twice = single && !!last && e.timeStamp - last.time < wait && near(last);
+        // Over a film only the buttons count: a double click on the picture is Jellyfin's own, for the full screen.
+        if (!this.twice && (this.visible() || (player.on && e.target.closest('button')))) this.held = { x: e.clientX, y: e.clientY };
+      } else if (e.type === 'pointerup' && this.held) {
+        const { x, y } = this.held;
+        // Something that was dragged was not clicked.
+        if (Math.hypot(e.clientX - x, e.clientY - y) < NEAR) this.clicked = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+        this.held = null;
+      } else if (e.type === 'pointercancel') this.held = null;
+      // A click without a count comes from the keyboard.
+      if (!this.twice || e.button || (e.type === 'click' && !e.detail)) return;
+      e.stopImmediatePropagation();
+      if (e.type === 'click') e.preventDefault();
     }
     onMouse(e) {
       if (e.button === 3 && this.visible() && this.back()) {

@@ -20,6 +20,8 @@ const KEPT = [
   'speech',
   'theme',
   'looks',
+  'single',
+  'wait',
 ];
 // The settings that a theme can start with, and what each may be.
 const DRESS = {
@@ -45,6 +47,15 @@ const USUAL = {
   speech: true,
 };
 const fitting = (from) => Object.keys(DRESS).reduce((all, k) => (DRESS[k](from[k]) ? { ...all, [k]: from[k] } : all), {});
+// The settings that belong to the person and not to a theme, so no theme sets them and none of them goes with a theme.
+// single: whether the second half of a double click is left out. wait: for how long after a click, in milliseconds.
+const WAIT = { least: 200, most: 1000, step: 100 };
+const HABITS = {
+  single: (v) => typeof v === 'boolean',
+  wait: (v) => Number.isInteger(v) && v >= WAIT.least && v <= WAIT.most,
+};
+const habits = (from) =>
+  Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), { single: true, wait: 200 });
 const saved = {
   read(userId) {
     try {
@@ -64,7 +75,7 @@ const saved = {
 
 // The choices that are also kept on the server. They are the same on every device, and an administrator can change them for
 // someone else. The rest, such as the order of the list, belongs to one device. Phones have a view of their own.
-const SHARED = ['theme', 'looks', ...Object.keys(DRESS)];
+const SHARED = ['theme', 'looks', ...Object.keys(DRESS), ...Object.keys(HABITS)];
 const called = (k) => (k === 'themes' ? 'subjects' : touched() && (k === 'view' || k === 'clutter') ? 'phone-' + k : k);
 const packed = (s, keys = SHARED) => keys.reduce((all, k) => (s[k] === undefined ? all : { ...all, [called(k)]: s[k] }), {});
 const unpacked = (kept) => SHARED.reduce((all, k) => (kept[called(k)] === undefined ? all : { ...all, [k]: kept[called(k)] }), {});
@@ -109,7 +120,8 @@ const account = {
     if (!kept) return;
     account.stamp = kept.Stamp;
     const mine = saved.read(id);
-    if (kept.Settings) saved.write(id, { ...mine, ...local(kept.Settings) });
+    // Habits that the server does not have were never chosen, so they stay as Lounge has them.
+    if (kept.Settings) saved.write(id, { ...mine, single: undefined, wait: undefined, ...local(kept.Settings) });
     else if (mine.theme) account.put(id, packed({ ...mine, themes: mine.subjects }));
   },
 };

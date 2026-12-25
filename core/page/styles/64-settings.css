@@ -110,6 +110,17 @@
   font-size: 16px;
   font-weight: 600;
 }
+#lounge .l-wait {
+  margin-top: 10px;
+}
+#lounge .l-unused {
+  opacity: 0.5;
+}
+#lounge .l-seconds {
+  flex: none;
+  width: 100px;
+  white-space: nowrap;
+}
 #lounge .l-undo {
   display: flex;
   align-items: center;
