@@ -27,6 +27,7 @@ window.Lounge = {
     clearInterval(barTimer);
     barTimer = setInterval(barWatch, 1000);
     barWatch();
+    reminders.begin();
     if (app && forUser === options.userId) {
       if (tank && !app.state.plain && app.state.back !== 'none') tank.resume();
       app.appeared();
@@ -71,7 +72,7 @@ window.Lounge = {
     if (on) player.show(app ? app.exhibit() : 'everything', channelled.watching);
     else {
       player.hide();
-      channelled.watching = false;
+      channelled.watching = channelled.again;
     }
   },
   // Back on a phone. Returns false when Lounge has nothing to go back from.

@@ -28,6 +28,7 @@ const ICONS = {
   sets: 'M4 8h16v12H4zM6 5h12M8 2h8',
   lists: 'M4 6h16M4 12h9M4 18h9M16 11.5l5 3.500-5 3.500z',
   curator: 'M5 4h14v17H5zM9 2.5h6v3H9zM8.5 13l2.5 2.5 4.5-5',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4',
   channels: 'M3 5h18v14H3zM3 10h18M8.5 10v9M8.5 14.5H21M15 10v4.5',
   down: 'M5 9l7 7 7-7',
   up: 'M5 15l7-7 7 7',

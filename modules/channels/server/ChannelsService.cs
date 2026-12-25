@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
@@ -18,6 +19,9 @@ public sealed class Schedule
 {
     /// <summary>Gets or sets how far the administrator's clock is ahead of UTC, in minutes. A server in a container often has no time zone.</summary>
     public int? Offset { get; set; }
+
+    /// <summary>Gets or sets the channels there are, in the order of the guide.</summary>
+    public List<Shown> Channels { get; set; } = [];
 
     public Dictionary<string, Plan> Plans { get; set; } = [];
 }
@@ -75,7 +79,7 @@ public sealed class ChannelsService : IDisposable
         var now = Now;
         var seen = new Dictionary<Guid, BaseItem?>();
         var channels = new List<object>();
-        foreach (var channel in Lineup.All.Where(c => schedule.Plans.ContainsKey(c.Key)))
+        foreach (var channel in schedule.Channels)
         {
             var slots = schedule.Plans[channel.Key].Slots.Where(s => s.End > now - Hour && s.Start < now + Shown).ToList();
             var programs = slots.Select(s => Program(s, Seen(s.Item, user, seen))).ToList();
@@ -213,7 +217,7 @@ public sealed class ChannelsService : IDisposable
     }
 
     private bool Short(Schedule schedule, long now) =>
-        schedule.Plans.Count == 0 || schedule.Plans.Values.Any(p => p.Slots.Count == 0 || p.Slots[^1].End < now + Shown || p.Slots.Any(s => s.End > now && s.Start < now + Shown && _library.GetItemById(s.Item) is null));
+        schedule.Channels.Count == 0 || schedule.Plans.Values.Any(p => p.Slots.Count == 0 || p.Slots[^1].End < now + Shown || p.Slots.Any(s => s.End > now && s.Start < now + Shown && _library.GetItemById(s.Item) is null));
 
     private Schedule Extend(Schedule old, long now)
     {
@@ -222,14 +226,9 @@ public sealed class ChannelsService : IDisposable
         var next = new Schedule { Offset = old.Offset };
         var offset = (old.Offset ?? (int)TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(now)).TotalMinutes) * 60_000L;
         var plans = new List<(Channel Channel, List<Title> Titles, Plan Plan)>();
-        foreach (var channel in Lineup.All)
+        var themed = Lineup.For(titles, DateTimeOffset.FromUnixTimeMilliseconds(now + offset));
+        foreach (var (channel, fitting) in themed.Concat(Dynamic.For(titles, themed, old.Channels)))
         {
-            var fitting = titles.Where(channel.Fits).ToList();
-            if (fitting.Count < Lineup.Fewest || fitting.Sum(t => t.Milliseconds) < Lineup.Shortest)
-            {
-                continue;
-            }
-
             var was = old.Plans.GetValueOrDefault(channel.Key) ?? new Plan();
             var plan = new Plan
             {
@@ -239,15 +238,32 @@ public sealed class ChannelsService : IDisposable
             };
             Planner.Mend(channel, fitting, plan, now, offset, all.Contains);
             next.Plans[channel.Key] = plan;
+            next.Channels.Add(new Shown(channel.Key, channel.Number, channel.Name, channel.About));
             plans.Add((channel, fitting, plan));
         }
 
-        foreach (var (channel, fitting, plan) in plans)
+        next.Channels.Sort((a, b) => a.Number.CompareTo(b.Number));
+
+        // When each title is on, on any channel. One that shows a single series has it on all day, and would keep it off the others.
+        var on = new Dictionary<Guid, List<Slot>>();
+        void Note(IEnumerable<Slot> slots)
         {
-            var others = plans.Where(p => p.Plan != plan).SelectMany(p => p.Plan.Slots).ToLookup(s => s.Title);
-            Planner.Extend(channel, fitting, plan, now, now + Ahead, offset, (id, at) => others[id].Any(s => s.Start <= at && s.End > at), Random.Shared);
+            foreach (var slot in slots)
+            {
+                (CollectionsMarshal.GetValueRefOrAddDefault(on, slot.Title, out _) ??= []).Add(slot);
+            }
         }
 
+        plans.Where(p => !p.Channel.Marathon).ToList().ForEach(p => Note(p.Plan.Slots));
+        foreach (var (channel, fitting, plan) in plans)
+        {
+            // What this channel had is over by the time that anything new starts on it.
+            var had = plan.Slots.Count;
+            Planner.Extend(channel, fitting, plan, now, now + Ahead, offset, (id, at) => on.TryGetValue(id, out var slots) && slots.Exists(s => s.Start <= at && s.End > at), Random.Shared);
+            Note(channel.Marathon ? [] : plan.Slots.Skip(had));
+        }
+
+        _logger.LogInformation("Lounge planned {Themed} themed TV channels and {Dynamic} made for this library of {Titles} titles, in {Time} ms: {Names}", themed.Count, plans.Count - themed.Count, titles.Count, Now - now, string.Join(", ", next.Channels.Select(c => c.Number + " " + c.Name)));
         return next;
     }
 
@@ -257,13 +273,14 @@ public sealed class ChannelsService : IDisposable
         IReadOnlyList<BaseItem> Every(BaseItemKind kind) => _library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [kind], Recursive = true, IsVirtualItem = false, DtoOptions = new DtoOptions(false) });
 
         var episodes = Every(BaseItemKind.Episode).OfType<Episode>().Where(e => Airs(e) && e.ParentIndexNumber is not 0).ToLookup(e => e.SeriesId);
-        var titles = Every(BaseItemKind.Movie).OfType<Movie>().Where(Airs).Select(f => Make(f, true, [new Part(f.Id, Length(f), 0)])).ToList();
+        var sets = Every(BaseItemKind.BoxSet).OfType<BoxSet>().SelectMany(b => b.LinkedChildren.Where(c => c.ItemId is not null), (b, c) => (Id: c.ItemId!.Value, b.Name)).ToLookup(x => x.Id, x => x.Name);
+        var titles = Every(BaseItemKind.Movie).OfType<Movie>().Where(Airs).Select(f => Make(f, true, [new Part(f.Id, Length(f), 0)], sets[f.Id])).ToList();
         foreach (var series in Every(BaseItemKind.Series))
         {
             var parts = episodes[series.Id].OrderBy(e => e.ParentIndexNumber ?? int.MaxValue).ThenBy(e => e.IndexNumber ?? int.MaxValue).ThenBy(e => e.Name, StringComparer.Ordinal).Select(e => new Part(e.Id, Length(e), e.ParentIndexNumber ?? 0)).ToList();
             if (parts.Count > 0)
             {
-                titles.Add(Make(series, false, parts));
+                titles.Add(Make(series, false, parts, sets[series.Id]));
             }
         }
 
@@ -275,7 +292,25 @@ public sealed class ChannelsService : IDisposable
     // Discs and other versions of the same film are left out: a disc cannot be joined halfway.
     private static bool Airs(Video video) => video.RunTimeTicks is { } ticks && ticks >= _shortest && ticks <= _longest && video is { IsVirtualItem: false, IsPlaceHolder: false, VideoType: VideoType.VideoFile, PrimaryVersionId: null };
 
-    private static Title Make(BaseItem item, bool film, List<Part> parts) => new(item.Id, film, Kinds.Of(item.Genres, item.Tags, item.ProductionLocations), item.ProductionYear ?? 0, item.OfficialRating ?? string.Empty, parts);
+    private Title Make(BaseItem item, bool film, List<Part> parts, IEnumerable<string> sets)
+    {
+        // Only films have channels for who is in them. In a series that would be the series again.
+        var people = film ? _library.GetPeople(item) : [];
+        return new(item.Id, film, Kinds.Of(item.Genres, item.Tags, item.ProductionLocations), item.ProductionYear ?? 0, item.OfficialRating ?? string.Empty, parts)
+        {
+            Facts = new Facts
+            {
+                Name = item.Name ?? string.Empty,
+                Tags = item.Tags,
+                Studios = item.Studios,
+                Stars = people.Where(p => p.Type == PersonKind.Actor).Take(4).Select(p => p.Name).ToList(),
+                Directors = people.Where(p => p.Type == PersonKind.Director).Select(p => p.Name).ToList(),
+                Sets = (item is Movie { CollectionName: { Length: > 0 } name } ? sets.Append(name) : sets).ToList(),
+                Places = item.ProductionLocations,
+                Score = item.CommunityRating ?? 0
+            }
+        };
+    }
 
     private Schedule Read()
     {

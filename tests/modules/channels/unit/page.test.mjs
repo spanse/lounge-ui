@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { everything, run } from '../../../support/scripts.mjs';
 
-const { lane, programAt, programAfter, programName, programMore, startOfHalf, spanFor } = run(
+const { lane, programAt, programAfter, programName, programMore, startOfHalf, spanFor, lagOf, reminders } = run(
   ['core/page/sounds.js', ...everything().filter((p) => !p.includes('17-start'))],
-  'lane programAt programAfter programName programMore startOfHalf spanFor',
+  'lane programAt programAfter programName programMore startOfHalf spanFor lagOf reminders',
 );
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const M = 60000,
@@ -41,4 +41,21 @@ test('starts the guide at the last half hour', () => {
   assert.equal(startOfHalf(at + 29 * M), at);
   assert.equal(startOfHalf(at + 30 * M), at + 30 * M);
   assert.ok(spanFor(600) < spanFor(1000) && spanFor(1000) < spanFor(1600));
+});
+
+test('sees when a film falls behind the clock', () => {
+  const said = (at, position, id = 'a') => ({ at, position, id });
+  assert.equal(lagOf(said(100, 50), said(110, 60)), 0);
+  assert.equal(lagOf(said(100, 50), said(110, 53)), 7);
+  // The first time, another program, and someone who went back.
+  assert.equal(lagOf(null, said(110, 53)), 0);
+  assert.equal(lagOf(said(100, 50), said(110, 1, 'b')), 0);
+  assert.equal(lagOf(said(100, 50), said(110, 20)), 0);
+});
+
+test('reminds 5 minutes before the start by the clock of the server, and forgets what has ended', () => {
+  const one = (start, ahead = 0) => ({ start: at + start * M, end: at + (start + 60) * M, ahead });
+  const { due, kept } = plain(reminders.sort([one(6), one(5), one(-30), one(-61), one(7, 2 * M)], at));
+  assert.deepEqual(due, plain([one(5), one(-30), one(7, 2 * M)]));
+  assert.deepEqual(kept, plain([one(6)]));
 });
