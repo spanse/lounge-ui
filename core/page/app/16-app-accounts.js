@@ -160,7 +160,7 @@ extend(
       wear(next);
       this.heed(now);
       this.reading = !!kept;
-      this.setState({ ...now, theme: next === look ? id : next.id, looks, changing: null, undone: null, ...more }, () => {
+      this.setState({ ...now, theme: next === look ? id : next.id, looks, changing: null, undone: null, uneased: null, ...more }, () => {
         this.reading = false;
         this.behind();
         sounds.say('open');

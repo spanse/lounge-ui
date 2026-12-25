@@ -89,7 +89,7 @@ class Lounge {
       .last()
       .click();
     await expect(this.root.locator('.l-card b').first()).toBeVisible();
-    // The answer is longer than what stands there until it is known, and moves what is below it once.
+    // What can be chosen depends on the answer.
     await expect(this.root.getByRole('status', { name: 'Hardware Acceleration' })).not.toContainText('Checking', { timeout: 30000 });
   }
   // Four minutes without input, after which only the background is shown.
