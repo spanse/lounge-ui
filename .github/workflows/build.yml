@@ -43,22 +43,26 @@ jobs:
       matrix:
         jellyfin: ${{ fromJSON(github.event_name == 'pull_request' && '["12.4"]' || '["12.0", "12.4"]') }}
         tests:
-          - still 1/10
-          - still 2/10
-          - still 3/10
-          - still 4/10
-          - still 5/10
-          - still 6/10
-          - still 7/10
-          - still 8/10
-          - still 9/10
-          - still 10/10
-          - moving 1/3
-          - moving 2/3
-          - moving 3/3
-          - speed 1/3
-          - speed 2/3
-          - speed 3/3
+          - still 1/12
+          - still 2/12
+          - still 3/12
+          - still 4/12
+          - still 5/12
+          - still 6/12
+          - still 7/12
+          - still 8/12
+          - still 9/12
+          - still 10/12
+          - still 11/12
+          - still 12/12
+          - moving 1/4
+          - moving 2/4
+          - moving 3/4
+          - moving 4/4
+          - speed 1/4
+          - speed 2/4
+          - speed 3/4
+          - speed 4/4
     name: ${{ matrix.tests }} (${{ matrix.jellyfin }})
     steps:
       - uses: actions/checkout@v4
@@ -70,16 +74,21 @@ jobs:
           name: dist
           path: dist
       - name: Tests
-        # Such as "still 1/10": which tests, and which part of them.
+        # Such as "still 1/12": which tests, and which part of them.
         run: |
           set -- ${{ matrix.tests }}
+          # Some tests take much longer than others. This is how many go in each part, so that all parts take about as long.
+          case $1 in
+            still) export PWTEST_SHARD_WEIGHTS=25:16:16:14:21:18:19:17:7:7:39:22 ;;
+            speed) export PWTEST_SHARD_WEIGHTS=6:4:8:11 ;;
+          esac
           SHARD=$2 tests/run.sh $1
         env:
           BUILT: 1
           JELLYFIN: ${{ matrix.jellyfin }}
       - name: What was on the page when a test failed
         if: failure()
-        run: head -n 120 tests/test-results/*/error-context.md
+        run: tail -n 70 tests/test-results/*/error-context.md
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4

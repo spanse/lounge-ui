@@ -47,14 +47,19 @@ test('has a slider that answers when it is pointed at, held and moved', async ({
     y = box.y + box.height / 2;
   const clip = { x: x - 27, y: y - 24, width: 70, height: 48 };
   const look = async () => (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+  // A slow computer draws it a little later.
+  const changed = async (what, was) => {
+    await expect.poll(look, { message: what }).not.toBe(was);
+    return look();
+  };
   await page.mouse.move(x, y - 120);
-  const alone = await look();
+  await expect(page.locator('#lounge-cover')).toHaveCount(0);
+  const nothing = (await page.screenshot({ clip: { ...clip, y: y - 120 } })).toString('base64');
+  const alone = await changed('drawn', nothing);
   await page.mouse.move(x, y);
-  const pointed = await look();
-  expect(pointed, 'pointed at').not.toBe(alone);
+  const pointed = await changed('pointed at', alone);
   await page.mouse.down();
-  const held = await look();
-  expect(held, 'held').not.toBe(pointed);
+  await changed('held', pointed);
   expect(await page.evaluate(() => window.heard)).toEqual(['tap']);
   await page.mouse.move(x + 200, y, { steps: 5 });
   await expect(slider).not.toHaveValue('0');
