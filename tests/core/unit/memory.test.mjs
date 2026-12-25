@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ROOT, everything, run } from '../../support/scripts.mjs';
 
-const { SHARED, DRESS, USUAL, KEPT, fitting, packed, local } = run(
+const { SHARED, DRESS, USUAL, KEPT, fitting, habits, packed, local } = run(
   ['core/page/sounds.js', ...everything()],
-  'SHARED DRESS USUAL KEPT fitting packed local',
+  'SHARED DRESS USUAL KEPT fitting habits packed local',
 );
 // The same with a server that answers, and what the browser has kept.
 const memory = (server, kept = {}) =>
@@ -20,6 +20,14 @@ test('takes only values that Lounge knows', () => {
     {},
   );
   assert.deepEqual(Object.keys(plain(fitting(USUAL))).sort(), Object.keys(DRESS).sort(), 'every setting has a usual value that fits');
+});
+
+test('leaves double clicks alone until told otherwise, and ignores a time out of bounds', () => {
+  assert.deepEqual(plain(habits({})), { single: false, wait: 500 });
+  assert.deepEqual(plain(habits({ single: true, wait: 1000 })), { single: true, wait: 1000 });
+  assert.deepEqual(plain(habits({ single: 1, wait: 60000 })), { single: false, wait: 500 });
+  assert.deepEqual(plain(habits({ wait: 100 })), { single: false, wait: 500 });
+  for (const k of ['single', 'wait']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
 });
 
 test('gives the subjects the name they have on the server', () => {

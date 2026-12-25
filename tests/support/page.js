@@ -23,6 +23,8 @@ export const test = base.extend({
         motion: 'Reduced',
         clips: true,
         subjects: [],
+        single: false,
+        wait: 500,
         ...choices,
       };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });

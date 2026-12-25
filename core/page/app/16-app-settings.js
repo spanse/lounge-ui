@@ -96,6 +96,7 @@ extend(
             this.themeSettings(),
             this.viewSettings(),
             this.effectsSettings(),
+            this.clickSettings(),
             !guest && ownPlayer.choice() && this.playerSettings(),
             this.accelerationSettings(),
             this.backgroundSettings(),
@@ -353,6 +354,29 @@ extend(
             look.clips.intro && action('Show the intro', () => clips.intro(), !s.clips || !lively),
           ),
       ];
+    }
+    clickSettings() {
+      const { single, wait } = this.state,
+        seconds = (wait / 1000).toFixed(1);
+      return setting(
+        'Double Click Protection',
+        'For anyone who clicks twice out of habit. Everything in Lounge takes one click, and this ignores the second.',
+        onOff('Double Click Protection', single, (on) => this.setState({ single: on })),
+        h(
+          'div',
+          { class: 'l-range l-wait' + (single ? '' : ' l-unused'), key: 'range' },
+          h('span', null, 'Ignore for'),
+          slider({
+            'aria-label': 'How long a second click is ignored',
+            'aria-valuetext': seconds + ' seconds',
+            max: (WAIT.most - WAIT.least) / WAIT.step,
+            value: (wait - WAIT.least) / WAIT.step,
+            disabled: !single,
+            onInput: (e) => this.setState({ wait: WAIT.least + WAIT.step * e.target.value }),
+          }),
+          h('span', { class: 'l-seconds' }, seconds + ' seconds'),
+        ),
+      );
     }
     playerSettings() {
       return setting(

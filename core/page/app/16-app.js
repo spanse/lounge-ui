@@ -56,6 +56,7 @@ class App extends Component {
       detail: DETAIL.some(([k]) => k === was.detail) ? was.detail : DETAIL[touched() ? 1 : 0][0],
       player: ['Web', 'Native'].find((k) => k === was.player), // none: as the administrator has it
       ...dress,
+      ...habits(was),
     };
     sounds.level = this.state.sound;
     sounds.speech = this.state.speech;
@@ -85,6 +86,7 @@ class App extends Component {
       if (phone !== this.state.phone && closeMenu) closeMenu();
       this.setState((s) => ({ high: innerHeight, wide: innerWidth, phone, menu: phone && s.menu, seek: phone && s.seek }));
     };
+    this.onTwice = this.onTwice.bind(this);
     this.onKey = this.onKey.bind(this);
     this.onMouse = this.onMouse.bind(this);
     this.onPop = this.onPop.bind(this);
@@ -135,6 +137,8 @@ class App extends Component {
     };
   }
   componentDidMount() {
+    // Before anything else that listens to the mouse, so that a click it leaves out reaches nothing.
+    PRESSES.forEach((name) => addEventListener(name, this.onTwice, true));
     addEventListener('resize', this.onResize);
     addEventListener('keydown', this.onKey, true);
     addEventListener('mouseup', this.onMouse, true);
@@ -168,6 +172,7 @@ class App extends Component {
   }
   componentWillUnmount() {
     this.gone = true;
+    PRESSES.forEach((name) => removeEventListener(name, this.onTwice, true));
     removeEventListener('resize', this.onResize);
     removeEventListener('keydown', this.onKey, true);
     removeEventListener('mouseup', this.onMouse, true);
