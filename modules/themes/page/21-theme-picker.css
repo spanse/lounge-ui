@@ -66,7 +66,7 @@
   background: var(--sunk);
   box-shadow: var(--sunk-edge);
 }
-#lounge .l-fact h3 {
+#lounge .l-fact h4 {
   margin: 0 0 4px;
   font: 600 18px/1.25 var(--big);
 }

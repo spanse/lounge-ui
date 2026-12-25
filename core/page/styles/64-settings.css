@@ -11,8 +11,40 @@
 #lounge .l-late section {
   border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
-#lounge .tuning h2 {
-  margin-bottom: 2px;
+#lounge .tuning .list + .list,
+#lounge .tuning .l-alone + .list {
+  margin-top: 16px;
+}
+/* what a panel of settings is about */
+#lounge .l-group {
+  display: flex;
+  align-items: center;
+  padding: 16px 0 14px;
+}
+#lounge .l-group svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 50px;
+  height: 50px;
+  margin-right: 14px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--sunk);
+  box-shadow: var(--sunk-edge);
+  color: var(--acc);
+}
+#lounge .l-group h2 {
+  margin: 0;
+  font: 600 30px/1.15 var(--big);
+}
+#lounge .tuning .l-group p {
+  margin: 0;
+}
+#lounge .l-group + section {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+#lounge .tuning section h3 {
+  margin: 0 0 2px;
   font: 600 22px/1.2 var(--big);
 }
 #lounge .tuning p {
@@ -37,7 +69,7 @@
   margin-bottom: 0;
 }
 
-#lounge .tuning h2 + .l-choices {
+#lounge .tuning h3 + .l-choices {
   margin-top: 9px;
 }
 /* A choice is a button with its name and what it does. The mark of the chosen one always has its place. */
@@ -135,21 +167,18 @@
 #lounge .tuning .l-undo p {
   margin: 0;
 }
-/* whether there is hardware acceleration */
-#lounge .l-gpu {
-  display: flex;
+#lounge .l-easy {
+  margin-top: 0;
 }
-#lounge .l-gpu svg {
-  flex: none;
-  margin: 0 12px 0 0;
+#lounge .tuning .l-easy .plain {
+  min-width: 268px;
+  justify-content: center;
+  text-align: center;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 18px;
 }
-#lounge .l-gpu.l-has svg {
-  color: var(--acc);
-}
-#lounge .tuning .l-gpu p + p {
-  margin-top: 4px;
-}
-/* the same in short, beside the name of the page */
+/* whether there is hardware acceleration, beside the name of the page */
 #lounge .l-badge {
   display: inline-flex;
   flex: none;
@@ -170,9 +199,6 @@
 }
 #lounge .l-badge.l-has svg {
   color: var(--acc);
-}
-#lounge .l-top {
-  padding-top: 14px;
 }
 #lounge .l-named h1 {
   width: auto;
@@ -235,6 +261,12 @@
 }
 #lounge .l-phone .l-short {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+#lounge .l-phone .l-alone {
+  padding: 4px 0 0;
+}
+#lounge .l-phone .l-group h2 {
+  font-size: 26px;
 }
 #lounge .l-phone .l-by-3 .l-name {
   width: 106px;

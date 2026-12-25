@@ -1,9 +1,9 @@
-// Lounge's own settings, all on one page, one under the other.
+// Lounge's own settings, all on one page, one under the other: what makes Lounge easier to use, and then how it looks and sounds.
 // Every choice says what it does on its own button, so no text comes or goes when another one is chosen.
 
 /* ----------------------------------------------------------- its parts */
 // One setting: its name, what it is for, and then what can be chosen.
-const setting = (name, about, ...rest) => h('section', { key: name }, h('h2', null, name), about && h('p', { key: 'about' }, about), rest);
+const setting = (name, about, ...rest) => h('section', { key: name }, h('h3', null, name), about && h('p', { key: 'about' }, about), rest);
 // Buttons to choose one of a few. list: for each its key, its name, what it does, and whether it is unavailable.
 const choices = (label, list, now, onPick, off) =>
   h(
@@ -52,7 +52,30 @@ const MARKS = { yes: 'M5 12.5l4.5 4.5L19 7.5', no: 'M6.5 6.5l11 11M17.5 6.5l-11 
 const availability = (name) =>
   h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: MARKS[name] }));
 
-// The page's panel. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
+// What the settings are divided into. A theme cannot replace these icons either.
+const GROUPS = {
+  Accessibility: [
+    'What makes Lounge easier to see, to follow and to press.',
+    'M12 3.200a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zM4.500 8.500l5 1.300h5l5-1.300M9.500 9.800v4.700L7.500 21M14.500 9.800v4.700l2 6.500M9.500 14.500h5',
+  ],
+  'Look & Feel': [
+    'The colours, pictures and sounds.',
+    'M12 3a9 9 0 1 0 0 18c1.700 0 2.200-1.200 1.500-2.500-.8-1.600.2-3 2-3H18a3 3 0 0 0 3-3C21 7 17 3 12 3zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01',
+  ],
+};
+const heading = (name) =>
+  h(
+    'header',
+    { class: 'l-group', key: 'group' },
+    h('svg', { width: 34, height: 34, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: GROUPS[name][1] })),
+    h('div', null, h('h2', null, name), h('p', null, GROUPS[name][0])),
+  );
+
+// What Accessible Defaults sets: all of the settings under Accessibility and nothing else. Half a second is what Windows takes
+// for a double click. Animations stay on, because they show where things go.
+const EASY = { ultra: true, single: true, wait: 500, clutter: 1, motion: 'Full' };
+
+// The last panel of the page. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
 // page that gets shorter.
 class Panel extends Component {
   constructor(props) {
@@ -66,8 +89,8 @@ class Panel extends Component {
     return null;
   }
   componentDidUpdate() {}
-  render({ children }) {
-    return h('div', { class: 'list glass', ref: this.el }, children);
+  render({ children, label }) {
+    return h('div', { class: 'list glass', ref: this.el, role: 'region', 'aria-label': label }, children);
   }
 }
 
@@ -88,18 +111,26 @@ extend(
         h(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
+          phone && h('div', { class: 'l-alone', key: 'badge' }, this.badge()),
+          admin && folk && folk.length > 1 && h('div', { class: 'list glass', key: 'whose' }, this.whose()),
+          h(
+            'div',
+            { class: 'list glass', key: 'accessibility', role: 'region', 'aria-label': 'Accessibility' },
+            heading('Accessibility'),
+            this.easySettings(),
+            this.ultraSettings(),
+            this.clickSettings(),
+            this.spacingSettings(),
+            this.motionSettings(),
+          ),
           h(
             Panel,
-            null,
-            phone && h('div', { class: 'l-top', key: 'badge' }, this.badge()),
-            admin && folk && folk.length > 1 && this.whose(),
+            { key: 'look', label: 'Look & Feel' },
+            heading('Look & Feel'),
             this.themeSettings(),
-            this.ultraSettings(),
             this.viewSettings(),
-            this.effectsSettings(),
-            this.clickSettings(),
+            this.soundSettings(),
             !guest && ownPlayer.choice() && this.playerSettings(),
-            this.accelerationSettings(),
             this.backgroundSettings(),
           ),
         ),
@@ -125,6 +156,36 @@ extend(
         ),
       );
     }
+    // Everything under Accessibility at once, and back again if that was a mistake.
+    easySettings() {
+      const s = this.state,
+        easy = Object.keys(EASY).every((k) => s[k] === EASY[k]),
+        back = easy && s.uneased;
+      return h(
+        'section',
+        { key: 'easy' },
+        h(
+          'div',
+          { class: 'l-undo l-easy' },
+          h(
+            'button',
+            { class: 'hv plain', disabled: !!s.changing || (easy && !back), onClick: () => this.ease(back || EASY, !back) },
+            back ? 'Undo Accessible Defaults' : 'Accessible Defaults',
+          ),
+          h(
+            'p',
+            null,
+            'Turns on Ultra Simple, ignores a second click for 0.5 seconds, adds space, and shows full animations. Look & Feel stays as it is.',
+          ),
+        ),
+      );
+    }
+    ease(now, keep) {
+      const uneased = keep ? Object.keys(EASY).reduce((all, k) => ({ ...all, [k]: this.state[k] }), {}) : null;
+      settle(now.motion);
+      clips.prepare();
+      this.setState({ ...now, uneased });
+    }
     ultraSettings() {
       return setting(
         'Ultra Simple',
@@ -132,73 +193,20 @@ extend(
         onOff('Ultra Simple', this.state.ultra, (ultra) => this.setState({ ultra })),
       );
     }
-    // Whether this device, or for someone else their last connected one, can show moving backgrounds.
-    accelerated() {
-      const { guest } = this.state,
-        device = guest ? guest.device : null,
-        own = acceleration(),
-        { accelerated, renderer } = guest
-          ? { accelerated: device && device.Accelerated, renderer: device && device.Renderer }
-          : own || NO_WEBGL,
-        gpu = gpuName(renderer);
-      if (!guest && !own) tank.learn().then(() => this.gone || this.forceUpdate());
-      const from = device && [device.Client, device.Name].filter(Boolean).join(' on ');
-      const says =
-        guest && !device
-          ? ['unknown', 'Not known yet', 'The next device that opens Lounge as ' + guest.name + ' reports it to the server.']
-          : !guest && !own
-            ? ['unknown', 'Checking', 'Asking the browser what renders WebGL 2.']
-            : accelerated
-              ? ['yes', 'Available', 'WebGL 2 is rendered by the GPU' + (gpu ? ': ' + gpu : '') + '.']
-              : [
-                  'no',
-                  'Not available',
-                  (gpu
-                    ? 'WebGL 2 is rendered in software, on the CPU: ' + gpu + '. '
-                    : 'The browser offers no hardware-accelerated WebGL 2. ') +
-                    'Lounge shows a still background in place of a moving one. ' +
-                    (guest
-                      ? ''
-                      : 'If this device has a GPU, turn on hardware acceleration in the browser or app, and check the graphics driver.'),
-                ];
-      return { guest, own, device, from, accelerated, says };
-    }
-    // The same in short, at the top of the page. Not a button, so it does not look like one.
+    // Whether this device, or for someone else their last connected one, can show moving backgrounds. It is at the top of the page
+    // and nowhere else. Not a button, so it does not look like one.
     badge() {
-      const { accelerated, says } = this.accelerated();
+      const { guest } = this.state,
+        own = acceleration();
+      if (!guest && !own) tank.learn().then(() => this.gone || this.forceUpdate());
+      const known = guest ? guest.device : own,
+        has = !!known && known[guest ? 'Accelerated' : 'accelerated'],
+        [mark, says] = !known ? ['unknown', guest ? 'Not known yet' : 'Checking'] : has ? ['yes', 'Available'] : ['no', 'Not available'];
       return h(
         'span',
-        { class: 'l-badge' + (accelerated ? ' l-has' : ''), key: 'badge' },
-        availability(says[0]),
-        h('span', null, 'Hardware Acceleration: ', h('b', null, says[1])),
-      );
-    }
-    accelerationSettings() {
-      const { guest, own, device, from, accelerated, says } = this.accelerated();
-      return setting(
-        'Hardware Acceleration',
-        'Moving backgrounds need WebGL 2 with hardware acceleration: a GPU, and a browser or app that uses it.',
-        h(
-          'div',
-          { class: 'l-fact l-gpu' + (accelerated ? ' l-has' : ''), key: 'gpu', role: 'status', 'aria-label': 'Hardware Acceleration' },
-          availability(says[0]),
-          h(
-            'div',
-            null,
-            h(
-              'h3',
-              null,
-              says[1] + (guest ? (device ? ' on the last connected device of ' + guest.name : '') : own ? ' on this device' : ''),
-            ),
-            h('p', null, says[2]),
-            device &&
-              h(
-                'p',
-                null,
-                'Last connected: ' + joined([from, new Date(device.Seen).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })]),
-              ),
-          ),
-        ),
+        { class: 'l-badge' + (has ? ' l-has' : ''), key: 'badge', role: 'status', 'aria-label': 'Hardware Acceleration' },
+        availability(mark),
+        h('span', null, 'Hardware Acceleration: ', h('b', null, says)),
       );
     }
     backgroundSettings() {
@@ -266,7 +274,6 @@ extend(
             },
           ),
         ),
-        this.spacingSettings(),
       ];
     }
     spacingSettings() {
@@ -288,7 +295,26 @@ extend(
         ),
       );
     }
-    effectsSettings() {
+    motionSettings() {
+      return setting(
+        'Animations',
+        null,
+        choices(
+          'Animations',
+          [
+            ['Full', 'Full', 'Smooth movements, easy on the eyes'],
+            ['Reduced', 'Reduced', 'Instant movements, fast responses'],
+          ],
+          this.state.motion,
+          (motion) => {
+            settle(motion);
+            clips.prepare();
+            this.setState({ motion });
+          },
+        ),
+      );
+    }
+    soundSettings() {
       const s = this.state,
         lively = this.lively();
       const brings = [
@@ -326,23 +352,6 @@ extend(
               s.sound === 'Off',
             ),
           ),
-        setting(
-          'Animations',
-          null,
-          choices(
-            'Animations',
-            [
-              ['Full', 'Full', 'Smooth movements, easy on the eyes'],
-              ['Reduced', 'Reduced', 'Instant movements, fast responses'],
-            ],
-            s.motion,
-            (motion) => {
-              settle(motion);
-              clips.prepare();
-              this.setState({ motion });
-            },
-          ),
-        ),
         brings.length > 0 &&
           setting(
             'Clips From The Theme',

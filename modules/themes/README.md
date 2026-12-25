@@ -143,7 +143,7 @@ A theme sets where Background starts, under [`settings`](#required). Background 
 
 ### Hardware acceleration
 
-Moving backgrounds need hardware-accelerated WebGL 2: a GPU, and a browser or app that uses it. Without it, the CPU would have to render every frame, which keeps one or more of its cores busy. Lounge then shows only still backgrounds, whatever the theme says. **Lounge Settings > Hardware Acceleration** shows whether a device has it.
+Moving backgrounds need hardware-accelerated WebGL 2: a GPU, and a browser or app that uses it. Without it, the CPU would have to render every frame, which keeps one or more of its cores busy. Lounge then shows only still backgrounds, whatever the theme says. The badge at the top of **Lounge Settings** shows whether a device has it.
 
 ### Checklist
 

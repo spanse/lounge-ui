@@ -382,7 +382,8 @@
 #lounge .panel h2,
 #lounge .finds section > h2,
 #lounge .sources h2,
-#lounge .tuning h2 {
+#lounge .tuning h2,
+#lounge .tuning h3 {
   color: var(--headings, #fff);
 }
 
