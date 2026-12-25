@@ -56,7 +56,7 @@ extend(
         quiet = s.q || s.curator || s.guide || s.prefs || (s.only && !s.only.set);
       const count = (kind) => all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0);
       const row = (kind, name, pic) => {
-        const n = kind === 'sets' ? s.data.sets.size : count(kind);
+        const n = kind === 'sets' ? s.data.sets.size : kind === 'lists' ? s.data.playlists.size : count(kind);
         return h(
           'button',
           {
@@ -74,7 +74,8 @@ extend(
       const genres = new Map();
       every.forEach((t) => t.genres.forEach((g) => genres.set(g, 0)));
       all.forEach((t) => {
-        if (s.kind === 'sets' || this.inKind(t, s.kind)) t.genres.forEach((g) => genres.set(g, (genres.get(g) || 0) + 1));
+        if (s.kind === 'sets' || s.kind === 'lists' || this.inKind(t, s.kind))
+          t.genres.forEach((g) => genres.set(g, (genres.get(g) || 0) + 1));
       });
       const { libs, others } = s.data || { libs: [], others: [] };
       return [
@@ -105,6 +106,7 @@ extend(
             has(false) && row('series', 'Series', PARTS.series),
             row('saved', 'Favourites', PARTS.saved),
             s.data.sets.size > 0 && row('sets', 'Collections', PARTS.sets),
+            s.data.playlists.size > 0 && row('lists', 'Playlists', PARTS.lists),
             this.channelsRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
@@ -155,7 +157,11 @@ extend(
                       disabled: !n && s.genre !== g,
                       'aria-pressed': String(s.genre === g && !s.q),
                       onClick: () =>
-                        this.filter({ kind: s.kind === 'sets' ? 'all' : s.kind, genre: s.genre === g && !s.q ? null : g, q: '' }),
+                        this.filter({
+                          kind: s.kind === 'sets' || s.kind === 'lists' ? 'all' : s.kind,
+                          genre: s.genre === g && !s.q ? null : g,
+                          q: '',
+                        }),
                     },
                     h('span', { class: 't' }, g),
                     h('span', { class: 'n' }, n),

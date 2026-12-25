@@ -3,6 +3,7 @@
 ## 1.12.0.0
 
 - **TV Channels** is new in the menu: a program guide made from the library, with a theme every evening and two weeks planned ahead. A channel starts what is on now at the point it has reached, and does not count as watched. What stays chosen for 4 seconds plays in the preview. While it plays there are only audio, subtitles, the volume and the way back to the guide. Each program starts in the account's language, with subtitles only when it is not spoken.
+- **Playlists** are a part of the library now, below Collections, and open in Lounge instead of on Jellyfin's own page. A playlist lists its films and episodes in their order, and plays from any of them. **Edit** changes the order, removes, renames and deletes. What was removed can be put back until Done is pressed. Playlists with music still open in Jellyfin.
 - **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.

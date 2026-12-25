@@ -50,6 +50,7 @@ tests/
 | [container/double-click.spec.js](core/container/double-click.spec.js) | Double click protection: what it leaves out, what it does not, and its settings |
 | [container/ultra-simple.spec.js](core/container/ultra-simple.spec.js) | Ultra Simple: what it leaves out, on a computer and a phone, and that all of it comes back |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
+| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, and who may |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |

@@ -300,11 +300,11 @@ class App extends Component {
           admin: s.admin,
           curate: s.curate,
           downloads: s.downloads,
-          inSet: s.only && s.only.set,
+          inSet: s.only && s.only.set && !s.only.set.playlist && s.only.set,
           onChanged: () => this.recount(open),
           onPerson: (p) => this.openPerson(p, open),
           onGenre: (genre) => this.filter({ kind: 'all', picks: [], genre, q: '' }),
-          onCollections: () => this.refresh(),
+          onLists: () => this.refresh(),
           onLeaveSet: (t) => this.filter({ only: { ...s.only, ids: s.only.ids.filter((id) => id !== t.id) } }),
           onGone: (t) => {
             s.data.titles.delete(t.id);
@@ -329,6 +329,7 @@ class App extends Component {
         say: (m, e) => this.say(m, e),
       });
     if (s.guide) return this.channels();
+    if (this.inPlaylist(s)) return [this.bar(list, found, name), this.playlist(s)];
     const t = list.find((x) => x.id === s.sel) || list[0];
     const lettered = this.lettered(list);
     const nothing = s.q.trim()

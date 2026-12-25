@@ -32,6 +32,7 @@ I check every change to Lounge against this page.
 - **A double click can count as one.** Everything takes a single click, so with Double Click Protection, which is on at first, a second click in the same place is ignored for a moment. Whoever keeps clicking an arrow still gets on, no faster than that. Sliders, text and the keyboard are left alone.
 - **Settings asks before leaving the library**, and leads to Lounge's settings or Jellyfin's. Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
 - **Lounge's settings are one page in one column.** What needs explaining says so on its own button, so no text comes or goes when another choice is made. What only some backgrounds need is at the end of the page, where it moves nothing. What cannot be used now is dimmed.
+- **In a playlist, the buttons for changing it stay in one place**, and are about the row that is chosen. So Up can be pressed again and again without following the row. What is removed keeps its place, and can be put back until Done is pressed.
 - **What is selected now is highlighted**, in the menu and among the episodes.
 - **In Bookshelf, the chosen case has a place beside the shelves.** Its gap on the shelf stays empty until it goes back.
 

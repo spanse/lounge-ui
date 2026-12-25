@@ -59,6 +59,13 @@
         "lampAt": [-0.1, 1.2]
       }
     },
+    "playlists": {
+      "icon": "icons/playlists.svg",
+      "colours": { "accent": "#6fdcd0" },
+      "light": {
+        "lampAt": [0.8, 1.2]
+      }
+    },
     "curator": {
       "icon": "icons/curator.svg",
       "colours": { "accent": "#f3c458" },
