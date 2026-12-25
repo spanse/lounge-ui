@@ -44,5 +44,16 @@ docker exec "$name" sh -c '
   picture button 32x32 aqua
   sound tap 500
   sound hello 700
-  touch /media/made/done'
+  # The films of the TV channels. A minute again and again: making all of it takes longer than the tests.
+  cd /media/made
+  /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -f lavfi -i color=teal:s=320x180:d=60:r=24 -f lavfi -i anullsrc=r=48000:cl=mono:d=60 -c:v libvpx -deadline realtime -cpu-used 16 -g 48 -b:v 200k -c:a libopus -b:a 16k minute.webm
+  printf "WEBVTT\n\n00:00:00.000 --> 01:05:00.000\nWords\n" > words.vtt
+  long() {
+    out=$1; shift
+    /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -stream_loop 64 -i minute.webm -i words.vtt -map 0:v -map 0:a "$@" -c:v copy -c:a copy -c:s webvtt "$out"
+  }
+  long heard.webm -map 0:a -map 1:s -metadata:s:a:0 language=jpn -metadata:s:a:1 language=eng -metadata:s:s:0 language=eng -disposition:a:0 default -disposition:a:1 0 -disposition:s:0 default
+  long read.webm -map 1:s -map 1:s -metadata:s:a:0 language=jpn -metadata:s:s:0 language=fre -metadata:s:s:1 language=eng -disposition:s:0 default
+  rm minute.webm words.vtt
+  touch done'
 echo "Jellyfin is at http://localhost:$port"

@@ -118,7 +118,7 @@ function testThemes() {
   const themes = mkdtempSync(join(tmpdir(), 'lounge-')),
     made = join(themes, 'full/made');
   cpSync(join(root, 'tests/modules/themes/container/fixtures'), themes, { recursive: true });
-  cpSync(join(KEPT, 'media/made'), made, { recursive: true });
+  cpSync(join(KEPT, 'media/made'), made, { recursive: true, filter: (file) => !/(heard|read)\.webm$/.test(file) });
   for (const name of ['headings', 'text']) cpSync(join(root, 'core/page/fonts/jost-latin-wght-normal.woff2'), join(made, name + '.woff2'));
   return themes;
 }

@@ -16,24 +16,14 @@ const watched = async (id) => {
 // A library of its own that is long enough for a channel, and gone again afterwards: other tests count what there is.
 test.beforeAll(async () => {
   test.setTimeout(180000);
+  // Half of them can be heard in English, and the others only read. demo.sh made both.
   inContainer(
     'sh',
     '-ec',
-    `mkdir -p /media/Channels; cd /media/Channels
-     # A minute again and again: making all of it takes longer than the tests.
-     /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -f lavfi -i color=teal:s=320x180:d=60:r=24 -f lavfi -i anullsrc=r=48000:cl=mono:d=60 -c:v libvpx -deadline realtime -cpu-used 16 -g 48 -b:v 200k -c:a libopus -b:a 16k /media/minute.webm
-     printf 'WEBVTT\\n\\n00:00:00.000 --> 01:05:00.000\\nWords\\n' > /media/words.vtt
-     # Half of them can be heard in English, and the others only read.
-     make() {
-       out=$1; shift
-       /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -stream_loop 64 -i /media/minute.webm -i /media/words.vtt -map 0:v -map 0:a "$@" -c:v copy -c:a copy -c:s webvtt $out
-     }
-     make /media/heard.webm -map 0:a -map 1:s -metadata:s:a:0 language=jpn -metadata:s:a:1 language=eng -metadata:s:s:0 language=eng -disposition:a:0 default -disposition:a:1 0 -disposition:s:0 default
-     make /media/read.webm -map 1:s -map 1:s -metadata:s:a:0 language=jpn -metadata:s:s:0 language=fre -metadata:s:s:1 language=eng -disposition:s:0 default
-     i=0
+    `i=0
      for n in ${NAMES.join(' ')}; do
        i=$((i + 1)); [ $((i % 2)) = 1 ] && from=heard || from=read
-       mkdir -p "$n (2001)"; ln -f /media/$from.webm "$n (2001)/$n (2001).webm"
+       mkdir -p "/media/Channels/$n (2001)"; ln -f /media/made/$from.webm "/media/Channels/$n (2001)/$n (2001).webm"
      done`,
   );
   const { token } = await signIn(ADMIN);
@@ -47,7 +37,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const { token } = await signIn(ADMIN);
   await must(FOLDER + '&refreshLibrary=true', { token, method: 'DELETE' });
-  inContainer('rm', '-rf', '/media/Channels', '/media/minute.webm', '/media/heard.webm', '/media/read.webm', '/media/words.vtt');
+  inContainer('rm', '-rf', '/media/Channels');
   await until('the library', async () => (await call('/Items/Counts', { token })).data.MovieCount === 3);
 });
 

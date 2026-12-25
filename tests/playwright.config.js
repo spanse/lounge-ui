@@ -2,8 +2,9 @@ import { defineConfig } from '@playwright/test';
 import { ADMIN, URL, signedIn } from './support/server.js';
 
 // Container tests that need much of the processor, which draws everything here: the moving background, and a library of 2,000
-// titles that fly about. Fewer of these can run at once.
+// titles that fly about. Or that play films of an hour. Fewer of these can run at once.
 const HEAVY = [
+  'channels/container/channels',
   'core/container/browse',
   'themes/container/{acceleration,files,look,settings-still}',
   'picture-of-the-day/container/page',
