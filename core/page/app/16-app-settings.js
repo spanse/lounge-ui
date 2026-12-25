@@ -94,6 +94,7 @@ extend(
             phone && h('div', { class: 'l-top', key: 'badge' }, this.badge()),
             admin && folk && folk.length > 1 && this.whose(),
             this.themeSettings(),
+            this.ultraSettings(),
             this.viewSettings(),
             this.effectsSettings(),
             this.clickSettings(),
@@ -122,6 +123,13 @@ extend(
             : action('Revert To Defaults', () => this.undo(), s.changing || !this.differs()),
           h('p', null, 'The background, sounds and other choices that this theme came with.'),
         ),
+      );
+    }
+    ultraSettings() {
+      return setting(
+        'Ultra Simple',
+        'Only what is needed to find something and play it. No libraries, genres, sorting or details, and fewer buttons beside Play.',
+        onOff('Ultra Simple', this.state.ultra, (ultra) => this.setState({ ultra })),
       );
     }
     // Whether this device, or for someone else their last connected one, can show moving backgrounds.

@@ -127,8 +127,9 @@ extend(
           { class: 'l-pair', key: 'views' },
           VIEWS.map((v) => one(v, s.view === v, () => this.setState({ view: v, shown: PAGE }))),
         ),
-        ordered && h('h3', { key: 's' }, 'Sort by'),
+        ordered && !s.ultra && h('h3', { key: 's' }, 'Sort by'),
         ordered &&
+          !s.ultra &&
           h(
             'div',
             { class: 'l-pair', key: 'sorts' },
@@ -148,12 +149,15 @@ extend(
                 ),
               ),
           ),
-        h('h3', { key: 'i' }, 'Show with each title'),
-        h(
-          'div',
-          { class: 'l-pair', key: 'infos' },
-          INFO.map((n) => one(n, s.info.includes(n), () => this.setState({ info: INFO.filter((x) => (x === n) !== s.info.includes(x)) }))),
-        ),
+        !s.ultra && h('h3', { key: 'i' }, 'Show with each title'),
+        !s.ultra &&
+          h(
+            'div',
+            { class: 'l-pair', key: 'infos' },
+            INFO.map((n) =>
+              one(n, s.info.includes(n), () => this.setState({ info: INFO.filter((x) => (x === n) !== s.info.includes(x)) })),
+            ),
+          ),
         h('button', { key: 'done', class: 'l-done', onClick: shut }, 'Done'),
       ];
     }

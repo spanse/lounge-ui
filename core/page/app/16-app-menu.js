@@ -6,7 +6,23 @@ extend(
     // moves under the mouse. The menu counts every title, so keep the last drawing until something it shows has changed.
     side() {
       const s = this.chosen(),
-        now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.guide, s.prefs, s.phone];
+        now = [
+          s.data,
+          s.stamp,
+          s.marks,
+          s.theme,
+          s.kind,
+          s.genre,
+          s.picks,
+          s.only,
+          s.q,
+          s.admin,
+          s.curator,
+          s.guide,
+          s.prefs,
+          s.phone,
+          s.ultra,
+        ];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
       const deep = !!(s.busy || s.prefs || s.open || s.curator || s.guide || s.q || s.only);
@@ -92,69 +108,72 @@ extend(
             this.channelsRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
-          libs.length > 1 && [
-            h(
-              'h2',
-              { key: 'libs' },
-              'Libraries',
+          !s.ultra &&
+            libs.length > 1 && [
               h(
-                'button',
-                { class: 'link' + (s.picks.length ? '' : ' off'), disabled: !s.picks.length, onClick: () => this.pick([]) },
-                'Show all',
-              ),
-            ),
-            libs.map((v) => {
-              const on = s.picks.includes(v.Id);
-              return h(
-                'button',
-                {
-                  key: v.Id,
-                  class: 'row hv',
-                  role: 'checkbox',
-                  'aria-checked': String(on),
-                  onClick: () => this.pick(on ? s.picks.filter((x) => x !== v.Id) : s.picks.concat(v.Id)),
-                },
-                h('span', { class: 'box' + (on ? ' on' : '') }, on && icon('check', 16)),
-                h('span', { class: 't' }, v.Name),
-                h(
-                  'span',
-                  { class: 'n' },
-                  every.reduce((n, t) => n + (t.libs.has(v.Id) ? 1 : 0), 0),
-                ),
-              );
-            }),
-          ],
-          genres.size > 0 && [
-            h('h2', { key: 'genres' }, 'Genres'),
-            Array.from(genres)
-              .sort((a, b) => a[0].localeCompare(b[0]))
-              .map(([g, n]) =>
+                'h2',
+                { key: 'libs' },
+                'Libraries',
                 h(
                   'button',
-                  {
-                    key: g,
-                    class: 'row hv' + (s.genre === g && !quiet ? ' on' : n ? '' : ' none'),
-                    disabled: !n && s.genre !== g,
-                    'aria-pressed': String(s.genre === g && !s.q),
-                    onClick: () =>
-                      this.filter({ kind: s.kind === 'sets' ? 'all' : s.kind, genre: s.genre === g && !s.q ? null : g, q: '' }),
-                  },
-                  h('span', { class: 't' }, g),
-                  h('span', { class: 'n' }, n),
+                  { class: 'link' + (s.picks.length ? '' : ' off'), disabled: !s.picks.length, onClick: () => this.pick([]) },
+                  'Show all',
                 ),
               ),
-          ],
-          others.length > 0 && [
-            h('h2', null, 'More in Jellyfin'),
-            others.map((v) =>
-              h(
-                'button',
-                { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
-                icon('folder', 20),
-                h('span', { class: 't' }, v.Name),
+              libs.map((v) => {
+                const on = s.picks.includes(v.Id);
+                return h(
+                  'button',
+                  {
+                    key: v.Id,
+                    class: 'row hv',
+                    role: 'checkbox',
+                    'aria-checked': String(on),
+                    onClick: () => this.pick(on ? s.picks.filter((x) => x !== v.Id) : s.picks.concat(v.Id)),
+                  },
+                  h('span', { class: 'box' + (on ? ' on' : '') }, on && icon('check', 16)),
+                  h('span', { class: 't' }, v.Name),
+                  h(
+                    'span',
+                    { class: 'n' },
+                    every.reduce((n, t) => n + (t.libs.has(v.Id) ? 1 : 0), 0),
+                  ),
+                );
+              }),
+            ],
+          !s.ultra &&
+            genres.size > 0 && [
+              h('h2', { key: 'genres' }, 'Genres'),
+              Array.from(genres)
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([g, n]) =>
+                  h(
+                    'button',
+                    {
+                      key: g,
+                      class: 'row hv' + (s.genre === g && !quiet ? ' on' : n ? '' : ' none'),
+                      disabled: !n && s.genre !== g,
+                      'aria-pressed': String(s.genre === g && !s.q),
+                      onClick: () =>
+                        this.filter({ kind: s.kind === 'sets' ? 'all' : s.kind, genre: s.genre === g && !s.q ? null : g, q: '' }),
+                    },
+                    h('span', { class: 't' }, g),
+                    h('span', { class: 'n' }, n),
+                  ),
+                ),
+            ],
+          !s.ultra &&
+            others.length > 0 && [
+              h('h2', null, 'More in Jellyfin'),
+              others.map((v) =>
+                h(
+                  'button',
+                  { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
+                  icon('folder', 20),
+                  h('span', { class: 't' }, v.Name),
+                ),
               ),
-            ),
-          ],
+            ],
         ),
         h(
           'div',

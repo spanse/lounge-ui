@@ -49,7 +49,7 @@ extend(
     }
     // With the extra line under the title, the posters give up its height.
     cardHeight() {
-      const { high, wide, info, clutter, phone } = this.state;
+      const { high, wide, info, clutter, phone } = bare(this.state);
       // On a phone everything else comes first, and the poster takes what is left. On its side, the words are beside it.
       if (phone) {
         const room = this.space();
@@ -61,7 +61,7 @@ extend(
       return Math.max(230, Math.round(Math.min(620, high - (info.length ? 576 : 502)) * (1 - 0.04 * (ROOM - clutter))));
     }
     flow(list, t) {
-      const s = this.state,
+      const s = bare(this.state),
         at = Math.max(0, list.indexOf(t)),
         ph = this.cardHeight(),
         pw = Math.round(ph / 1.5);
@@ -182,7 +182,7 @@ extend(
     }
     // Where everything stands in the Bookshelf view: the case that is out and what is said about it on the left, the shelves on the right.
     shelves(list) {
-      const s = this.state,
+      const s = bare(this.state),
         thin = ROOM - s.clutter,
         small = s.wide <= 1000;
       // On a phone the case that is out stands above the shelves, with its words beside it. On its side there is room beside them.
@@ -224,7 +224,7 @@ extend(
       };
     }
     shelf(list, t) {
-      const s = this.state,
+      const s = bare(this.state),
         at = this.shelves(list),
         { spot, desk } = at;
       return h(
@@ -330,8 +330,7 @@ extend(
           this.setState((s) => ({ shown: s.shown + PAGE / 3 }));
       };
       const open = (t) => () => this.openCard(t.id),
-        genre = this.state.genre,
-        show = this.state.info;
+        { genre, info: show } = bare(this.state);
       const part = list.slice(0, this.state.shown);
       // A tile that has been drawn is used again as it is until something it shows may have changed.
       const s = this.state,
@@ -381,7 +380,7 @@ extend(
     }
     // The list on a phone: under each name, what the columns would say.
     lines(part, open) {
-      const { genre, info: show } = this.state;
+      const { genre, info: show } = bare(this.state);
       return h(
         'div',
         { class: 'list glass' },
@@ -417,7 +416,7 @@ extend(
     }
     // The list, with a name over every column. In a narrow window the chosen columns are the last to be dropped.
     table(part, open) {
-      const { genre, info: show, wide } = this.state,
+      const { genre, info: show, wide } = bare(this.state),
         told = (n) => (t) => {
           const [, v, more] = info(t, [n])[0];
           return t.set ? '' : v + (more ? ', ' + more : '');

@@ -104,8 +104,8 @@ extend(
               (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : ''),
           ),
         found && this.finds(found, total),
-        this.infos(people),
-        this.sorts(people || !ordered),
+        !s.ultra && this.infos(people),
+        !s.ultra && this.sorts(people || !ordered),
         this.seg('View', VIEWS, 'view', people),
       );
     }
