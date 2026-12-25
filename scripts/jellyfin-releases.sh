@@ -27,6 +27,12 @@ open() {
     [ "$early" != true ] || body+=$'\n\nJellyfin marks it as a pre-release.'
     [ -z "${3:-}" ] || body+=$'\n\nLounge is tested with it as soon as its Docker image is there. The result is added here.'
     gh issue create --title "$name $version is out" --body "$body" --label "$labels" --assignee "${GH_REPO%%/*}"
+    # GitHub takes a moment to list a new issue, and "untested" needs it there.
+    for _ in {1..20}; do
+      known=$(gh issue list --label "$label" --state all --limit 1000 --json body --jq '.[].body')
+      if grep -qF "($url)" <<<"$known"; then break; fi
+      sleep 3
+    done
   done <<<"$found"
 }
 
