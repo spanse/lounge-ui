@@ -21,7 +21,7 @@ const shared = parts.flatMap((f) =>
 );
 
 export default [
-  { ignores: ['core/page/vendor/', '**/bin/', '**/obj/', 'tests/playwright-report/', 'tests/test-results/'] },
+  { ignores: ['core/page/vendor/', '**/bin/', '**/obj/', 'tests/.server/', 'tests/playwright-report/', 'tests/test-results/'] },
   js.configs.recommended,
   {
     rules: {

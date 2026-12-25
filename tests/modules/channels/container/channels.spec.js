@@ -1,6 +1,6 @@
 // TV Channels: the guide, joining a channel, and what is remembered of it.
 import { data } from '../../../support/library.js';
-import { ADMIN, VIEWER, call, inContainer, must, signIn, until } from '../../../support/server.js';
+import { ADMIN, VIEWER, call, inContainer, must, scanned, signIn, until } from '../../../support/server.js';
 import { expect, test } from '../../../support/page.js';
 
 const LONG = { timeout: 30000 };
@@ -16,24 +16,14 @@ const watched = async (id) => {
 // A library of its own that is long enough for a channel, and gone again afterwards: other tests count what there is.
 test.beforeAll(async () => {
   test.setTimeout(180000);
+  // Half of them can be heard in English, and the others only read. demo.sh made both.
   inContainer(
     'sh',
     '-ec',
-    `mkdir -p /media/Channels; cd /media/Channels
-     # A minute again and again: making all of it takes longer than the tests.
-     /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -f lavfi -i color=teal:s=320x180:d=60:r=24 -f lavfi -i anullsrc=r=48000:cl=mono:d=60 -c:v libvpx -deadline realtime -cpu-used 16 -g 48 -b:v 200k -c:a libopus -b:a 16k /media/minute.webm
-     printf 'WEBVTT\\n\\n00:00:00.000 --> 01:05:00.000\\nWords\\n' > /media/words.vtt
-     # Half of them can be heard in English, and the others only read.
-     make() {
-       out=$1; shift
-       /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -stream_loop 64 -i /media/minute.webm -i /media/words.vtt -map 0:v -map 0:a "$@" -c:v copy -c:a copy -c:s webvtt $out
-     }
-     make /media/heard.webm -map 0:a -map 1:s -metadata:s:a:0 language=jpn -metadata:s:a:1 language=eng -metadata:s:s:0 language=eng -disposition:a:0 default -disposition:a:1 0 -disposition:s:0 default
-     make /media/read.webm -map 1:s -map 1:s -metadata:s:a:0 language=jpn -metadata:s:s:0 language=fre -metadata:s:s:1 language=eng -disposition:s:0 default
-     i=0
+    `i=0
      for n in ${NAMES.join(' ')}; do
        i=$((i + 1)); [ $((i % 2)) = 1 ] && from=heard || from=read
-       mkdir -p "$n (2001)"; ln -f /media/$from.webm "$n (2001)/$n (2001).webm"
+       mkdir -p "/media/Channels/$n (2001)"; ln -f /media/made/$from.webm "/media/Channels/$n (2001)/$n (2001).webm"
      done`,
   );
   const { token } = await signIn(ADMIN);
@@ -43,11 +33,13 @@ test.beforeAll(async () => {
     body: { LibraryOptions: { EnableInternetProviders: false, TypeOptions: [{ Type: 'Movie', MetadataFetchers: [], ImageFetchers: [] }] } },
   });
   await until('the channels', async () => (await guide(ADMIN)).length > 0);
+  // Until then, Jellyfin can have two copies of a film in memory, each with its own idea of what was watched.
+  await scanned(token);
 });
 test.afterAll(async () => {
   const { token } = await signIn(ADMIN);
   await must(FOLDER + '&refreshLibrary=true', { token, method: 'DELETE' });
-  inContainer('rm', '-rf', '/media/Channels', '/media/minute.webm', '/media/heard.webm', '/media/read.webm', '/media/words.vtt');
+  inContainer('rm', '-rf', '/media/Channels');
   await until('the library', async () => (await call('/Items/Counts', { token })).data.MovieCount === 3);
 });
 
@@ -346,7 +338,7 @@ test('forgets a channel that was left as soon as it started, in whichever order 
 
 test('counts the same film on another device', async () => {
   const { token } = await signIn(ADMIN),
-    device = 'second',
+    device = { client: 'Lounge tests', name: 'second', id: 'second' },
     { AccessToken } = await must('/Users/AuthenticateByName', {
       method: 'POST',
       body: { Username: ADMIN.name, Pw: ADMIN.password },
@@ -580,10 +572,13 @@ test.describe('on a phone', () => {
     await root.locator('.l-program .play').click();
     await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
     const back = page.locator('.osdHeader .l-named-button:visible', { hasText: 'Return to Program Guide (Back)' });
-    // The controls show at first, and a tap brings them back.
-    if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
-    await expect(back).toBeVisible();
-    expect((await controls(page)).sort()).toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute']);
-    expect(await back.evaluate((el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The controls show at first, and a tap brings them back. They go again after a few seconds.
+    await expect(async () => {
+      if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
+      await expect(back).toBeVisible({ timeout: 1000 });
+      expect((await controls(page)).sort()).toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute']);
+      const fits = (el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth;
+      expect(await back.evaluate(fits, null, { timeout: 1000 })).toBe(true);
+    }).toPass(LONG);
   });
 });

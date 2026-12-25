@@ -13,7 +13,8 @@ export const test = base.extend({
     await page.addInitScript(count);
     if (large) await big(page);
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Performance.enable');
+    // What the page's own thread was worked for. While the computer does something else, that stands still.
+    await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });
     const meter = new Meter(page, lounge, cdp);
     await use(meter);
     console.log(meter.lines.join('\n'));
@@ -129,7 +130,9 @@ class Meter {
       frames: n('frames'),
       work: Math.round(n('work')),
       slowest: Math.round(b.slowest),
-      longest: Math.round(Math.max(0, ...b.long)),
+      // The page can also be held up by a computer that gives it no turn. Lounge can do nothing about that, so it does not count.
+      longest: Math.min(Math.round(Math.max(0, ...b.long)), ms('TaskDuration')),
+      wall: Math.round(Math.max(0, ...b.long)),
       long: b.long.length,
       draws: n('draws'),
       uploads: n('uploads'),

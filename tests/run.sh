@@ -8,7 +8,8 @@
 #   tests/run.sh              unit and container
 # DOCKER_ARGS passes extra options to docker run, for example a proxy. KEEP=1 leaves the demo servers running.
 # WORKERS is how many tests run at once, each with a demo server of its own. Without it, that depends on the processor.
-# SHARD=2/9 runs only the second of nine parts, and BUILT=1 uses the build that is already in dist. GitHub needs both.
+# SHARD=2/5 runs only the second of five parts, and BUILT=1 uses the build that is already in dist. GitHub needs both.
+# KEPT=1 starts from the accounts and library that the last run prepared, if they are there.
 set -e
 cd "$(dirname "$0")/.."
 
