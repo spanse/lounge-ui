@@ -220,9 +220,19 @@ test.describe('with a town', () => {
   });
 });
 
-test.describe('with a station from the library', () => {
+test.describe('without a music library', () => {
   test.use({ choices: { stations: 'library' } });
+  test('is only in the menu when it has internet radio', async ({ lounge }) => {
+    await lounge.open();
+    await expect(lounge.row('TV Channels')).toBeVisible();
+    await expect(lounge.row('Radio Player')).toHaveCount(0);
+    await lounge.openSettings();
+    await lounge.root.getByRole('group', { name: 'Radio Player' }).getByRole('button', { name: 'Mix' }).click();
+    await expect(lounge.row('Radio Player')).toBeVisible();
+  });
+});
 
+test.describe('with a station from the library', () => {
   test('goes on with the next song of the library when one ends', async ({ page, lounge }) => {
     const Now = Date.now(),
       song = (Id, Name, Start) => ({ Id, Name, Artist: 'Ada', Album: '', Start, End: Start + 60000, Picture: null }),
@@ -314,7 +324,7 @@ test.describe('the library', () => {
   });
 
   test.describe('played', () => {
-    test.use({ choices: { stations: 'library', town: TOWN } });
+    test.use({ choices: { stations: 'mix', town: TOWN } });
     const song = (lounge) => lounge.root.locator('.l-program h2');
     for (const way of ['as it is', 'made for the app'])
       test('plays ' + way + ', skips, and asks no other site', async ({ page, lounge }) => {

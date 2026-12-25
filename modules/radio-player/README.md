@@ -5,7 +5,7 @@ Stations made from the music in your library, and internet radio. **Radio Player
 - **Your stations:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too. They are in a guide like that of [TV Channels](../channels/README.md): the stations below each other, and their songs from left to right.
 - **Internet radio:** enter a town, anywhere in the world, and its stations are listed with those nearby. **Find a station** looks for one by its name in every country. What is chosen as a favourite comes first.
 
-**Radio Player** in Lounge's settings can leave only one of the two. Each account has its own choice, and an administrator can change it for someone else.
+**Radio Player** in Lounge's settings can leave only one of the two. With only **Your stations**, it is in the menu when there is a music library. Each account has its own choice, and an administrator can change it for someone else.
 
 ## Listening
 

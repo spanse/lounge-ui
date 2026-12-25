@@ -23,6 +23,7 @@ extend(
           s.music,
           s.played,
           s.onAir,
+          s.stations,
           s.prefs,
           s.phone,
           s.ultra,
@@ -112,8 +113,9 @@ extend(
             s.data.sets.size > 0 && row('sets', 'Collections', PARTS.sets),
             s.data.playlists.size > 0 && row('lists', 'Playlists', PARTS.lists),
             this.musicRow(s),
-            this.channelsRow(s),
-            this.radioRow(s),
+            // What the server has nothing for is left out. Internet radio needs nothing.
+            every.length > 0 && this.channelsRow(s),
+            (s.stations !== 'library' || s.data.music.length > 0) && this.radioRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
           !s.ultra &&
