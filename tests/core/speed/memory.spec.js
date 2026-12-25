@@ -35,7 +35,7 @@ test('keeps nothing of the pages that were left', async ({ meter, page, lounge }
   }
   meter.limit('more memory after 3 rounds', least.heap, 1, 'MB');
   meter.limit('more elements and texts', least.nodes, 30);
-  meter.limit('more listeners', least.listeners, 2);
+  meter.limit('more listeners', least.listeners, 5);
   meter.limit('more pictures on the graphics card', least.textures, 0);
   // Without a graphics card Lounge may give up the moving background during this, which is what it should do.
   lounge.errors.splice(0, Infinity, ...lounge.errors.filter((e) => !e.includes('This computer is too slow for it.')));

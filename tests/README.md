@@ -3,8 +3,8 @@
 | Kind | What it tests | Needs | Time |
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
-| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 8 minutes |
-| Speed | How much work Lounge is for a browser: downloads, memory and movement | The same as container | About 3 minutes |
+| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 10 minutes with four cores |
+| Speed | How much work Lounge is for a browser: downloads, memory and movement | The same as container | About 3 minutes with four cores |
 
 ```sh
 tests/run.sh unit
@@ -134,8 +134,9 @@ The container tests add a library of their own that is long enough for a channel
 
 - **Every worker has a demo server of its own**, so a test can change whatever it likes there. `WORKERS` is how many there are. Without it there is one for each core, and at most four. The speed tests have half of that.
 - A file whose tests share something that takes a while to make, such as the channels, stays on one worker: `test.describe.configure({ mode: 'default' })`.
-- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml). `SHARD=2/6 tests/run.sh container` runs one part.
+- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/9 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
 - **The moving background is off**, because without a graphics card the processor draws it and everything else waits. A test that is about it, or about what is in front of it, asks for it with `test.use({ moving: true })`.
+- **Files that need much of the processor are named in [playwright.config.js](playwright.config.js)**, and only two of their tests run at once. `tests/run.sh heavy` runs those, and `tests/run.sh light` the others.
 
 ## The demo server
 
@@ -144,7 +145,7 @@ The container tests add a library of their own that is long enough for a channel
 | To | Use |
 |---|---|
 | Keep the server after the tests | `KEEP=1 tests/run.sh container`, then open `http://localhost:8199`. The account and its password are in `support/server.js` |
-| Run some of the tests again | `cd tests && npx playwright test --project=container -g "phone"` |
+| Run some of the tests again | `cd tests && npx playwright test --project=light -g "phone"` |
 | Test another version of Jellyfin | `JELLYFIN=12.0 tests/run.sh container` |
 
 ## Adding a test
@@ -157,7 +158,7 @@ The container tests add a library of their own that is long enough for a channel
 - **Wait for something to happen**, never for a number of seconds.
 - Measure the page instead of comparing screenshots. Small differences between computers would make those fail for no reason.
 
-All of these run on every pull request.
+All of these run on every pull request, with the newest Jellyfin.
 
 ## Not tested here
 

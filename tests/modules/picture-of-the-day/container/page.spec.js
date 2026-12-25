@@ -4,8 +4,6 @@ import { expect, test } from '../../../support/page.js';
 import { stock } from './pictures.js';
 
 test.use({ moving: true, choices: { back: 'daily', subjects: ['aquarium'] } });
-// All on one server, as making what they need takes a while.
-test.describe.configure({ mode: 'default' });
 test.beforeAll(stock);
 
 const section = (lounge) => lounge.root.locator('.tuning section.day');

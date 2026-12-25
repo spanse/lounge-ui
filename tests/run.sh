@@ -2,13 +2,13 @@
 # Runs the tests.
 #   tests/run.sh unit         needs Docker or .NET 10, and Node 22. Takes a few seconds
 #   tests/run.sh container    needs Docker, Node 22 and Python 3. Builds Lounge, starts a demo server, tests it and removes it
-#   tests/run.sh moving       only those with the moving background, which needs much of the processor. still has the others
+#   tests/run.sh heavy        only the container tests that need much of the processor. light has the others
 #   tests/run.sh speed        needs the same. Measures how much work Lounge is for a browser
 #   tests/run.sh lint         needs Node 22. Finds mistakes in the JavaScript without running it
 #   tests/run.sh              unit and container
 # DOCKER_ARGS passes extra options to docker run, for example a proxy. KEEP=1 leaves the demo servers running.
 # WORKERS is how many tests run at once, each with a demo server of its own. Without it, that depends on the processor.
-# SHARD=2/6 runs only the second of six parts, and BUILT=1 uses the build that is already in dist. GitHub needs both.
+# SHARD=2/9 runs only the second of nine parts, and BUILT=1 uses the build that is already in dist. GitHub needs both.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 workers() {
   cores=$(getconf _NPROCESSORS_ONLN)
   most=4
-  case "$1" in moving | speed) most=2 ;; esac
+  case "$1" in heavy | speed) most=2 ;; esac
   [ "$cores" -gt "$most" ] && cores=$most
   echo "$cores"
 }
@@ -53,9 +53,9 @@ lint() {
 
 case "$1" in
   unit) unit ;;
-  container) server still moving ;;
-  still | moving | speed) server "$1" ;;
+  container) server light heavy ;;
+  light | heavy | speed) server "$1" ;;
   lint) lint ;;
-  '') unit && server still moving ;;
-  *) echo "Use unit, container, still, moving, speed or lint, or nothing for unit and container." >&2 && exit 2 ;;
+  '') unit && server light heavy ;;
+  *) echo "Use unit, container, light, heavy, speed or lint, or nothing for unit and container." >&2 && exit 2 ;;
 esac

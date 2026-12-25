@@ -1,15 +1,18 @@
 import { defineConfig } from '@playwright/test';
 import { ADMIN, URL, signedIn } from './support/server.js';
 
-// Container tests that have the moving background on. The processor draws it here, so fewer of them can run at once.
-const MOVING = ['themes/container/{acceleration,files,look}', 'picture-of-the-day/container/page'].map((f) => `**/${f}.spec.js`);
+// Container tests that need much of the processor, which draws everything here: the moving background, and a library of 2,000
+// titles that fly about. Fewer of these can run at once.
+const HEAVY = ['core/container/browse', 'themes/container/{acceleration,files,look}', 'picture-of-the-day/container/page'].map(
+  (f) => `**/${f}.spec.js`,
+);
 // Packing the files of Jellyfin's page for every test is a third of what the server does.
 const use = { extraHTTPHeaders: { 'Accept-Encoding': 'identity' } };
 
 export default defineConfig({
   projects: [
-    { name: 'still', testMatch: '**/container/*.spec.js', testIgnore: MOVING, use },
-    { name: 'moving', testMatch: MOVING, workers: 2, use },
+    { name: 'light', testMatch: '**/container/*.spec.js', testIgnore: HEAVY, use },
+    { name: 'heavy', testMatch: HEAVY, workers: 2, use },
     { name: 'speed', testMatch: '**/speed/*.spec.js', workers: 2, timeout: 120000 },
   ],
   globalSetup: './support/setup.js',

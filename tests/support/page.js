@@ -37,7 +37,8 @@ export const test = base.extend({
     if (moving) await page.addInitScript(() => (window.LoungeTankAnyway = true));
     if (gpu) await withGpu(page);
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    // This one comes from Jellyfin's own page, when it is left while it is still being made.
+    page.on('pageerror', (e) => /scrollHandler is not a function/.test(e.message) || errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));
     await use(new Lounge(page, errors));
     // What the page still asks for when a test ends is no mistake.
