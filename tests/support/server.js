@@ -20,8 +20,11 @@ export const VIEWER = { name: 'viewer', password: 'lounge-tests' };
 /** Where the browser finds an account that is signed in. */
 export const signedIn = (who, n = nth) => `.auth/${n}-${who.name}.json`;
 
-export async function call(path, { token, method = 'GET', body, at = URL } = {}) {
-  const who = 'MediaBrowser Client="Lounge tests", Device="tests", DeviceId="tests", Version="1"' + (token ? `, Token="${token}"` : '');
+const DEVICE = { client: 'Lounge tests', name: 'tests', id: 'tests' };
+export async function call(path, { token, method = 'GET', body, at = URL, device = DEVICE } = {}) {
+  const who =
+    `MediaBrowser Client="${device.client}", Device="${device.name}", DeviceId="${device.id}", Version="1"` +
+    (token ? `, Token="${token}"` : '');
   const answer = await fetch(at + path, {
     method,
     headers: { Authorization: who, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
@@ -39,23 +42,23 @@ export async function call(path, { token, method = 'GET', body, at = URL } = {})
 
 // Signing in is slow on purpose, and every test does it a few times.
 const known = new Map();
-export async function signIn(who, at = URL) {
-  const key = who.name + at,
+export async function signIn(who, at = URL, device = DEVICE) {
+  const key = [who.name, at, device.id].join(),
     { token, id } = known.get(key) || {};
   if (token && (await call('/Users/Me', { token, at })).status === 200) return { token, id };
-  known.set(key, await signInAgain(who, at));
+  known.set(key, await signInAgain(who, at, device));
   return known.get(key);
 }
-async function signInAgain({ name, password }, at) {
-  const { status, data } = await call('/Users/AuthenticateByName', { method: 'POST', body: { Username: name, Pw: password }, at });
+async function signInAgain({ name, password }, at, device) {
+  const { status, data } = await call('/Users/AuthenticateByName', { method: 'POST', body: { Username: name, Pw: password }, at, device });
   if (status !== 200) throw new Error('Could not sign in as ' + name + ': ' + status);
   return { token: data.AccessToken, id: data.User.Id };
 }
 
 export async function until(what, ready, seconds = 90) {
-  for (let i = 0; i < seconds; i++) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end;) {
     if (await ready().catch(() => false)) return;
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error('Waited too long for ' + what + '.');
 }
