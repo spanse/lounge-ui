@@ -7,9 +7,14 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const make = (kept) =>
   run(
     ['core/page/sounds.js', ...everything()],
-    'waysTo tuner habits distance',
+    'waysTo waysToSong tuner habits distance',
     {},
-    { accessToken: () => 'key', ajax: async () => ({}) },
+    {
+      accessToken: () => 'key',
+      deviceId: () => 'device',
+      ajax: async () => ({}),
+      getUrl: (path, q) => path + '?' + new URLSearchParams(q),
+    },
     kept,
   );
 const { waysTo } = make();
@@ -32,6 +37,15 @@ test('leaves lists of files to the server, unless the browser can play them', ()
   const station = { Feeds: [feed('a', { Hls: true })] };
   assert.deepEqual(plain(waysTo(station, false, false)), [{ through: 'a' }]);
   assert.deepEqual(plain(waysTo(station, false, true)), [{ url: 'http://radio/a' }, { through: 'a' }]);
+});
+
+test('joins a song of the library where it is now, as it is or made for this app', () => {
+  const { waysToSong } = make(),
+    [file, made] = waysToSong({ Id: 'a', Start: 1000 }, 61000);
+  assert.match(file.url, /^Audio\/a\/stream\?.*static=true#t=60$/);
+  assert.match(made.url, /^Audio\/a\/stream\.mp3\?.*startTimeTicks=600000000&/);
+  // The next one is heard in full.
+  assert.doesNotMatch(waysToSong({ Id: 'b', Start: 1000 }, 0)[0].url, /#/);
 });
 
 test('says how far away a station is as people there do', () => {

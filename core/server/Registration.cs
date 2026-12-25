@@ -23,6 +23,7 @@ public class Registration : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IStartupFilter, Reports>();
         serviceCollection.AddSingleton<Preview>();
         serviceCollection.AddSingleton<RadioService>();
+        serviceCollection.AddSingleton<MusicService>();
         serviceCollection.AddSingleton<Relay>();
     }
 }

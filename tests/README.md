@@ -136,14 +136,15 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
 
-## Modules: RadioPlayer
+## Modules: Radio Player
 
 | File | What it covers |
 |---|---|
 | [unit/RadioDirectoryTests.cs](modules/radio-player/unit/RadioDirectoryTests.cs) | Finding towns and stations, their names, and several entries of one station, with made-up answers |
+| [unit/MusicStationsTests.cs](modules/radio-player/unit/MusicStationsTests.cs) | Which stations small and large music libraries get, and what is on them when |
 | [unit/RelayTests.cs](modules/radio-player/unit/RelayTests.cs) | What the server may pass on, and what ffmpeg is told |
 | [unit/page.test.mjs](modules/radio-player/unit/page.test.mjs) | The ways to play a station, the volume, and the town |
-| [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Choosing a town, playing, going on in the library, making way for a film, and phones |
+| [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Stations from a real music library, choosing a town, playing, going on in the library, making way for a film, and phones |
 
 No other site is contacted, so whether the real stations can be heard is checked by hand.
 

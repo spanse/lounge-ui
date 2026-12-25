@@ -23,16 +23,25 @@ test('takes only values that Lounge knows', () => {
 });
 
 test('leaves out double clicks until told otherwise, and ignores a time out of bounds', () => {
-  assert.deepEqual(plain(habits({})), { single: true, wait: 200, ultra: false, town: null });
+  assert.deepEqual(plain(habits({})), { single: true, wait: 200, ultra: false, town: null, stations: 'mix' });
   assert.deepEqual(plain(habits({ single: false, wait: 1000, ultra: true })), {
     single: false,
     wait: 1000,
     ultra: true,
     town: null,
+    stations: 'mix',
   });
-  assert.deepEqual(plain(habits({ single: 0, wait: 60000, ultra: 'yes' })), { single: true, wait: 200, ultra: false, town: null });
-  assert.deepEqual(plain(habits({ wait: 100 })), { single: true, wait: 200, ultra: false, town: null });
-  for (const k of ['single', 'wait', 'ultra', 'town']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
+  assert.deepEqual(plain(habits({ single: 0, wait: 60000, ultra: 'yes' })), {
+    single: true,
+    wait: 200,
+    ultra: false,
+    town: null,
+    stations: 'mix',
+  });
+  assert.deepEqual(plain(habits({ wait: 100 })), { single: true, wait: 200, ultra: false, town: null, stations: 'mix' });
+  assert.equal(habits({ stations: 'library' }).stations, 'library');
+  assert.equal(habits({ stations: 'all' }).stations, 'mix');
+  for (const k of ['single', 'wait', 'ultra', 'town', 'stations']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
 });
 
 test('gives the subjects the name they have on the server', () => {

@@ -1,6 +1,11 @@
-# RadioPlayer
+# Radio Player
 
-The radio stations of a town, played in Lounge. Enter a town, anywhere in the world, and its stations are listed with those nearby. **RadioPlayer** is in the menu, below TV Channels.
+Stations made from the music in your library, and the radio stations of your town. **Radio Player** is in the menu, below TV Channels.
+
+- **From your library:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too.
+- **Public radio:** enter a town, anywhere in the world, and its stations are listed with those nearby.
+
+**Radio Player** in Lounge's settings chooses which of them there are: a mix of both, only public radio, or only your library. Each account has its own choice, and an administrator can change it for someone else.
 
 ## Listening
 
@@ -8,6 +13,7 @@ The radio stations of a town, played in Lounge. Enter a town, anywhere in the wo
 |---|---|
 | A station | Plays it |
 | Stop, Play | Stops it, and starts it again at what is on now |
+| Skip | Goes on to the next song, on stations from your library |
 | Volume | For the radio only, and kept on each device. Phones use their own buttons |
 | Change town | Looks for another town. The town follows the account to its other devices |
 
@@ -15,7 +21,30 @@ The radio stations of a town, played in Lounge. Enter a town, anywhere in the wo
 - **It makes way for a film.** Whatever starts to play in Jellyfin stops it.
 - When the connection breaks, it is made again. If that does not help, the page says that the station cannot be played.
 
-## How Stations Are Found
+## Stations From Your Library
+
+As with TV Channels, a station is always on: it starts with the song that is on now, at the point it has reached, and everyone who may hear the same music hears the same. What is played this way does not count as played in Jellyfin.
+
+| Station | What it plays | How many |
+|---|---|---|
+| Lounge Mix | Everything but holiday music, music for children and what is spoken. Needs 3 songs | 1 |
+| Kinds, such as Rock or Jazz & Blues | Genres that belong together, also in German, French, Spanish, Italian, Dutch and Portuguese | Up to 10 |
+| Decades, such as The 80s | By the year of the song | Up to 7 |
+| Both, such as 80s Rock | A kind in a decade | Up to 5 |
+| Genres of your own | Under the name that your library gives them | Up to 7 |
+| New Arrivals | Added in the last 60 days | 1 |
+| Holidays | From November 20 to the end of December | 1 |
+| For Children | Children's music | 1 |
+| Playlists | Each one with 3 songs or more that the account may see, in a mixed order | All |
+
+- Except for Lounge Mix and playlists, a station needs 20 songs, an hour and 4 artists. There are up to 24, without playlists. One that is nearly the same as another is left out.
+- One artist is never a station, and has no more than a third of one.
+- Every song is heard once before any comes back, and about half of the others are always heard in between.
+- Songs under 30 seconds or over 20 minutes are left out.
+- Stations follow the library: new ones are made when somebody opens Radio Player and the last ones are 15 minutes old.
+- **To choose an album or an artist,** open the music library under More in Jellyfin. Jellyfin's own player then plays it.
+
+## How Public Stations Are Found
 
 | Source | What it is used for | Needs |
 |---|---|---|
@@ -30,11 +59,16 @@ The radio stations of a town, played in Lounge. Enter a town, anywhere in the wo
 
 ## How It Is Played
 
+A song of the library is played as the file is. When the app cannot play its format, Jellyfin turns it into MP3, which needs an account that may transcode audio.
+
+A public station is played in one of two ways:
+
 1. **Directly**, from the station to this device. On a page with https, the station is asked for https as well.
 2. **Through the server**, when the first way does not work: the app lacks the format, or the station has no https. Jellyfin's ffmpeg turns it into Opus, or MP3 where Opus cannot be played. This needs an account that may transcode audio, and 10 can listen this way at once.
 
 ## On the Server
 
+- With **Your library** in the settings, no other site is asked.
 - The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, and nothing about the account.
 - Radio Browser is told when a station is played, as it asks for. That is how it knows which ones are popular.
 - To play directly, a device contacts the station itself, as any radio app does.
@@ -44,6 +78,8 @@ The radio stations of a town, played in Lounge. Enter a town, anywhere in the wo
 
 | Folder or file | What it is |
 |---|---|
+| [server/MusicStations.cs](server/MusicStations.cs) | Makes stations out of songs, and works out what is on |
+| [server/MusicService.cs](server/MusicService.cs) | Reads the music that an account may hear |
 | [server/RadioDirectory.cs](server/RadioDirectory.cs) | Asks the sources, tells towns apart, and puts the entries of one station together |
 | [server/RadioService.cs](server/RadioService.cs) | Remembers the answers, and which addresses may be passed on |
 | [server/Relay.cs](server/Relay.cs) | Passes a station on with ffmpeg |

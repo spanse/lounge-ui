@@ -130,6 +130,7 @@ extend(
             this.themeSettings(),
             this.viewSettings(),
             this.soundSettings(),
+            this.radioSettings(),
             !guest && ownPlayer.choice() && this.playerSettings(),
             this.backgroundSettings(),
           ),

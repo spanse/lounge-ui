@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -10,11 +11,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Lounge.RadioPlayer;
 
-/// <summary>Finds radio stations near a town, and passes on those that an app cannot play by itself.</summary>
+/// <summary>The stations from the account's own music, and those near a town. Passes on those that an app cannot play by itself.</summary>
 [ApiController]
 [Route("Lounge/Radio")]
 [Authorize]
-public class RadioController(RadioService radio, Relay relay, IUserManager users, ILogger<RadioController> logger) : ControllerBase
+public class RadioController(RadioService radio, MusicService music, Relay relay, IUserManager users, ILogger<RadioController> logger) : ControllerBase
 {
     /// <summary>Towns with this name.</summary>
     [HttpGet("Places")]
@@ -37,6 +38,29 @@ public class RadioController(RadioService radio, Relay relay, IUserManager users
         }
 
         return await Try(() => radio.Stations(new Place(town, region, null, code.ToUpperInvariant(), lat, lon), stop), stop).ConfigureAwait(false);
+    }
+
+    /// <summary>The stations that are made from the library, and the account's playlists with music.</summary>
+    [HttpGet("Library")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<object>> Library()
+        => Me is { } me && me.HasPermission(PermissionKind.EnableMediaPlayback) ? Ok(await music.Stations(me).ConfigureAwait(false)) : Forbid();
+
+    /// <summary>What is on one of those now, or after the last song that the page knows of.</summary>
+    [HttpGet("Library/Songs")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<object>> Songs([FromQuery] string? key, [FromQuery] long? after)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (Me is not { } me || !me.HasPermission(PermissionKind.EnableMediaPlayback))
+        {
+            return Forbid();
+        }
+
+        return await music.Songs(me, key ?? string.Empty, after).ConfigureAwait(false) is { } songs ? Ok(songs) : NotFound();
     }
 
     /// <summary>Tells the directory that a station is played. Nothing depends on whether that works.</summary>
@@ -65,8 +89,7 @@ public class RadioController(RadioService radio, Relay relay, IUserManager users
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult> Listen(Guid id, [FromQuery] bool mp3, CancellationToken stop)
     {
-        var me = Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var mine) ? users.GetUserById(mine) : null;
-        if (me is null || !me.HasPermission(PermissionKind.EnableMediaPlayback) || !me.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding))
+        if (Me is not { } me || !me.HasPermission(PermissionKind.EnableMediaPlayback) || !me.HasPermission(PermissionKind.EnableAudioPlaybackTranscoding))
         {
             return Forbid();
         }
@@ -119,6 +142,8 @@ public class RadioController(RadioService radio, Relay relay, IUserManager users
 
         return new EmptyResult();
     }
+
+    private User? Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? users.GetUserById(id) : null;
 
     private static bool Expected(Exception e) => e is HttpRequestException or KeyRefusedException or JsonException or OperationCanceledException;
 

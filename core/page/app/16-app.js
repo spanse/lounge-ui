@@ -39,7 +39,7 @@ class App extends Component {
       shown: PAGE,
       curator: false,
       guide: false, // whether the TV channels are open
-      radio: false, // whether the RadioPlayer is open
+      radio: false, // whether the Radio Player is open
       onAir: '', // what the radio does, so that the page and the menu follow it
       prefs: asked(),
       undone: null, // the changes to a theme that were just taken back

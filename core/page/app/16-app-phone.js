@@ -45,7 +45,7 @@ extend(
               : s.guide
                 ? 'TV Channels'
                 : s.radio
-                  ? 'RadioPlayer'
+                  ? 'Radio Player'
                   : this.heading();
       return h(
         'header',

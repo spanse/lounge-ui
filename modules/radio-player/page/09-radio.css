@@ -1,4 +1,4 @@
-/* RadioPlayer: what plays at the top, and the stations below it. */
+/* Radio Player: what plays at the top, and the stations below it. */
 #lounge .bar .l-change,
 #lounge .l-strip .l-change {
   flex: none;
@@ -23,7 +23,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  height: 200px;
+  height: 216px;
   margin: 8px 32px 12px 0;
 }
 #lounge .l-dial {
@@ -43,10 +43,16 @@
 }
 #lounge .l-dial.l-large {
   width: 200px;
-  height: 176px;
+  height: 200px;
   margin-right: 28px;
   border-radius: 20px;
+  overflow: hidden;
   font: 600 60px/1 var(--big);
+}
+#lounge .l-dial img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 #lounge .l-dial.l-live {
   box-shadow:
@@ -72,6 +78,11 @@
   font-weight: 700;
   line-height: 26px;
 }
+#lounge .l-tuner p.l-song {
+  color: inherit;
+  font-size: 18px;
+  font-weight: 400;
+}
 #lounge .l-tuner p.l-bad {
   color: #ffb3a8;
 }
@@ -90,8 +101,19 @@
 #lounge .l-tuner .acts .play {
   flex: none;
   justify-content: center;
-  width: 190px;
+  width: 170px;
   height: 56px;
+  margin: 0 12px 0 0;
+  border-radius: 28px;
+}
+#lounge .l-tuner .acts .l-skip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 56px;
+  padding: 0;
   margin: 0 24px 0 0;
   border-radius: 28px;
 }
@@ -226,9 +248,10 @@
 }
 @media (max-height: 760px) {
   #lounge .app:not(.l-phone) .l-tuner {
-    height: 160px;
+    height: 176px;
   }
   #lounge .app:not(.l-phone) .l-dial.l-large {
-    height: 144px;
+    width: 160px;
+    height: 160px;
   }
 }
