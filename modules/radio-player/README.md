@@ -17,7 +17,7 @@ Stations made from the music in your library, and internet radio. **Radio Player
 | Skip | Goes on to the next song, on your stations |
 | Earlier, Now, Later | Moves the guide by a quarter of an hour, up to an hour and a half ahead. The arrow keys go from one song or station to the next |
 | Favourite | Keeps a station of internet radio at the top. Up to 60 for each account, on all its devices |
-| Set Location | Looks for a town, written as `Town, Province`. A state, region or country works too, also as people there write it: `Springfield, IL`, `Rome, Italy` or `München, Bayern`. The town follows the account to its other devices |
+| Set Location | Looks for a town, written as `Town, Province`. A state, region or country works too, and so do most short names: `Springfield, IL` or `Rome, Italy`. The town follows the account to its other devices |
 
 - **The line down the guide is the time now,** and what is on now has a colour of its own.
 - **After Skip you are ahead of the guide.** The top of the page always says what you hear.

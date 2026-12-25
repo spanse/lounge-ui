@@ -41,61 +41,28 @@ public sealed class RadioDirectoryTests
         Assert.Contains("name=springfield", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
     }
 
-    // Open-Meteo only knows names, and finds nothing for "Springfield, Illinois".
+    // Open-Meteo knows "Springfield, IL", but nothing without the comma or with a region that is not one.
     [Theory]
-    [InlineData("Springfield", "Illinois|Missouri|Queensland")]
-    [InlineData("Springfield, Illinois", "Illinois")]
-    [InlineData("springfield,IL", "Illinois")]
-    [InlineData("Springfield, IL, USA", "Illinois")]
-    [InlineData("Springfield Illinois", "Illinois")]
-    [InlineData("Springfield, United States", "Illinois|Missouri")]
-    [InlineData("Springfield, QLD", "Queensland")]
-    [InlineData("Springfield, Atlantis", "Illinois|Missouri|Queensland")]
-    [InlineData("Saskatoon, Saskatchewan", "Saskatchewan")]
-    [InlineData("Saskatoon, SK", "Saskatchewan")]
-    [InlineData("Saskatoon, Sask.", "Saskatchewan")]
-    [InlineData("Saskatoon SK", "Saskatchewan")]
-    [InlineData("Montréal, QC", "Quebec")]
-    [InlineData("Montreal, Québec", "Quebec")]
-    [InlineData("Munich, Germany", "Bavaria")]
-    [InlineData("München, Bayern", "Bavaria")]
-    [InlineData("München, Deutschland", "Bavaria")]
-    [InlineData("Köln, NRW", "North Rhine-Westphalia")]
-    [InlineData("Bath, UK", "England")]
-    [InlineData(" , ", "")]
-    [InlineData("Nowhere Special", "")]
-    public async Task A_town_can_say_where_it_is(string words, string regions)
+    [InlineData("Springfield, IL", "Springfield, IL")]
+    [InlineData("Springfield, UK", "Springfield, United Kingdom|Springfield")]
+    [InlineData("Springfield IL", "Springfield IL|Springfield, IL")]
+    [InlineData("New Springfield South Wales", "New Springfield South Wales|New Springfield South, Wales|New Springfield, South Wales")]
+    [InlineData("Springfield, Atlantis", "Springfield, Atlantis|Springfield")]
+    [InlineData(", IL", ", IL")]
+    public async Task A_town_can_say_where_it_is(string words, string asked)
     {
-        (string Name, string Own, string Region, string OwnRegion, string Code, string Country, string OwnCountry)[] towns =
-        [
-            ("Springfield", "", "Illinois", "", "US", "United States", ""), ("Springfield", "", "Missouri", "", "US", "United States", ""),
-            ("Springfield", "", "Queensland", "", "AU", "Australia", ""), ("Saskatoon", "", "Saskatchewan", "", "CA", "Canada", ""),
-            ("Montreal", "Montréal", "Quebec", "Québec", "CA", "Canada", ""), ("Munich", "München", "Bavaria", "Bayern", "DE", "Germany", "Deutschland"),
-            ("Cologne", "Köln", "North Rhine-Westphalia", "Nordrhein-Westfalen", "DE", "Germany", "Deutschland"), ("Bath", "", "England", "", "GB", "United Kingdom", "")
-        ];
-        _internet.On(Geo, (request, _) =>
+        string[] known = ["Springfield", "Springfield, IL", "New Springfield, South Wales"];
+        _internet.On(Geo, (request, _) => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
-            string Say(string english, string own) => query["language"] == "de" && own.Length > 0 ? own : english;
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(JsonSerializer.Serialize(new
-                {
-                    results = towns.Select((t, i) => (Town: t, Id: i)).Where(t => new[] { t.Town.Name, t.Town.Own }.Contains(query["name"], StringComparer.OrdinalIgnoreCase)).Select(t => new
-                    {
-                        id = t.Id,
-                        name = Say(t.Town.Name, t.Town.Own),
-                        latitude = 10.0 + t.Id,
-                        longitude = 10.0,
-                        feature_code = "PPL",
-                        country_code = t.Town.Code,
-                        country = Say(t.Town.Country, t.Town.OwnCountry),
-                        admin1 = Say(t.Town.Region, t.Town.OwnRegion)
-                    })
-                }))
-            };
+            Content = new StringContent(known.Contains(Name(request.RequestUri!))
+                ? """{"results":[{"name":"Springfield","latitude":39.80172,"longitude":-89.64371,"feature_code":"PPLA","country_code":"US","country":"United States","admin1":"Illinois"}]}"""
+                : "{}")
         });
-        Assert.Equal(regions, string.Join('|', (await Directory.Places(words, CancellationToken.None)).Select(p => p.Region)));
+        var found = await Directory.Places(words, CancellationToken.None);
+        Assert.Equal(asked, string.Join('|', _internet.Asked.Select(a => Name(new Uri(a.Url)))));
+        Assert.Equal(words.StartsWith(',') ? 0 : 1, found.Count);
+
+        static string? Name(Uri url) => System.Web.HttpUtility.ParseQueryString(url.Query)["name"];
     }
 
     [Fact]
