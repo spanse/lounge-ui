@@ -35,6 +35,13 @@
   width: 240px;
   margin: 0 8px 0 14px !important;
 }
+/* Quality, while it is not Auto. 16-channel-quality.js opens the menu for it, and Options is not seen on the way. */
+.lounge-channel.lounge-graded #videoOsdPage .buttons > button.btnVideoOsdSettings:not(.hide) {
+  display: inline-flex !important;
+}
+.lounge-grading .actionSheet {
+  visibility: hidden !important;
+}
 /* Phones and tablets have buttons of their own for how loud it is, and many do not let a page change it. */
 .lounge-channel .volumeButtons.hide .osdVolumeSliderContainer,
 .lounge-channel.lounge-touch .osdVolumeSliderContainer {
@@ -150,5 +157,22 @@
   .l-tv-notes {
     top: 76px;
     right: 16px;
+  }
+}
+/* A phone on its side: all of its buttons have to fit. */
+@media (max-height: 499px) {
+  .l-tv-notes {
+    top: 12px;
+  }
+  .l-tv-note {
+    padding: 12px 18px 4px;
+    font-size: 16px;
+  }
+  .l-tv-note p {
+    margin: 4px 0 10px;
+  }
+  .l-tv-note button {
+    min-height: 44px;
+    margin-bottom: 8px;
   }
 }

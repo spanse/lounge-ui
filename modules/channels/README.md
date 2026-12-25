@@ -19,7 +19,8 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 - The film or episode itself is played, by the same player as always, so quality, audio and subtitles are the same as from the library.
 - **While a channel plays there are few controls:** audio, subtitles, the volume, and **Return to Program Guide (Back)**. A click on the picture or a key does not pause or move it, and a double click still changes to full screen. If something else pauses it, such as a phone call, a Play button appears.
 - **Nobody is moved back to the schedule.** The player joins at the right point and then goes on like any other. A slow start or a freeze leaves the viewer that far behind, and the next program still starts from its beginning.
-- **A small window says when a channel keeps stopping,** after 6 seconds of freezing within 2 minutes. It stays for 15 seconds, and can pause the channel for 30 seconds, so that more of it is loaded first.
+- **A small window says when a channel keeps stopping,** after 15 seconds of freezing within 2 minutes. It stays for 15 seconds, and can pause the channel for 30 seconds, so that more of it is loaded first. **Lower quality** opens Jellyfin's own menu for it.
+- **A Quality button is beside audio and subtitles while the quality is not Auto.** Jellyfin remembers the quality for everything that is played on the device, so films have it too. An account that may not have videos converted does not get this choice.
 - **Every program starts in the account's own language**, which is its preferred audio language in Jellyfin's settings, or English. Without that audio it is in English, and without both as the file has it. Subtitles are only on when the audio is in another language than the account's, and there are some in the account's language. Something else can be chosen for one program at a time.
 
 ## Reminders
@@ -124,5 +125,6 @@ These are made from what a library has a lot of. Each is a group of titles, list
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page |
 | [page/16-channels.js](page/16-channels.js) | The guide, and what the player leaves out while a channel is on |
 | [page/16-channel-lag.js](page/16-channel-lag.js) | Sees that a channel keeps stopping |
+| [page/16-channel-quality.js](page/16-channel-quality.js) | Opens Jellyfin's menu for the quality |
 | [page/16-channel-notes.js](page/16-channel-notes.js) | The small windows, and the reminders |
 | [tests](../../tests/README.md#modules-tv-channels) | The schedule, the guide, and joining a channel on a real server |

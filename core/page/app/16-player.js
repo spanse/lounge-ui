@@ -134,12 +134,13 @@ const player = {
     if (player.channel) {
       document.documentElement.classList.toggle('lounge-paused', tuned.paused());
       tuned.tell();
+      grade.tell();
     }
     PLAYER.forEach(([where, usual, pic, mark, other, otherPic]) => {
       const box = where.startsWith('.osdHeader') ? document : page,
         button = box && box.querySelector(where);
       if (!button) return;
-      const name = player.channel && usual === 'Back' ? 'Return to Program Guide (Back)' : usual,
+      const name = (player.channel && { Back: 'Return to Program Guide (Back)', Options: 'Quality' }[usual]) || usual,
         now = mark && button.querySelector(mark) ? [other, otherPic] : [name, pic],
         key = now.join() + player.theme;
       let label = button.querySelector('.l-named-button');

@@ -448,13 +448,63 @@ test('says when a channel keeps stopping, and can pause it for a moment', async 
   // As if nothing more came in.
   await video(page).evaluate((v) => (v.playbackRate = 0));
   await expect(popup).toContainText('This channel keeps stopping', LONG);
-  await expect(popup.getByRole('button')).toHaveText(['Pause for 30 seconds to smooth out playback', 'Close']);
+  await expect(popup.getByRole('button')).toHaveText(['Pause for 30 seconds to smooth out playback', 'Lower quality', 'Close']);
   await popup.getByRole('button', { name: 'Pause for 30 seconds' }).click();
   await expect(popup).toContainText('Paused for');
   await expect.poll(paused).toBe(true);
   // It goes on by itself.
   await expect(popup).toHaveCount(0, { timeout: 40000 });
   await expect.poll(paused).toBe(false);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('can lower the quality of a channel that keeps stopping, with Jellyfin’s own menu, until it is Auto again', async ({ lounge }) => {
+  test.slow();
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    popup = page.locator('.l-tv-note'),
+    quality = page.locator('#videoOsdPage .btnVideoOsdSettings'),
+    entries = page.locator('.actionSheet [data-id]'),
+    seen = () => page.evaluate(() => window.optionsSeen);
+  // Options may never be seen on the way to its menu for quality.
+  await page.evaluate(() => {
+    const look = () => {
+      const entry = document.querySelector('.actionSheet [data-id="quality"]');
+      if (entry && getComputedStyle(entry).visibility !== 'hidden') window.optionsSeen = true;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  await expect(quality).toBeHidden();
+  await video(page).evaluate((v) => (v.playbackRate = 0));
+  await expect(popup).toBeVisible(LONG);
+  // All of it fits on a phone on its side.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 740, height: 360 });
+  const box = await popup.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(360);
+  await page.setViewportSize(size);
+  await popup.getByRole('button', { name: 'Lower quality' }).click();
+  await expect(entries.filter({ hasText: '420 kbps' })).toBeVisible();
+  // The menu is at the button, and not in a corner.
+  expect((await page.locator('.actionSheet').boundingBox()).x).toBeGreaterThan(200);
+  const asked = page.waitForRequest((r) => /PlaybackInfo/.test(r.url()) && r.method() === 'POST');
+  await entries.filter({ hasText: '420 kbps' }).click();
+  expect((await asked).postDataJSON().MaxStreamingBitrate).toBe(420000);
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+  // It is there for as long as the quality is lowered.
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await expect(quality).toBeVisible();
+  await expect(quality).toContainText('Quality');
+  await quality.click();
+  await entries.filter({ hasText: 'Auto' }).click();
+  await expect(quality).toBeHidden();
+  expect(await seen()).toBe(undefined);
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
   await page.goBack();
   await expect(root.locator('.l-guide')).toBeVisible();
 });
