@@ -21,7 +21,7 @@ public class PreviewTests
     public void ItIsSilentAndEnds()
     {
         var all = For();
-        Assert.Contains("-an", all);
+        Assert.DoesNotContain(all, a => a.StartsWith("0:a", StringComparison.Ordinal));
         Assert.Equal("180", all[all.IndexOf("-t") + 1]);
         Assert.Equal("1", all[all.IndexOf("-readrate") + 1]);
     }

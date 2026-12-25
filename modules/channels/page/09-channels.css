@@ -121,7 +121,7 @@
   height: 100%;
   background: var(--acc);
 }
-#lounge .l-plot {
+#lounge .l-program .l-plot {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -355,7 +355,7 @@
   #lounge .app:not(.l-phone) .l-program {
     height: 206px;
   }
-  #lounge .app:not(.l-phone) .l-plot {
+  #lounge .app:not(.l-phone) .l-program .l-plot {
     display: none;
   }
   #lounge .app:not(.l-phone) .l-still-picture {

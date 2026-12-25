@@ -102,10 +102,12 @@ const tuned = {
     if (!want) return;
     const wait = (time) => new Promise((done) => setTimeout(done, time)),
       still = () => tuned.item === id && player.channel;
-    try {
-      // One after the other: Jellyfin can load the film again for the first, and would then undo the second.
-      let sent = '';
-      for (let i = 0; i < 40 && still(); i++) {
+    // One after the other: Jellyfin can load the film again for the first, and would then undo the second. While it does that, or just
+    // after the channel was left, there is no player to tell.
+    let sent = '',
+      error = null;
+    for (let i = 0; i < 40 && still(); i++) {
+      try {
         const own = await ownSession(),
           is = own && own.NowPlayingItem && plainId(own.NowPlayingItem.Id) === id && own.PlayState;
         if (is) {
@@ -113,18 +115,18 @@ const tuned = {
             wrong = audio || ((is.SubtitleStreamIndex == null ? -1 : is.SubtitleStreamIndex) !== want.Subtitles && 'Subtitle');
           if (!wrong) return;
           if (wrong !== sent && still()) {
-            sent = wrong;
             const Index = String(audio ? want.Audio : want.Subtitles);
             await tuned.set('Set' + wrong + 'StreamIndex', Index, own.Id);
+            sent = wrong;
           }
         }
-        await wait(500);
+        error = null;
+      } catch (e) {
+        error = e;
       }
-    } catch (e) {
-      // The channel can have been left just then.
       await wait(500);
-      if (still()) console.warn('Lounge could not choose the audio and subtitles.', e);
     }
+    if (error && still()) console.warn('Lounge could not choose the audio and subtitles.', error);
   },
   listen(on) {
     const each = on ? 'addEventListener' : 'removeEventListener';
@@ -164,7 +166,7 @@ const SLIDE = 420; // how long the guide takes to its new time
 class Channels extends Component {
   constructor(props) {
     super(props);
-    // The guide is as it was left when it is opened again.
+    // When it is opened again, the guide is on the same channel, at what is on now.
     this.state = {
       data: null,
       error: false,
@@ -191,8 +193,8 @@ class Channels extends Component {
     clearTimeout(this.telling);
     clearTimeout(this.resting);
     cancelAnimationFrame(this.sliding);
-    const { data, from, channel, start } = this.state;
-    Object.assign(this.props.was, { data, from, channel, start });
+    const { data, channel } = this.state;
+    Object.assign(this.props.was, { data, channel });
   }
   componentDidUpdate(_, was) {
     const { from, channel, start } = this.state;

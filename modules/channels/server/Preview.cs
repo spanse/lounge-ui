@@ -86,7 +86,10 @@ public sealed class Preview(IMediaEncoder encoder, IMediaSourceManager media, IS
         Interlocked.Decrement(ref _running);
     }
 
-    /// <summary>What ffmpeg is told.</summary>
+    /// <summary>
+    /// What ffmpeg is told. The sound is silence that takes up room: browsers wait for the next 32 kB before they show anything, and a dark scene
+    /// would take many seconds to fill that.
+    /// </summary>
     public static IReadOnlyList<string> Arguments(string path, TimeSpan at, bool hdr, bool fast) =>
     [
         "-hide_banner", "-loglevel", "quiet", "-nostdin",
@@ -94,9 +97,11 @@ public sealed class Preview(IMediaEncoder encoder, IMediaSourceManager media, IS
         "-readrate", "1", "-readrate_initial_burst", "4",
         "-ss", at.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
         "-protocol_whitelist", "file", "-i", "file:" + path,
-        "-t", "180", "-map", "0:v:0", "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
+        "-f", "lavfi", "-readrate", "1", "-readrate_initial_burst", "4", "-i", "anullsrc=r=48000:cl=stereo",
+        "-t", "180", "-map", "0:v:0", "-map", "1:a:0", "-shortest", "-map_metadata", "-1", "-map_chapters", "-1",
         "-vf", "scale=640:-2:flags=fast_bilinear" + (hdr ? ",tonemapx=tonemap=bt2390:format=yuv420p" : ",format=yuv420p"),
         "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "1000k", "-g", "48", "-threads", "2",
+        "-c:a", "libopus", "-vbr", "off", "-b:a", "256k",
         "-f", "webm", "-live", "1", "-cluster_time_limit", "400", "-flush_packets", "1", "pipe:1"
     ];
 }

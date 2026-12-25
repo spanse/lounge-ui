@@ -156,7 +156,7 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await expect(root.locator('.l-hours span').first()).toHaveText(before);
   await expect(root.locator('.l-program .acts button')).toHaveCount(1);
   // The name of a channel leads to what is on there now, also from another time.
-  await expect(root.locator('.l-line')).toHaveCount(await root.locator('.l-channel').count());
+  expect(await root.locator('.l-line').count()).toBe(await root.locator('.l-channel').count());
   await later.click();
   await later.click();
   await expect(root.locator('.l-line')).toHaveCount(0);
@@ -165,28 +165,39 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await expect(channel.locator('.l-cell.l-on')).toHaveAttribute('aria-pressed', 'true');
   await expect(root.locator('.l-hours span').first()).toHaveText(before);
   await expect(watch).toBeEnabled();
+  // It is at what is on now again when it is opened another time.
+  await page.keyboard.press('ArrowRight');
+  await later.click();
+  await expect(root.locator('.l-hours span').first()).not.toHaveText(before);
+  await page.keyboard.press('Escape');
+  await expect(root.locator('.l-guide')).toHaveCount(0);
+  await lounge.row('TV Channels').click();
+  await expect(root.locator('.l-hours span').first()).toHaveText(before);
+  await expect(channel.locator('.l-cell.l-on')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(root.locator('.l-guide')).toHaveCount(0);
 });
 
-test('slides to another time', async ({ lounge }) => {
-  await openGuide(lounge);
-  const places = await lounge.root.getByRole('button', { name: 'Later' }).evaluate(
-    (later) =>
-      new Promise((done) => {
-        const seen = new Set(),
-          began = performance.now(),
-          look = () => {
-            const line = document.querySelector('#lounge .l-line');
-            seen.add(line ? line.style.left : 'gone');
-            if (performance.now() - began < 1500) requestAnimationFrame(look);
-            else done([...seen]);
-          };
-        later.click();
-        look();
-      }),
-  );
-  expect(places.length).toBeGreaterThan(3);
+test.describe('with all movement', () => {
+  test.use({ choices: { view: 'Grid', motion: 'Full' } });
+  test('slides to another time', async ({ lounge }) => {
+    await openGuide(lounge);
+    const places = await lounge.root.getByRole('button', { name: 'Later' }).evaluate(
+      (later) =>
+        new Promise((done) => {
+          const seen = new Set(),
+            began = performance.now(),
+            look = () => {
+              seen.add([...document.querySelectorAll('#lounge .l-hours span')].map((el) => el.style.left).join());
+              if (performance.now() - began < 1500) requestAnimationFrame(look);
+              else done([...seen]);
+            };
+          later.click();
+          look();
+        }),
+    );
+    expect(places.length).toBeGreaterThan(3);
+  });
 });
 
 test('shows what was chosen for a few seconds in the preview, without counting it', async ({ lounge }) => {
@@ -196,7 +207,7 @@ test('shows what was chosen for a few seconds in the preview, without counting i
     item = (await guide(ADMIN))[0].Programs.find((p) => p.End > Date.now()).Item,
     before = await watched(item),
     encoders = () =>
-      Number(inContainer('sh', '-c', 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\\0" " " | grep -o "webm -live 1" | wc -l'));
+      Number(inContainer('sh', '-c', 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\\0" " " | grep -o "webm [-]live 1" | wc -l'));
   await root.locator('.l-station').first().click();
   await expect(moving).toBeVisible(LONG);
   expect(await moving.evaluate((v) => v.muted)).toBe(true);

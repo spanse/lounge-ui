@@ -11,6 +11,7 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 | Earlier, Now, Later | Moves the guide by an hour, up to a day ahead. The arrow keys go from one program to the next |
 
 - **The line down the guide is the time now.** What is on now has a colour of its own.
+- When the guide is opened again, it is at the time now.
 - **What stays chosen for 4 seconds plays in the preview,** silent and for up to 3 minutes: what is on now from where it is, and anything else from its beginning. It is not on phones or in narrow windows, and does not count as watched.
 - **Everyone sees the same schedule.** What an account may not watch is shown as not available to it. A channel that would be mostly that is left out.
 - **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were.
