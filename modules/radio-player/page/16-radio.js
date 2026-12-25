@@ -377,8 +377,8 @@ class Radio extends Component {
         { class: 'l-tuner-words' },
         h('p', { role: 'status', class: status === 'bad' ? 'l-bad' : '' }, SAID[status]),
         h('h2', null, s ? s.Name : '\u00a0'),
-        h('p', { class: 'l-song' }, about || '\u00a0'),
-        h('p', { class: 'l-song l-after' }, song && next[0] ? 'Next: ' + joined([next[0].Name, next[0].Artist]) : '\u00a0'),
+        h('p', { class: 'l-onair' }, about || '\u00a0'),
+        h('p', { class: 'l-onair l-after' }, song && next[0] ? 'Next: ' + joined([next[0].Name, next[0].Artist]) : '\u00a0'),
         h(
           'div',
           { class: 'acts' },

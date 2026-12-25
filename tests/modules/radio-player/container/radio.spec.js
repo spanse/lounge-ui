@@ -238,7 +238,7 @@ test.describe('with a station from the library', () => {
     await expect(tune(lounge, 'Lounge Mix')).toContainText('First \u00b7 Ada');
     await expect(tune(lounge, 'Lounge Mix')).toContainText('Next: Second \u00b7 Ada');
     await tune(lounge, 'Lounge Mix').click();
-    const now = lounge.root.locator('.l-tuner .l-song');
+    const now = lounge.root.locator('.l-tuner .l-onair:not(.l-after)');
     await expect(now).toContainText('First');
     await expect(now).toContainText('Second');
     await expect(status(lounge)).toHaveText('Playing now');
@@ -315,7 +315,7 @@ test.describe('the library', () => {
 
   test.describe('played', () => {
     test.use({ choices: { stations: 'library', town: TOWN } });
-    const song = (lounge) => lounge.root.locator('.l-tuner .l-song');
+    const song = (lounge) => lounge.root.locator('.l-tuner .l-onair:not(.l-after)');
     for (const way of ['as it is', 'made for the app'])
       test('plays ' + way + ', skips, and asks no other site', async ({ page, lounge }) => {
         const asked = [];
