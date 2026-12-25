@@ -5,7 +5,13 @@ import { everything, run } from '../../../support/scripts.mjs';
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const make = (kept) =>
-  run(['core/page/sounds.js', ...everything()], 'waysTo tuner habits distance', {}, { accessToken: () => 'key', ajax: async () => ({}) }, kept);
+  run(
+    ['core/page/sounds.js', ...everything()],
+    'waysTo tuner habits distance',
+    {},
+    { accessToken: () => 'key', ajax: async () => ({}) },
+    kept,
+  );
 const { waysTo } = make();
 const feed = (Id, more) => ({ Id, Url: 'http://radio/' + Id, Hls: false, ...more });
 
