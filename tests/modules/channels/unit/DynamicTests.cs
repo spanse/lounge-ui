@@ -105,11 +105,14 @@ public class DynamicTests
             Series("Star Trek: Picard", 30, "Drama"), Series("Star Trek: Deep Space Nine", 170, "Drama"), Film("Star Trek Beyond"),
             Film("Spider-Man: Homecoming"), Film("Spider-Man: Far From Home"), Film("Spider-Man: Into the Spider-Verse"), Film("Spider-Man: No Way Home"), Series("The Spectacular Spider-Man", 26, "Animation"),
             .. Enumerable.Range(0, 6).Select(n => Film($"Agent {(char)('A' + n)}{n}") is var f ? f with { Facts = f.Facts with { Sets = ["James Bond Collection"] } } : f),
+            Film("Mission: Impossible"), Film("Mission: Impossible II"), Film("Mission: Impossible III"), Film("Mission: Impossible - Fallout"), Film("Mission: Impossible – Rogue Nation"),
             Film("The Man"), Film("The Mask"), Film("The Majestic"), Film("The Machinist"), Film("The Maid")];
         var made = For(library).Made;
         Assert.Equal(3, made.Single(m => m.Channel.Name == "Star Trek").Titles.Count);
         Assert.Equal(5, made.Single(m => m.Channel.Name == "Spider-Man").Titles.Count);
         Assert.Equal(6, made.Single(m => m.Channel.Name == "James Bond").Titles.Count);
+        Assert.Equal(5, made.Single(m => m.Channel.Name == "Mission: Impossible").Titles.Count);
+        Assert.DoesNotContain(made, m => m.Channel.Name == "Mission");
         Assert.DoesNotContain(made, m => m.Channel.Name.StartsWith("The Ma", StringComparison.Ordinal));
     }
 

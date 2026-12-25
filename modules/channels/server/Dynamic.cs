@@ -288,10 +288,23 @@ public static class Dynamic
         {
             // With two words or more, it can also be in the middle, as in The Spectacular Spider-Man.
             var clear = start.Contains(' ', StringComparison.Ordinal) || start.Contains('-', StringComparison.Ordinal);
-            Add(start, clear ? library.Where(t => Holds(t.Facts.Name, start)) : some);
+            Add(Whole(start, some), clear ? library.Where(t => Holds(t.Facts.Name, start)) : some);
         }
 
         return sets.Select(s => (s.Key, s.Value));
+    }
+
+    // Mission: Impossible, and not Mission, when all of them go on the same after the colon.
+    private static string Whole(string start, List<Title> titles)
+    {
+        if (!titles.All(t => t.Facts.Name.StartsWith(start + ":", StringComparison.OrdinalIgnoreCase)))
+        {
+            return start;
+        }
+
+        var names = titles.Select(t => t.Facts.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var same = names[0].TakeWhile((word, i) => names.All(n => i < n.Length && string.Equals(n[i], word, StringComparison.OrdinalIgnoreCase)));
+        return string.Join(' ', same).Trim(' ', '-', ':', ',');
     }
 
     private static bool Holds(string name, string words)
