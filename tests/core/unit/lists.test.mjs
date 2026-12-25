@@ -44,7 +44,11 @@ function listed(state) {
     title('Slate', { film: false, y: 2023, genres: ['Drama'], libs: new Set(['shows']), order: 0 }),
   ];
   const s = {
-    data: { titles: new Map(titles.map((t) => [t.id, t])), sets: new Map([['set', { ...title('Colours'), id: 'set', set: true }]]) },
+    data: {
+      titles: new Map(titles.map((t) => [t.id, t])),
+      sets: new Map([['set', { ...title('Colours'), id: 'set', set: true }]]),
+      playlists: new Map([['later', { ...title('Later'), id: 'later', set: true }]]),
+    },
     kind: 'all',
     genre: null,
     picks: [],
@@ -63,11 +67,13 @@ test('lists each part of the library', () => {
   assert.deepEqual(listed({ kind: 'series' }), ['Slate']);
   assert.deepEqual(listed({ kind: 'saved' }), ['Cobalt']);
   assert.deepEqual(listed({ kind: 'sets' }), ['Colours']);
+  assert.deepEqual(listed({ kind: 'lists' }), ['Later']);
+  assert.deepEqual(listed({ q: 'lat' }), ['Later', 'Slate'], 'playlists are found too');
   // What was watched last is first, whatever the rest is sorted by.
   assert.deepEqual(listed({ kind: 'resume', sort: 'Year' }), ['Slate', 'Amber']);
   assert.deepEqual(
     Object.keys(PARTS)
-      .filter((k) => !['all', 'film', 'series', 'saved', 'sets', 'resume'].includes(k))
+      .filter((k) => !['all', 'film', 'series', 'saved', 'sets', 'lists', 'resume'].includes(k))
       .filter((k) => listed({ kind: k }).length),
     [],
   );

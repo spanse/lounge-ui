@@ -65,6 +65,7 @@
     "series": { "icon": "icons/series.svg" },
     "favourites": { "icon": "icons/favourites.svg" },
     "collections": { "icon": "icons/collections.svg" },
+    "playlists": { "icon": "icons/playlists.svg" },
     "curator": { "icon": "icons/curator.svg" }
   }
 }

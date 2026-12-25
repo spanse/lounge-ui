@@ -139,13 +139,6 @@
 #lounge .l-story .choices > .drop {
   margin-bottom: 8px;
 }
-#lounge .l-story .l-plot {
-  max-width: 760px;
-  margin: 4px 0 0;
-  font-size: 18px;
-  line-height: 26px;
-  user-select: text;
-}
 #lounge .l-credits {
   display: flex;
   flex-wrap: wrap;

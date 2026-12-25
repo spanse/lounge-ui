@@ -50,6 +50,7 @@ tests/
 | [container/double-click.spec.js](core/container/double-click.spec.js) | Double click protection: what it leaves out, what it does not, and its settings |
 | [container/ultra-simple.spec.js](core/container/ultra-simple.spec.js) | Ultra Simple: what it leaves out, on a computer and a phone, and that all of it comes back |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
+| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, and who may |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |
@@ -122,9 +123,10 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 | File | What it covers |
 |---|---|
 | [unit/PlannerTests.cs](modules/channels/unit/PlannerTests.cs) | What airs when: no gaps, themes, episodes in order, ratings, repeats, and which titles fit a channel |
+| [unit/PreviewTests.cs](modules/channels/unit/PreviewTests.cs) | What ffmpeg is told for the preview |
 | [unit/TracksTests.cs](modules/channels/unit/TracksTests.cs) | Which audio and subtitles a program starts with |
 | [unit/page.test.mjs](modules/channels/unit/page.test.mjs) | Where programs stand in the guide, and what is said about them |
-| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, joining a channel partway, its simple player, what is remembered of it, and phones |
+| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, its preview, joining a channel partway, its simple player, what is remembered of it, and phones |
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
 

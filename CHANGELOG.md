@@ -2,7 +2,8 @@
 
 ## 1.12.0.0
 
-- **TV Channels** is new in the menu: a program guide made from the library, with a theme every evening and two weeks planned ahead. A channel starts what is on now at the point it has reached, and does not count as watched. While it plays there are only audio, subtitles, the volume and the way back to the guide. Each program starts in the account's language, with subtitles only when it is not spoken.
+- **TV Channels** is new in the menu: a program guide made from the library, with a theme every evening and two weeks planned ahead. A channel starts what is on now at the point it has reached, and does not count as watched. What stays chosen for 4 seconds plays in the preview. While it plays there are only audio, subtitles, the volume and the way back to the guide. Each program starts in the account's language, with subtitles only when it is not spoken.
+- **Playlists** are a part of the library now, below Collections, and open in Lounge instead of on Jellyfin's own page. A playlist lists its films and episodes in their order, and plays from any of them. **Edit** changes the order, removes, renames and deletes. What was removed can be put back until Done is pressed. Playlists with music still open in Jellyfin.
 - **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.
@@ -12,6 +13,7 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Lounge's settings use more of the width of the window**, with smaller buttons and shorter texts. Nothing moves any more when something else is chosen. Choosing another background no longer scrolls the page to its top.
 - The button **Show only the background** is gone. The background is still shown on its own after four minutes without input.
+- **An opened episode has Read more** when its description is long. The rest of it could not be read.
 - **Double Click Protection** is a new setting for people who click everything twice. The second click is ignored, for a time that a slider sets from 0.2 to 1 second. It also covers the buttons over a film. It is on at 0.2 seconds, and everyone can change it or turn it off.
 - **Ultra Simple** is a new setting that leaves only what is needed to find something and play it. The menu has no Libraries, Genres or More in Jellyfin, everything is sorted from A to Z, and the buttons for Info, sorting, **More...** beside Play, and Details are gone. An opened episode has no Download or Play from the start. What was chosen there comes back when it is turned off.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.

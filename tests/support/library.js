@@ -34,3 +34,13 @@ export const change = async (item, body) => {
   const { token, id } = await signIn(ADMIN);
   return must(`/UserItems/${item.Id}/UserData?userId=${id}`, { token, method: 'POST', body });
 };
+
+// The demo episodes have no description, so the server's answer about one is given a long one.
+export const longStory = async (page, { Id }) => {
+  const story = 'The keeper finds another door behind the slate, and it is open. '.repeat(14).trim();
+  await page.route(new RegExp(`/Items/${Id}\\?`), async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), Overview: story } });
+  });
+  return story;
+};

@@ -33,7 +33,7 @@ File names are relative to the theme's folder, such as `pictures/films.jpg`. **C
 
 ## Categories
 
-`everything`, `continue`, `films`, `series`, `favourites`, `collections` and `curator`. What is under `shared` is for all of them. Each takes:
+`everything`, `continue`, `films`, `series`, `favourites`, `collections`, `playlists` and `curator`. What is under `shared` is for all of them. What `playlists` leaves out is taken from `collections`, except the icon. Each takes:
 
 | Setting | Meaning |
 |---|---|
@@ -140,7 +140,7 @@ The small icons on buttons can be replaced too, each with an SVG: `"icons": { "p
 
 | Where | Names |
 |---|---|
-| Library | `all`, `resume`, `film`, `series`, `saved`, `sets`, `folder`, `curator`, `channels` |
+| Library | `all`, `resume`, `film`, `series`, `saved`, `sets`, `lists`, `folder`, `curator`, `channels` |
 | Menus and pages | `menu`, `search`, `settings`, `dashboard`, `tune`, `more`, `left`, `right`, `up`, `down`, `rise` |
 | A title | `play`, `restart`, `shuffle`, `check`, `star`, `sound`, `subs` |
 | Playback | `pause`, `previous`, `next`, `rewind`, `forward`, `muted`, `record`, `popout`, `full`, `window`, `together`, `cast` |

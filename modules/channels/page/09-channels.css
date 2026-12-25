@@ -58,6 +58,19 @@
   height: 100%;
   object-fit: cover;
 }
+#lounge .l-still-picture video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  transition: opacity 0.6s;
+}
+#lounge .l-still-picture video.wait {
+  opacity: 0;
+}
 #lounge .l-program-words {
   flex: 1;
   min-width: 0;
@@ -108,7 +121,7 @@
   height: 100%;
   background: var(--acc);
 }
-#lounge .l-plot {
+#lounge .l-program .l-plot {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -190,12 +203,24 @@
 }
 #lounge .l-now {
   position: absolute;
-  bottom: 0;
-  width: 14px;
-  height: 14px;
-  margin: 0 0 -5px -7px;
-  background: var(--acc);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  bottom: -6px;
+  width: 20px;
+  height: 16px;
+  margin-left: -10px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
+}
+/* The time now, all the way down. It is white with a dark edge, as it goes over every colour. */
+#lounge .l-line {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: -6px;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgba(var(--shadow), 0.75);
+  pointer-events: none;
 }
 #lounge .l-channel {
   height: 64px;
@@ -210,6 +235,22 @@
   box-shadow: var(--sunk-edge);
   font-weight: 600;
   line-height: 1.2;
+}
+/* In the guide it is a button, to what is on there now. */
+#lounge button.l-station {
+  height: 64px;
+  background: var(--raised);
+  box-shadow: var(--raised-edge);
+  text-align: left;
+}
+#lounge button.l-station:hover:not(:disabled) {
+  background: var(--raised-more);
+}
+#lounge button.l-station:active:not(:disabled) {
+  box-shadow: var(--pressed-edge);
+}
+#lounge button.l-station:disabled {
+  opacity: 0.6;
 }
 #lounge .l-station > b {
   flex: none;
@@ -314,7 +355,7 @@
   #lounge .app:not(.l-phone) .l-program {
     height: 206px;
   }
-  #lounge .app:not(.l-phone) .l-plot {
+  #lounge .app:not(.l-phone) .l-program .l-plot {
     display: none;
   }
   #lounge .app:not(.l-phone) .l-still-picture {

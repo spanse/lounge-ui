@@ -361,7 +361,7 @@ class Title extends Component {
   }
   // actions: on a phone, what a computer has beside this button.
   more(actions) {
-    const { t, admin, curate, downloads, userId, say, onError, onGone, onCollections, inSet, onLeaveSet } = this.props,
+    const { t, admin, curate, downloads, userId, say, onError, onGone, onLists, inSet, onLeaveSet } = this.props,
       { info, adding, saving, sure, rating } = this.state;
     const row = (text, act, cls) => h('button', { key: text, class: 'hv ' + (cls || ''), onClick: act }, text);
     return h(
@@ -377,7 +377,7 @@ class Title extends Component {
           shut();
           this.setState({ adding: null });
           say(text);
-          if (what === 'collection') onCollections();
+          if (what) onLists();
         };
         if (adding)
           return [

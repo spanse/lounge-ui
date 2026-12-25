@@ -11,7 +11,7 @@ extend(
       if (s.open) return ['title', s.open];
       if (s.curator) return ['curator'];
       if (s.guide) return ['guide'];
-      return ['list', [s.kind, s.genre, s.only && s.only.name, s.view].join('|')];
+      return ['list', [s.kind, s.genre, s.only && (s.only.set ? s.only.set.id : s.only.name), s.view].join('|')];
     }
     // How far down the menu a part of the library is. Collections and people opened from a list come after everything.
     depth(s) {

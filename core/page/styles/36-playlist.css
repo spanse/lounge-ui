@@ -1,0 +1,207 @@
+/* A playlist's own page: its buttons at the top, and what is in it below them. */
+#lounge .l-playlist-top {
+  position: absolute;
+  top: 88px;
+  left: calc(32px + var(--air));
+  right: calc(32px + var(--air));
+  height: 104px;
+}
+#lounge .l-playlist-top .acts {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 8px -6px 0;
+}
+#lounge .l-playlist-top .acts button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lounge .l-playlist .l-edit {
+  width: 104px;
+}
+#lounge .l-playlist .l-edit.on {
+  color: var(--ink);
+  background: var(--acc);
+}
+#lounge .l-mix svg {
+  margin-right: 8px;
+}
+#lounge .l-tools {
+  display: flex;
+  margin-left: 14px;
+}
+#lounge .l-tools .second:not(.round) {
+  margin: 0 3px 6px;
+  padding: 0 18px;
+}
+#lounge .l-tools svg {
+  margin: 0 6px 0 -4px;
+}
+/* As wide for either of its words, so that nothing moves beside it. */
+#lounge .l-tools .l-take {
+  width: 116px;
+  padding: 0;
+}
+#lounge .l-total {
+  height: 26px;
+  margin: 4px 4px 0;
+  line-height: 26px;
+  text-shadow: 0 1px 6px rgba(var(--shadow), 0.9);
+}
+#lounge .l-playlist .scroll {
+  top: 198px;
+}
+#lounge .l-items {
+  max-width: 1240px;
+}
+#lounge .l-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 88px;
+  margin-bottom: 8px;
+  padding: 8px 14px 8px 4px;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--sunk);
+  box-shadow: var(--sunk-edge);
+}
+#lounge .l-pick {
+  background: var(--raised);
+  box-shadow: var(--raised-edge);
+}
+#lounge .l-pick:hover {
+  background: var(--raised-more);
+}
+#lounge .l-pick:active {
+  box-shadow: var(--pressed-edge);
+}
+#lounge .l-pick.on {
+  box-shadow:
+    inset 0 0 0 3px var(--acc),
+    0 0 18px rgba(var(--shadow), 0.5);
+}
+#lounge .l-place {
+  flex: none;
+  width: 56px;
+  font-size: 19px;
+  font-weight: 600;
+  text-align: center;
+}
+#lounge .l-pic {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 72px;
+  margin-right: 18px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(var(--shadow), 0.5);
+}
+#lounge .l-pic img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .l-pic > svg {
+  opacity: 0.6;
+}
+#lounge .l-item-words {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-item-words > span {
+  display: block;
+  height: 23px;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 23px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-item-words > .t {
+  height: 26px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 26px;
+}
+#lounge .l-removed .l-pic,
+#lounge .l-removed .t {
+  opacity: 0.45;
+}
+#lounge .l-item-acts {
+  flex: none;
+  display: flex;
+  margin-left: 16px;
+}
+#lounge .l-item-acts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 46px;
+  margin-left: 10px;
+  padding: 0;
+  border-radius: 23px;
+  font-weight: 600;
+}
+#lounge .l-item-acts button:first-child {
+  width: 122px;
+}
+#lounge .l-item-acts svg {
+  margin-right: 7px;
+}
+#lounge .l-nothing {
+  font-size: 21px;
+}
+#lounge .app:not(.calm) .l-playlist {
+  animation: l-playlist-in 0.32s ease-out;
+}
+@keyframes l-playlist-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+#lounge .collage.n1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+@media (max-width: 1240px) {
+  #lounge .l-playlist-top .acts .play {
+    padding: 0 18px 0 14px;
+  }
+  #lounge .l-playlist .l-edit {
+    width: 84px;
+    padding: 0;
+  }
+  #lounge .l-tools {
+    margin-left: 4px;
+  }
+  #lounge .l-tools .second:not(.round) {
+    margin: 0 2px 6px;
+    padding: 0 12px;
+  }
+  #lounge .l-tools .l-take {
+    width: 96px;
+    padding: 0;
+  }
+}
+@media (max-width: 1000px) {
+  #lounge .app:not(.l-phone) .l-playlist-top {
+    top: 136px;
+  }
+  #lounge .app:not(.l-phone) .l-playlist .scroll {
+    top: 246px;
+  }
+  #lounge .l-tools svg {
+    display: none;
+  }
+}

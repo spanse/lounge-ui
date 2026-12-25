@@ -131,7 +131,22 @@ async function lastStarted(ids, userId) {
   return Items.map((i) => (i.UserData || {}).LastPlayedDate || '').join();
 }
 
+// One item of a playlist, and what follows it. The server takes the ids in an address, which cannot be longer than this allows.
+const QUEUE = 200;
+function playFrom(items, n) {
+  const first = items[n];
+  if (!first) throw new Error('This playlist is empty.');
+  return {
+    id: items
+      .slice(n, n + QUEUE)
+      .map((i) => i.Id)
+      .join(','),
+    at: (first.UserData || {}).PlaybackPositionTicks || 0,
+  };
+}
+
 async function whatToPlay(t, userId) {
+  if (t.playlist) return playFrom(await playlistItems(userId, t.id), 0);
   if (t.set) return { id: t.members.join(','), at: 0 };
   if (t.film) return { id: t.id, at: t.at };
   if (t.next) return { id: t.next.Id, at: (t.next.UserData || {}).PlaybackPositionTicks || 0 };

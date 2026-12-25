@@ -3,7 +3,8 @@ import { ADMIN, URL, signedIn } from './support/server.js';
 
 export default defineConfig({
   projects: [
-    { name: 'container', testMatch: '**/container/*.spec.js' },
+    // Packing the files of Jellyfin's page for every test is a third of what the server does.
+    { name: 'container', testMatch: '**/container/*.spec.js', use: { extraHTTPHeaders: { 'Accept-Encoding': 'identity' } } },
     // Measures instead of only checking, so nothing else should run at the same time.
     { name: 'speed', testMatch: '**/speed/*.spec.js', timeout: 120000 },
   ],

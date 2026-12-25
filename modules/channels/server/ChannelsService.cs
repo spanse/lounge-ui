@@ -122,6 +122,13 @@ public sealed class ChannelsService : IDisposable
 
     private bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase) || (Language(one) is { } a && a == Language(other));
 
+    /// <summary>Whether the guide shows it.</summary>
+    public bool Airs(Guid item)
+    {
+        var now = Now;
+        return _schedule?.Plans.Values.Any(p => p.Slots.Any(s => s.Item == item && s.End > now - Hour && s.Start < now + Shown)) == true;
+    }
+
     private static object Program(Slot slot, BaseItem? item) => item switch
     {
         null => new { slot.Start, slot.End },
