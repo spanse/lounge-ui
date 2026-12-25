@@ -674,11 +674,8 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
                 var folder = Path.GetFileName(s.Path);
                 var name = ShownInFiles(show) ?? CleanName(folder);
                 Add(Kind.Match, s, "none", show.Episodes, new Finding { Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
-                // A match brings the poster too.
-                continue;
             }
-
-            if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null) is { } other)
+            else if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null) is { } other)
             {
                 // Shows are often stored under another name, so this is only a hint.
                 Add(Kind.Match, s, "name", [], new Finding { Unsure = true, Parts = [new Part("Shown as", Titled(s.Name, s.ProductionYear)), new Part("Folder", other.Name)], Links = Matched(s) });
@@ -873,8 +870,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             }
         }
 
-        // A match brings the poster too.
-        if (HasMatch(film) && Artwork(film) is { } art)
+        if (Artwork(film) is { } art)
         {
             Add(Kind.Artwork, film, string.Empty, [film], new Finding { Group = art });
         }

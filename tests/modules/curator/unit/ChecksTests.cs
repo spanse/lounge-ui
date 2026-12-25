@@ -449,11 +449,10 @@ public sealed class ChecksTests : IDisposable
     }
 
     [Fact]
-    public async Task Says_what_to_call_a_film_without_a_match_and_nothing_that_follows_from_it()
+    public async Task Says_once_that_a_film_has_no_match_and_what_to_call_it()
     {
         var film = _library.Film("Quiet Harbour", 1995, "Films/Collection/1995 - Quiet Harbour.avi");
         film.ProviderIds.Clear();
-        film.ImageInfos = [];
         var f = Assert.Single((await _library.Check()).Findings);
         Assert.Equal([new Part("File", "1995 - Quiet Harbour.avi"), new Part("Rename to", "Quiet Harbour (1995)")], f.Parts);
         Assert.EndsWith("Quiet%20Harbour", Assert.Single(f.Links).Url, StringComparison.Ordinal);
