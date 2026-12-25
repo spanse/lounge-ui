@@ -51,10 +51,14 @@ extend(
           else return;
         }
         e.preventDefault();
+      } else if (s.guide && !typing && !s.open && !s.prefs && /^Arrow/.test(e.key)) {
+        if (this.guide.current) this.guide.current.key(e.key);
+        e.preventDefault();
       } else if (
         !typing &&
         !s.open &&
         !s.curator &&
+        !s.guide &&
         !s.prefs &&
         (s.view === 'Flow' || (s.view === 'Bookshelf' && !e.target.closest('.menu,.bar'))) &&
         e.target.type !== 'range' &&

@@ -40,6 +40,8 @@ These parts of Lounge use what a theme sets, and are not part of the module: `so
 
 **[Picture of the day](../modules/picture-of-the-day/README.md#in-this-folder)** has the sources and the preparing of pictures in `server/`, and what is shown of it in `page/`. `16-app-background.js` puts it behind the page, and its Pexels key is in `settings.html`.
 
+**[TV Channels](../modules/channels/README.md#in-this-folder)** has the schedule in `server/`, and the guide in `page/`. `16-app-menu.js` shows its button. To join a channel, the page asks the server what is on and how far it is, and then plays it as described above, with what follows after it.
+
 ### `tests/`: unit tests and container tests
 
 `tests/modules/` has a folder for each module, and `tests/core/` is for the rest of Lounge. Each keeps its `unit` and `container` tests apart. [Tests](../tests/README.md) says what they cover and how to run them.

@@ -1,0 +1,306 @@
+// TV Channels: the guide, joining a channel, and what is remembered of it.
+import { data } from '../../../support/library.js';
+import { ADMIN, VIEWER, call, inContainer, must, signIn, until } from '../../../support/server.js';
+import { expect, test } from '../../../support/page.js';
+
+const LONG = { timeout: 30000 };
+test.use({ choices: { view: 'Grid' } });
+const NAMES = ['Aspen', 'Birch', 'Cedar', 'Dogwood', 'Elm', 'Fir', 'Ginkgo', 'Hazel'],
+  FOLDER = '/Library/VirtualFolders?name=Channels';
+const guide = async (who) => (await must('/Lounge/Channels?offset=0', { token: (await signIn(who)).token })).Channels;
+const watched = async (id) => {
+  const { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate } = await data({ Id: id });
+  return { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate };
+};
+
+// A library of its own that is long enough for a channel, and gone again afterwards: other tests count what there is.
+test.beforeAll(async () => {
+  test.setTimeout(180000);
+  inContainer(
+    'sh',
+    '-ec',
+    `mkdir -p /media/Channels; cd /media/Channels
+     # A minute again and again: making all of it takes longer than the tests.
+     /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -f lavfi -i color=teal:s=320x180:d=60:r=24 -f lavfi -i anullsrc=r=48000:cl=mono:d=60 -c:v libvpx -deadline realtime -cpu-used 16 -g 48 -b:v 200k -c:a libopus -b:a 16k /media/minute.webm
+     printf 'WEBVTT\\n\\n00:00:00.000 --> 01:05:00.000\\nWords\\n' > /media/words.vtt
+     # Half of them can be heard in English, and the others only read.
+     make() {
+       out=$1; shift
+       /usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -stream_loop 64 -i /media/minute.webm -i /media/words.vtt -map 0:v -map 0:a "$@" -c:v copy -c:a copy -c:s webvtt $out
+     }
+     make /media/heard.webm -map 0:a -map 1:s -metadata:s:a:0 language=jpn -metadata:s:a:1 language=eng -metadata:s:s:0 language=eng -disposition:a:0 default -disposition:a:1 0 -disposition:s:0 default
+     make /media/read.webm -map 1:s -map 1:s -metadata:s:a:0 language=jpn -metadata:s:s:0 language=fre -metadata:s:s:1 language=eng -disposition:s:0 default
+     i=0
+     for n in ${NAMES.join(' ')}; do
+       i=$((i + 1)); [ $((i % 2)) = 1 ] && from=heard || from=read
+       mkdir -p "$n (2001)"; ln -f /media/$from.webm "$n (2001)/$n (2001).webm"
+     done`,
+  );
+  const { token } = await signIn(ADMIN);
+  await must(FOLDER + '&collectionType=movies&paths=/media/Channels&refreshLibrary=true', {
+    token,
+    method: 'POST',
+    body: { LibraryOptions: { EnableInternetProviders: false, TypeOptions: [{ Type: 'Movie', MetadataFetchers: [], ImageFetchers: [] }] } },
+  });
+  await until('the channels', async () => (await guide(ADMIN)).length > 0);
+});
+test.afterAll(async () => {
+  const { token } = await signIn(ADMIN);
+  await must(FOLDER + '&refreshLibrary=true', { token, method: 'DELETE' });
+  inContainer('rm', '-rf', '/media/Channels', '/media/minute.webm', '/media/heard.webm', '/media/read.webm', '/media/words.vtt');
+  await until('the library', async () => (await call('/Items/Counts', { token })).data.MovieCount === 3);
+});
+
+const openGuide = async (lounge) => {
+  await lounge.open();
+  await lounge.row('TV Channels').click();
+  await expect(lounge.root.locator('.l-cell').first()).toBeVisible();
+};
+const video = (page) => page.locator('.videoPlayerContainer video');
+const reached = (page) => video(page).evaluate((v) => v.currentTime);
+// Which of the player's controls can be seen.
+const controls = (page) =>
+  page
+    .locator('.osdHeader button, #videoOsdPage button, #videoOsdPage input')
+    .evaluateAll((all) =>
+      all.filter((el) => el.getClientRects().length).map((el) => el.className.match(/buttonMute|osdVolumeSlider|btn\w+/)?.[0] || 'back'),
+    );
+// The audio and subtitles that a film should start with. Heard: Japanese, English, and then subtitles. Read: Japanese, French subtitles
+// and English ones. The films of the other tests have neither.
+const tracksFor = (name) => {
+  const at = NAMES.indexOf(name.split(' ')[0]);
+  return at < 0 ? ',-1' : at % 2 === 0 ? '2,-1' : '1,3';
+};
+// Each of these signs in by itself, as that ends the sign-in before it.
+const session = async () => {
+  const { token } = await signIn(ADMIN);
+  return (await must('/Sessions', { token })).find((s) => s.NowPlayingItem);
+};
+// What plays now. Between two programs that is nothing for a moment.
+const playing = async () => {
+  let now;
+  await expect.poll(async () => !!(now = await session()), LONG).toBe(true);
+  return now;
+};
+const tracks = async () => {
+  const { PlayState } = await playing();
+  return [PlayState.AudioStreamIndex, PlayState.SubtitleStreamIndex ?? -1].join();
+};
+// Jellyfin can load a film again for its audio. Until that is done, nothing else can be asked of it.
+const settled = async (page) => {
+  await expect.poll(async () => (await tracks()) === tracksFor((await playing()).NowPlayingItem.Name), LONG).toBe(true);
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+};
+const next = async () => {
+  const { Id, NowPlayingItem } = await playing(),
+    { token } = await signIn(ADMIN);
+  await must(`/Sessions/${Id}/Playing/NextTrack`, { token, method: 'POST' });
+  await expect.poll(async () => (await playing()).NowPlayingItem.Id, LONG).not.toBe(NowPlayingItem.Id);
+};
+
+test('is the same for everyone, without gaps', async () => {
+  const mine = await guide(ADMIN),
+    theirs = await guide(VIEWER);
+  expect(mine.map((c) => c.Name)).toContain('Movie Channel');
+  expect(theirs).toEqual(mine);
+  for (const { Programs } of mine) Programs.slice(1).forEach((p, i) => expect(p.Start).toBe(Programs[i].End));
+});
+
+test('has something on from where the guide starts, and two weeks planned by the daily task', async () => {
+  const half = Math.floor(Date.now() / 1800000) * 1800000;
+  for (const { Programs } of await guide(ADMIN)) expect(Programs[0].Start).toBeLessThanOrEqual(half);
+  const { token } = await signIn(ADMIN),
+    task = async () => (await must('/ScheduledTasks', { token })).find((t) => t.Key === 'LoungePlanChannels');
+  expect((await task()).Triggers.map((t) => t.Type)).toContain('DailyTrigger');
+  await must('/ScheduledTasks/Running/' + (await task()).Id, { token, method: 'POST' });
+  await until('the task', async () => (await task()).State === 'Idle');
+  const { Plans } = JSON.parse(inContainer('cat', '/config/data/lounge-channels/schedule.json'));
+  for (const { Slots } of Object.values(Plans)) expect(Slots[Slots.length - 1].End).toBeGreaterThan(Date.now() + 15 * 86400000);
+});
+
+test('leaves out what an account may not see', async () => {
+  const { token } = await signIn(ADMIN),
+    viewer = (await must('/Users', { token })).find((u) => u.Name === VIEWER.name),
+    policy = (change) => must(`/Users/${viewer.Id}/Policy`, { token, method: 'POST', body: { ...viewer.Policy, ...change } });
+  await policy({ EnableAllFolders: false, EnabledFolders: [] });
+  try {
+    const them = await signIn(VIEWER);
+    expect((await must('/Lounge/Channels?offset=0', { token: them.token })).Channels).toEqual([]);
+    expect((await call('/Lounge/Channels/films/Join', { token: them.token, method: 'POST' })).status).toBe(404);
+  } finally {
+    await must(`/Users/${viewer.Id}/Policy`, { token: (await signIn(ADMIN)).token, method: 'POST', body: viewer.Policy });
+  }
+});
+
+test('needs an account', async () => {
+  expect((await call('/Lounge/Channels')).status).toBe(401);
+  expect((await call('/Lounge/Channels/films/Join', { method: 'POST' })).status).toBe(401);
+});
+
+test('shows what is on, and what comes later', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { root, page } = lounge,
+    watch = root.locator('.l-program .play');
+  await expect(watch).toHaveText('Watch channel');
+  await expect(root.locator('.l-when b')).toHaveText('On now');
+  await page.keyboard.press('ArrowRight');
+  await expect(watch).toBeDisabled();
+  await expect(watch).toContainText('Starts at');
+  const later = root.getByRole('button', { name: 'Later' }),
+    earlier = root.getByRole('button', { name: 'Earlier' });
+  await expect(earlier).toBeDisabled();
+  const before = await root.locator('.l-hours span').first().textContent();
+  await later.click();
+  await expect(root.locator('.l-hours span').first()).not.toHaveText(before);
+  await earlier.click();
+  await expect(root.locator('.l-hours span').first()).toHaveText(before);
+  await expect(root.locator('.l-program .acts button')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(root.locator('.l-guide')).toHaveCount(0);
+});
+
+test('joins what is on where it is now, goes on to what follows, and forgets it', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    channel = (await guide(ADMIN)).find((c) => c.Key === 'films'),
+    now = Date.now(),
+    on = channel.Programs.findIndex((p) => p.Start <= now && p.End > now),
+    { Item, Start } = channel.Programs[on],
+    before = await watched(Item);
+  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('.l-program .play').click();
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan((now - Start) / 1000 - 15);
+  expect(await video(page).evaluate((v) => v.currentTime)).toBeLessThan((Date.now() - Start) / 1000 + 15);
+  await expect.poll(async () => (await session())?.NowPlayingItem.Id.replace(/-/g, '')).toBe(Item.replace(/-/g, ''));
+  await settled(page);
+  await next();
+  await expect
+    .poll(async () => (await session())?.NowPlayingItem.Id.replace(/-/g, ''))
+    .toBe(channel.Programs[on + 1].Item.replace(/-/g, ''));
+  await expect(page.locator('html.lounge-channel')).toBeAttached();
+  await settled(page);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+  await expect.poll(async () => await session()).toBeFalsy();
+  expect(await watched(Item)).toEqual(before);
+  expect((await watched(channel.Programs[on + 1].Item)).PlaybackPositionTicks).toBe(0);
+});
+
+test('has only audio, subtitles, the volume and the way back over a channel, and nothing stops it by accident', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    back = page.locator('.osdHeader .l-named-button:visible', { hasText: 'Return to Program Guide (Back)' }),
+    paused = () => video(page).evaluate((v) => v.paused);
+  await root.locator('.l-program .play').click();
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await expect(back).toBeVisible();
+  await expect
+    .poll(async () => (await controls(page)).sort())
+    .toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute', 'osdVolumeSlider']);
+  await settled(page);
+  // Neither a click on the picture nor a key pauses it or moves it.
+  const at = await reached(page);
+  await page.mouse.click(400, 300);
+  for (const key of ['Space', 'k', 'ArrowRight', 'End', '0']) await page.keyboard.press(key);
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- Jellyfin waits a moment for a second click before it pauses
+  await page.waitForTimeout(700);
+  expect(await paused()).toBe(false);
+  expect(Math.abs((await reached(page)) - at)).toBeLessThan(10);
+  await page.keyboard.press('m');
+  await expect.poll(() => video(page).evaluate((v) => v.muted)).toBe(true);
+  await page.keyboard.press('m');
+  // Something else can pause it. Then there is a button to go on.
+  await video(page).evaluate((v) => v.pause());
+  await page.mouse.move(400, 300);
+  await page.mouse.move(500, 350);
+  await page.locator('.btnPause').click();
+  await expect.poll(paused).toBe(false);
+  await expect(page.locator('.btnPause')).toBeHidden();
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await back.click();
+  await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('starts every program in English, or with English subtitles when it is not spoken', async ({ lounge }) => {
+  test.slow();
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    wanted = async () => tracksFor((await playing()).NowPlayingItem.Name);
+  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('.l-program .play').click();
+  const seen = new Set();
+  for (let i = 0; i < 8 && seen.size < 2; i++) {
+    if (i) await next();
+    await settled(page);
+    if ((await tracks()) !== ',-1') seen.add(await tracks());
+  }
+  expect([...seen].sort()).toEqual(['1,3', '2,-1']);
+  // Something else can be chosen, and stays.
+  const other = (await wanted()) === '1,3' ? '1,-1' : '2,3';
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await page.locator('.btnSubtitles').click();
+  await page
+    .locator('.actionSheet button', { hasText: other === '1,-1' ? 'Off' : 'English' })
+    .first()
+    .click();
+  await expect.poll(tracks, LONG).toBe(other);
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- it should not be put back
+  await page.waitForTimeout(3000);
+  expect(await tracks()).toBe(other);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('counts what is played from the library as watched, with all controls, also right after a channel', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { page, root } = lounge;
+  await root.locator('.l-program .play').click();
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+  await expect(page.locator('html.lounge-channel')).toBeAttached();
+  await page.goBack();
+  await expect(video(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await lounge.openTitle('Aspen');
+  await root.locator('.title .acts .play').first().click();
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+  await expect(page.locator('html.lounge-player:not(.lounge-channel)')).toBeAttached();
+  expect(await video(page).evaluate((v) => v.currentTime)).toBeLessThan(60);
+  await video(page).evaluate((v) => (v.currentTime = 1200));
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(1200);
+  await page.goBack();
+  await expect(lounge.row('Continue watching').locator('.n')).toHaveText('1');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true });
+  test('has a list of what is on, and fits', async ({ lounge }) => {
+    await lounge.open();
+    const { root } = lounge;
+    await root.locator('.l-tabbar button', { hasText: 'Menu' }).click();
+    await lounge.row('TV Channels').click();
+    await expect(root.locator('.l-card-row').first()).toBeVisible();
+    await root.locator('.l-card-row').last().click();
+    await expect(root.locator('.l-card-row').last()).toHaveAttribute('aria-pressed', 'true');
+    const wide = await root.locator('.l-program .acts button, .l-times button, .l-card-row').evaluateAll((all) =>
+      all.every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.height >= 40;
+      }),
+    );
+    expect(wide).toBe(true);
+    // Over a channel, the way back has its whole name, and there is a button for the sound.
+    const { page } = lounge;
+    await root.locator('.l-program .play').click();
+    await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+    const back = page.locator('.osdHeader .l-named-button:visible', { hasText: 'Return to Program Guide (Back)' });
+    // The controls show at first, and a tap brings them back.
+    if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
+    await expect(back).toBeVisible();
+    expect((await controls(page)).sort()).toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute']);
+    expect(await back.evaluate((el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+});
