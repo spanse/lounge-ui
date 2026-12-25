@@ -720,6 +720,7 @@ extend(
               ...(x.soon ? x.soon.to : {}),
               soon: null,
               guide: true,
+              radio: false,
               curator: false,
               prefs: false,
               open: null,

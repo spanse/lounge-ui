@@ -39,6 +39,8 @@ class App extends Component {
       shown: PAGE,
       curator: false,
       guide: false, // whether the TV channels are open
+      radio: false, // whether the RadioPlayer is open
+      onAir: '', // what the radio does, so that the page and the menu follow it
       prefs: asked(),
       undone: null, // the changes to a theme that were just taken back
       uneased: null, // what Accessible Defaults has just replaced
@@ -71,6 +73,7 @@ class App extends Component {
     this.daily = new Daily(this, was.skips);
     this.curating = {};
     this.zapping = {}; // where the program guide was left
+    this.dialling = {}; // the stations that were found
     this.guide = createRef();
     this.motionless = !tank; // known before the state is
     this.search = createRef();
@@ -176,6 +179,7 @@ class App extends Component {
   }
   componentWillUnmount() {
     this.gone = true;
+    tuner.stop();
     PRESSES.forEach((name) => removeEventListener(name, this.onTwice, true));
     removeEventListener('resize', this.onResize);
     removeEventListener('keydown', this.onKey, true);
@@ -237,7 +241,7 @@ class App extends Component {
       tank.dim(
         s.back === 'art' || s.watching || !s.data
           ? 0
-          : Math.max(shade, s.open ? 0.25 : s.curator || s.guide || s.prefs ? 0.3 : s.view === 'Flow' ? 0 : 0.55),
+          : Math.max(shade, s.open ? 0.25 : s.curator || s.guide || s.radio || s.prefs ? 0.3 : s.view === 'Flow' ? 0 : 0.55),
       );
     // Another kind of page closes the menu of a phone. Filtering keeps it open, so several filters can be chosen.
     if (s.menu && prev.menu && this.page(prev)[0] !== this.page(s)[0]) this.setState({ menu: false });
@@ -331,6 +335,7 @@ class App extends Component {
         say: (m, e) => this.say(m, e),
       });
     if (s.guide) return this.channels();
+    if (s.radio) return this.radioPage();
     if (this.inPlaylist(s)) return [this.bar(list, found, name), this.playlist(s)];
     const t = list.find((x) => x.id === s.sel) || list[0];
     const lettered = this.lettered(list);
@@ -399,7 +404,7 @@ class App extends Component {
           ' back-' +
           behind +
           (still ? ' l-still' : '') +
-          (still && !s.watching && (s.open || s.curator || s.guide || s.prefs || s.view !== 'Flow') ? ' l-dimmed' : '') +
+          (still && !s.watching && (s.open || s.curator || s.guide || s.radio || s.prefs || s.view !== 'Flow') ? ' l-dimmed' : '') +
           (s.busy ? ' busy' : '') +
           (this.lively() ? '' : ' calm') +
           (s.watching ? ' watching' : '') +
@@ -443,7 +448,7 @@ class App extends Component {
           ref: this.mainBox,
           class:
             'main' +
-            (s.data && !s.open && !s.curator && !s.guide && !s.prefs && this.lettered(this.list())
+            (s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.prefs && this.lettered(this.list())
               ? ' lettered' + (s.view === 'Flow' ? '' : ' barred')
               : '') +
             (s.phone && s.q.trim() && !s.open ? ' l-sought' : ''),

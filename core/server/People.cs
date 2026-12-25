@@ -30,7 +30,7 @@ public class People(IApplicationPaths paths, ILogger<People> logger)
     // The page's own names for them, see core/page/app/15-memory.js. A phone has its own view and clutter.
     private static readonly HashSet<string> _known = new(StringComparer.Ordinal)
     {
-        "theme", "looks", "subjects", "back", "sound", "motion", "posters", "clips", "speech", "view", "clutter", "phone-view", "phone-clutter", "single", "wait", "ultra"
+        "theme", "looks", "subjects", "back", "sound", "motion", "posters", "clips", "speech", "view", "clutter", "phone-view", "phone-clutter", "single", "wait", "ultra", "town"
     };
 
     private readonly Lock _busy = new();

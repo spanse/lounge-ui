@@ -140,10 +140,10 @@ The small icons on buttons can be replaced too, each with an SVG: `"icons": { "p
 
 | Where | Names |
 |---|---|
-| Library | `all`, `resume`, `film`, `series`, `saved`, `sets`, `lists`, `folder`, `curator`, `channels`, `bell` |
+| Library | `all`, `resume`, `film`, `series`, `saved`, `sets`, `lists`, `folder`, `curator`, `channels`, `radio`, `bell` |
 | Menus and pages | `menu`, `search`, `settings`, `dashboard`, `tune`, `more`, `left`, `right`, `up`, `down`, `rise` |
 | A title | `play`, `restart`, `shuffle`, `check`, `star`, `sound`, `subs` |
-| Playback | `pause`, `previous`, `next`, `rewind`, `forward`, `muted`, `record`, `popout`, `full`, `window`, `together`, `cast` |
+| Playback | `pause`, `stop`, `previous`, `next`, `rewind`, `forward`, `muted`, `record`, `popout`, `full`, `window`, `together`, `cast` |
 
 ## While something plays
 

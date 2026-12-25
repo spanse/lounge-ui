@@ -199,6 +199,7 @@ extend(
           ...(!stay && s.soon ? { ...s.soon.to, soon: null } : {}),
           curator: stay ? s.curator : false,
           guide: stay ? s.guide : false,
+          radio: stay ? s.radio : false,
           prefs: stay ? s.prefs : false,
           only: stay ? s.only : null,
           ...change,
@@ -441,6 +442,7 @@ extend(
     async start(getItem, name) {
       if (this.starting) return;
       const turn = (this.starting = {});
+      tuner.stop();
       this.setState({ busy: true });
       const t = this.current(),
         el = document.activeElement,

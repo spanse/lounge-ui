@@ -29,7 +29,8 @@ tests/
 │   │   └── container/
 │   ├── curator/
 │   ├── picture-of-the-day/
-│   └── channels/
+│   ├── channels/
+│   └── radio-player/
 └── support/         The demo server, and what the tests share
 ```
 
@@ -134,6 +135,17 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 | [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, that it slides without changing sizes, its preview, joining a channel partway, its simple player, what is remembered of it, and phones |
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
+
+## Modules: RadioPlayer
+
+| File | What it covers |
+|---|---|
+| [unit/RadioDirectoryTests.cs](modules/radio-player/unit/RadioDirectoryTests.cs) | Finding towns and stations, their names, and several entries of one station, with made-up answers |
+| [unit/RelayTests.cs](modules/radio-player/unit/RelayTests.cs) | What the server may pass on, and what ffmpeg is told |
+| [unit/page.test.mjs](modules/radio-player/unit/page.test.mjs) | The ways to play a station, the volume, and the town |
+| [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Choosing a town, playing, going on in the library, making way for a film, and phones |
+
+No other site is contacted, so whether the real stations can be heard is checked by hand.
 
 ## At the same time
 

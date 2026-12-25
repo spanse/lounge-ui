@@ -23,6 +23,7 @@ const KEPT = [
   'single',
   'wait',
   'ultra',
+  'town',
 ];
 // The settings that a theme can start with, and what each may be.
 const DRESS = {
@@ -50,15 +51,21 @@ const USUAL = {
 const fitting = (from) => Object.keys(DRESS).reduce((all, k) => (DRESS[k](from[k]) ? { ...all, [k]: from[k] } : all), {});
 // The settings that belong to the person and not to a theme, so no theme sets them and none of them goes with a theme.
 // single: whether the second half of a double click is left out. wait: for how long after a click, in milliseconds.
-// ultra: whether Lounge is Ultra Simple.
+// ultra: whether Lounge is Ultra Simple. town: where the RadioPlayer looks for stations, or null before one is chosen.
 const WAIT = { least: 200, most: 1000, step: 100 };
 const HABITS = {
   single: (v) => typeof v === 'boolean',
   wait: (v) => Number.isInteger(v) && v >= WAIT.least && v <= WAIT.most,
   ultra: (v) => typeof v === 'boolean',
+  town: (v) => !!v && typeof v.Name === 'string' && typeof v.Code === 'string' && Number.isFinite(v.Lat) && Number.isFinite(v.Lon),
 };
 const habits = (from) =>
-  Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), { single: true, wait: 200, ultra: false });
+  Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), {
+    single: true,
+    wait: 200,
+    ultra: false,
+    town: null,
+  });
 // Ultra Simple leaves out what narrows and sorts the library, and what is told about each title. What was chosen there is only
 // passed over, so it is back when Ultra Simple is turned off. One object, because lists compare what they were made with.
 const BARE = { sort: 'A to Z', flip: false, picks: [], genre: null, info: [] };
@@ -128,7 +135,8 @@ const account = {
     account.stamp = kept.Stamp;
     const mine = saved.read(id);
     // Habits that the server does not have were never chosen, so they stay as Lounge has them.
-    if (kept.Settings) saved.write(id, { ...mine, single: undefined, wait: undefined, ultra: undefined, ...local(kept.Settings) });
+    if (kept.Settings)
+      saved.write(id, { ...mine, single: undefined, wait: undefined, ultra: undefined, town: undefined, ...local(kept.Settings) });
     else if (mine.theme) account.put(id, packed({ ...mine, themes: mine.subjects }));
   },
 };

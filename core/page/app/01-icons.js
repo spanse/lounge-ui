@@ -30,11 +30,13 @@ const ICONS = {
   curator: 'M5 4h14v17H5zM9 2.5h6v3H9zM8.5 13l2.5 2.5 4.5-5',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4',
   channels: 'M3 5h18v14H3zM3 10h18M8.5 10v9M8.5 14.5H21M15 10v4.5',
+  radio: 'M3 9h18v11H3zM6 9l12-6M8 12a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM14 12.500h4M14 16.500h4',
   down: 'M5 9l7 7 7-7',
   up: 'M5 15l7-7 7 7',
   rise: 'M12 20V5M6 11l6-6 6 6',
   // in the player
   pause: 'M8 5v14M16 5v14',
+  stop: 'M6 6h12v12H6z',
   previous: 'M6 5v14M19 5l-10 7 10 7z',
   next: 'M18 5v14M5 5l10 7-10 7z',
   rewind: 'M12 5l-8 7 8 7zM21 5l-8 7 8 7z',

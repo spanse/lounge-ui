@@ -7,7 +7,10 @@ let gliding = null;
 function glide(e) {
   if (e.defaultPrevented || e.ctrlKey || e.shiftKey || !e.deltaY || calm) return;
   let box = e.target;
-  while (box && !(box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.pop,.info') && box.scrollHeight > box.clientHeight + 1))
+  while (
+    box &&
+    !(box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.pop,.info,.l-stations') && box.scrollHeight > box.clientHeight + 1)
+  )
     box = box.id === 'lounge' ? null : box.parentElement;
   if (!box) return;
   e.preventDefault();

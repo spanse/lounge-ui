@@ -69,6 +69,7 @@ window.Lounge = {
     if (on === player.on) return;
     // How far a film was watched can still be on its way to the server when it closes.
     if (on && app) app.aged = true;
+    if (on) tuner.stop();
     if (on) player.show(app ? app.exhibit() : 'everything', channelled.watching);
     else {
       player.hide();

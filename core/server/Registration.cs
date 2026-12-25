@@ -1,6 +1,7 @@
 using Jellyfin.Plugin.Lounge.Channels;
 using Jellyfin.Plugin.Lounge.Curator;
 using Jellyfin.Plugin.Lounge.Daily;
+using Jellyfin.Plugin.Lounge.RadioPlayer;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
@@ -21,5 +22,7 @@ public class Registration : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Tuned>();
         serviceCollection.AddSingleton<IStartupFilter, Reports>();
         serviceCollection.AddSingleton<Preview>();
+        serviceCollection.AddSingleton<RadioService>();
+        serviceCollection.AddSingleton<Relay>();
     }
 }

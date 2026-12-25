@@ -1,0 +1,54 @@
+/* RadioPlayer on a phone. */
+#lounge .l-phone .l-radio {
+  top: 60px;
+  left: 0;
+}
+#lounge .l-phone .l-strip .l-change {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 12px;
+}
+#lounge .l-phone .l-tuner {
+  height: 132px;
+  margin: 4px 12px 8px;
+}
+#lounge .l-phone .l-dial.l-large {
+  width: 104px;
+  height: 112px;
+  margin-right: 16px;
+  font-size: 34px;
+}
+#lounge .l-phone .l-tuner h2 {
+  font-size: 24px;
+  line-height: 32px;
+}
+#lounge .l-phone .l-tuner .acts {
+  margin-top: 6px;
+}
+#lounge .l-phone .l-tuner .acts .play {
+  width: 100%;
+  height: 48px;
+  margin: 0;
+}
+#lounge .l-phone .l-stations {
+  overflow-y: auto;
+  padding: 0 12px 16px;
+}
+#lounge .l-phone .l-stations > div,
+#lounge .l-phone .l-places {
+  grid-template-columns: 1fr;
+}
+#lounge .l-phone .l-town {
+  padding: 4px 12px 16px;
+}
+#lounge .l-phone.l-flat .l-radio {
+  flex-direction: row;
+}
+#lounge .l-phone.l-flat .l-tuner {
+  width: 42%;
+  margin-right: 8px;
+}
+#lounge .l-phone.l-flat .l-town {
+  flex: 1;
+}
