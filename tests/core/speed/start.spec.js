@@ -17,7 +17,7 @@ test('is small to download', async ({ meter, page }) => {
     code = first.filter((r) => /\.(js|css)$/.test(r.name));
   expect(code.length).toBeGreaterThan(5);
   meter.limit('for everyone, also without Lounge', sum(start), 6, 'kB');
-  meter.limit('scripts and styles', sum(code), 225, 'kB');
+  meter.limit('scripts and styles', sum(code), 235, 'kB');
   meter.limit('everything before the first page', sum(first), 300, 'kB');
   meter.limit('requests', first.length, 24);
 });

@@ -7,6 +7,7 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 | Button | What it does |
 |---|---|
 | Watch channel | Joins what is on now, at the point it has reached. What follows in the guide plays after it |
+| Notify me 5 minutes before | On what comes later. Lounge says so when it is time, see [Reminders](#reminders) |
 | The name of a channel | Chooses what is on there now, also when the guide shows another time |
 | Earlier, Now, Later | Moves the guide by an hour, up to a day ahead. The arrow keys go from one program to the next |
 
@@ -17,30 +18,79 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 - **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were.
 - The film or episode itself is played, by the same player as always, so quality, audio and subtitles are the same as from the library.
 - **While a channel plays there are few controls:** audio, subtitles, the volume, and **Return to Program Guide (Back)**. A click on the picture or a key does not pause or move it, and a double click still changes to full screen. If something else pauses it, such as a phone call, a Play button appears.
+- **Nobody is moved back to the schedule.** The player joins at the right point and then goes on like any other. A slow start or a freeze leaves the viewer that far behind, and the next program still starts from its beginning.
+- **A small window says when a channel keeps stopping,** after 6 seconds of freezing within 2 minutes. It stays for 15 seconds, and can pause the channel for 30 seconds, so that more of it is loaded first.
 - **Every program starts in the account's own language**, which is its preferred audio language in Jellyfin's settings, or English. Without that audio it is in English, and without both as the file has it. Subtitles are only on when the audio is in another language than the account's, and there are some in the account's language. Something else can be chosen for one program at a time.
+
+## Reminders
+
+5 minutes before the program starts, a small window says so wherever the viewer is in Jellyfin, also over a film. It has a button that goes to the channel. A reminder is kept on the device it was set on, for that account, and only works while Jellyfin is open there.
+
+A notification on the desktop comes with it where the app can show one:
+
+| App | Notification on the desktop |
+|---|---|
+| Chrome, Edge, Firefox, Safari | Yes, once allowed, and only when Jellyfin is opened over https or on the server itself |
+| Jellyfin Media Player and Jellyfin Desktop | No. The app does not pass them on |
+| Jellyfin for Android and iOS | No. The built-in browsers do not have them |
 
 ## Channels
 
-One is shown when the library has at least 3 titles and 8 hours for it.
+There can be 100. A small library gets fewer: every channel needs enough of its own to show.
 
-| Number | Channel | What is on it |
+### Themed: up to 30
+
+These were thought out beforehand, each with a name for the parts of its day, such as VHS Night on The 80s. Unless the table says more, one needs 3 titles and 8 hours.
+
+| Number | Channel | What is on it | What it needs |
+|---|---|---|---|
+| 2 | Lounge Mix | Everything, by the time of day | |
+| 3 | Movie Channel | Films only, by the time of day | |
+| 4 | Marathon | One series a day, in order, from 6 in the morning | |
+| 5 | Acclaimed | Rated 7.8 or higher | 10 titles, 20 hours |
+| 6 | Fresh | From this year or last year | 6 titles, 12 hours |
+| 10 | Comedy | Comedies, short and long | |
+| 11 | Sitcoms | Comedy series of up to 35 minutes | 20 hours |
+| 12 to 17 | Drama, Action & Adventure, Sci-Fi & Fantasy, Crime & Mystery, Horror, Romance | By genre, without anime and documentaries | |
+| 20 to 23 | Cartoons, Anime, Family, Documentary | By genre. Family only has what is rated for children | |
+| 24 | Reality & Shows | Reality, talk and game shows | 2 titles, 20 hours |
+| 25 | Music & Musicals | By genre | 5 titles, 9 hours |
+| 30, 31 | Superheroes, Spies & Heists | By tags | 5 titles, 12 hours |
+| 32 | Deep Space | By tags | 5 titles, 14 hours |
+| 33 | Creature Feature | Zombies, vampires, dinosaurs, by tags | 6 titles, 12 hours |
+| 34 | War & History | By genre | 5 titles, 12 hours |
+| 35 | Westerns | By genre | 4 titles, 12 hours |
+| 36 | World Cinema | From outside the English-speaking countries, without anime | 6 titles, 12 hours |
+| 37 | Holidays | By tags. Only from November 20 to January 1 | 4 titles, 6 hours |
+| 40 to 42 | Classics, The 80s, The 90s | By year. Classics is everything from before 1980 | |
+
+Two of these with almost the same titles are one channel, the first of them. Tags come from TMDB, so a library without them does not get the channels that go by tags.
+
+### Dynamic: up to 70
+
+These are made from what a library has a lot of.
+
+| Numbers | Made from | What one needs |
 |---|---|---|
-| 2 | Lounge Mix | Everything, by the time of day |
-| 3 | Movie Channel | Films only, by the time of day |
-| 4 | Marathon | One series a day, in order, from 6 in the morning |
-| 10 to 16 | Comedy, Drama, Action & Adventure, Sci-Fi & Fantasy, Crime & Mystery, Horror, Romance | By genre, without anime and documentaries |
-| 20 to 24 | Cartoons, Anime, Family, Documentary, Reality & Shows | By genre. Family only has what is rated for children |
-| 30 to 33 | Classics, The 80s, The 90s, The 00s | By year |
+| 100 and up | One long series, in order all day | 13 episodes, 10 hours |
+| 200 and up | Titles that belong together: collections, and names that begin the same | 3 titles, 8 hours |
+| 300 and up | An actor, by the first four in the cast of films | 5 films, 8 hours |
+| 350 and up | A director | 5 films, 8 hours |
+| 400 and up | A subject, such as Time Travel or Martial Arts, by tags | 6 titles, 10 hours |
+| 500 and up | Two genres, such as Romantic Comedy | 8 titles, 14 hours |
+| 600 and up | A decade, or a genre in a decade | 8 titles, 14 hours |
+| 700 and up | A studio or network | 8 titles, 14 hours |
+| 800 and up | A country | 6 titles, 12 hours |
 
-Lounge Mix and Movie Channel have themes:
+- **The places are shared:** each kind gets one in turn, the best first, so that there are not 70 of one kind.
+- **No two are nearly the same.** One that shares 70% with another is left out, and so is an actor whose films are all in one collection.
+- **Not more than the library can carry:** without those of one series, there is one for every 4 titles at most.
+- **They stay.** A channel keeps its number, and is only taken away when well below what it needs. They are looked at again once a day.
 
-| Time | Theme |
-|---|---|
-| 6:00 to 12:00 | Easy Morning, and Weekend Cartoons on Saturday and Sunday |
-| 18:00 to 23:00 | Sunday Cinema, Comedy Night, Mystery Night, Sci-Fi Night, Drama Night, Action Night, Family Night |
-| 23:00 to 6:00 | Late Night: horror, crime and science fiction |
+### What is on
 
 - What is rated for adults is not on from 6:00 to 18:00, unless a channel has nothing else.
+- Themes: Lounge Mix and Movie Channel have another one every evening of the week, and the other themed channels have special evenings, such as The Sunday Film.
 - Series go on where they were last on that channel, about an hour at a time. Their first time starts with one of their seasons.
 - A film rests for a week and a series for most of a day, unless there is too little to choose from.
 - Specials, clips under 2 minutes, disc images and files over 5 hours are left out.
@@ -58,7 +108,8 @@ Lounge Mix and Movie Channel have themes:
 
 | Folder or file | What it is |
 |---|---|
-| [server/Lineup.cs](server/Lineup.cs) | The channels, the themes, and what genres and ratings mean for them |
+| [server/Lineup.cs](server/Lineup.cs) | The themed channels, and what genres and ratings mean for them |
+| [server/Dynamic.cs](server/Dynamic.cs) | Makes channels from what a library has |
 | [server/Planner.cs](server/Planner.cs) | Chooses what is on next |
 | [server/ChannelsService.cs](server/ChannelsService.cs) | Reads the library, keeps the schedule, and makes the guide for an account |
 | [server/Tracks.cs](server/Tracks.cs) | Chooses audio and subtitles |
@@ -67,4 +118,6 @@ Lounge Mix and Movie Channel have themes:
 | [server/PlanTask.cs](server/PlanTask.cs) | The daily task |
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page |
 | [page/16-channels.js](page/16-channels.js) | The guide, and what the player leaves out while a channel is on |
+| [page/16-channel-lag.js](page/16-channel-lag.js) | Sees that a channel keeps stopping |
+| [page/16-channel-notes.js](page/16-channel-notes.js) | The small windows, and the reminders |
 | [tests](../../tests/README.md#modules-tv-channels) | The schedule, the guide, and joining a channel on a real server |

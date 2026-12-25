@@ -21,7 +21,7 @@ public sealed class Tuned : IDisposable
     private readonly IUserManager _users;
     private readonly ISessionManager _sessions;
     private readonly ConcurrentDictionary<(Guid User, string Device), Viewing> _viewings = new();
-    private readonly ConcurrentDictionary<(Guid User, string Device), Viewing> _left = new();
+    private readonly ConcurrentDictionary<(Guid User, string Device, Guid Id), Viewing> _left = new();
     private readonly AsyncLocal<bool> _own = new();
 
     public Tuned(IUserDataManager data, IUserManager users, ISessionManager sessions)
@@ -38,18 +38,26 @@ public sealed class Tuned : IDisposable
     public void Begin(User user, string device, IEnumerable<BaseItem> items)
     {
         // Jellyfin can keep the other versions of a film up to date with the one that plays.
-        var all = items.SelectMany<BaseItem, BaseItem>(i => i is Video v ? v.GetAllVersions().Append(v) : [i]).DistinctBy(i => i.Id);
+        var all = items.Select(i => i is Video v ? v.GetAllVersions().Append(v).DistinctBy(o => o.Id).ToList<BaseItem>() : [i]).ToList();
         End(user.Id, device);
-        _viewings[(user.Id, device)] = new Viewing(all.ToDictionary(i => i.Id, i => Copy(_data.GetUserData(user, i)))) { Until = DateTimeOffset.UtcNow + _start };
+        _viewings[(user.Id, device)] = new Viewing(
+            all.SelectMany(i => i).DistinctBy(i => i.Id).ToDictionary(i => i.Id, i => Copy(_data.GetUserData(user, i))),
+            all.FirstOrDefault()?.Select(i => i.Id) ?? []) { Until = DateTimeOffset.UtcNow + _start };
     }
 
     /// <summary>What this device plays next is not this channel. That it stopped can still be on its way here.</summary>
     public void End(Guid user, string device)
     {
-        if (_viewings.TryRemove((user, device), out var viewing) && !viewing.Playing.IsEmpty)
+        var now = DateTimeOffset.UtcNow;
+        foreach (var (who, _) in _left.Where(v => v.Value.Until < now))
         {
-            viewing.Until = DateTimeOffset.UtcNow + _between;
-            _left[(user, device)] = viewing;
+            _left.TryRemove(who, out _);
+        }
+
+        if (_viewings.TryRemove((user, device), out var viewing) && viewing.Until > now)
+        {
+            viewing.Until = now + _between;
+            _left[(user, device, Guid.NewGuid())] = viewing;
         }
     }
 
@@ -84,7 +92,7 @@ public sealed class Tuned : IDisposable
 
             // When something ends, the session no longer says what it was.
             var ends = e.SaveReason == UserDataSaveReason.PlaybackFinished;
-            if (ends ? !viewing.Ends(e.Item.Id, now) : !_sessions.Sessions.Any(s => s.DeviceId == who.Device && s.UserId == who.User && s.NowPlayingItem?.Id is { } id && viewing.Before.ContainsKey(id)))
+            if (ends ? !viewing.Ends(e.Item.Id, now) : !viewing.JustEnded(e.Item.Id, now) && !_sessions.Sessions.Any(s => s.DeviceId == who.Device && s.UserId == who.User && s.NowPlayingItem?.Id is { } id && viewing.Before.ContainsKey(id)))
             {
                 continue;
             }
@@ -92,7 +100,7 @@ public sealed class Tuned : IDisposable
             // While paused, Jellyfin still hears from the player every few seconds. A phone that sleeps can be silent for longer.
             if (!ends)
             {
-                viewing.Playing[e.Item.Id] = true;
+                viewing.Plays(e.Item.Id);
             }
 
             viewing.Until = now + (ends ? _between : TimeSpan.FromHours(12));
@@ -111,8 +119,15 @@ public sealed class Tuned : IDisposable
             {
                 _left.TryRemove(who, out _);
             }
-            else if (e.SaveReason == UserDataSaveReason.PlaybackFinished ? viewing.Ends(e.Item.Id, DateTimeOffset.UtcNow) : e.SaveReason == UserDataSaveReason.PlaybackProgress && viewing.Playing.ContainsKey(e.Item.Id))
+            else if (e.SaveReason == UserDataSaveReason.PlaybackFinished
+                ? viewing.Ends(e.Item.Id, DateTimeOffset.UtcNow)
+                : e.SaveReason == UserDataSaveReason.PlaybackProgress && viewing.Heard(e.Item.Id) && !_sessions.Sessions.Any(s => s.DeviceId != who.Device && s.UserId == who.User && s.NowPlayingItem?.Id == e.Item.Id))
             {
+                if (e.SaveReason == UserDataSaveReason.PlaybackProgress)
+                {
+                    viewing.Plays(e.Item.Id);
+                }
+
                 PutBack(e, viewing);
                 return true;
             }
@@ -143,26 +158,41 @@ public sealed class Tuned : IDisposable
         }
     }
 
-    private sealed class Viewing(Dictionary<Guid, UserItemData?> before)
+    // The player sends that it started, how far it is and that it stopped each by itself, so they can come in any order.
+    private sealed class Viewing(Dictionary<Guid, UserItemData?> before, IEnumerable<Guid> first)
     {
+        // What it starts with, in all its versions.
+        private readonly HashSet<Guid> _first = [.. first];
+
+        // What of it plays, as far as is known here: false once it stopped. The next program can start before the last one says that it stopped.
+        private readonly ConcurrentDictionary<Guid, bool> _heard = new();
+
         private DateTimeOffset _ended;
 
         public ConcurrentDictionary<Guid, UserItemData?> Before { get; } = new(before);
 
-        /// <summary>Gets what of it plays, as far as is known here. The next program can start before the last one says that it stopped.</summary>
-        public ConcurrentDictionary<Guid, bool> Playing { get; } = new();
+        public DateTimeOffset Until { get; set; }
 
-        /// <summary>Whether this is the end of what played, and not of the same film somewhere else. Its other versions are saved right after it.</summary>
+        public void Plays(Guid item) => _heard[item] = true;
+
+        /// <summary>Whether this played on the channel, or stopped there.</summary>
+        public bool Heard(Guid item) => _heard.ContainsKey(item);
+
+        public bool JustEnded(Guid item, DateTimeOffset now) => Heard(item) && now - _ended < TimeSpan.FromSeconds(1);
+
+        /// <summary>Whether this is the end of what played, and not of the same film somewhere else.</summary>
         public bool Ends(Guid item, DateTimeOffset now)
         {
-            if (Playing.TryRemove(item, out _))
+            // One that is left at once can stop before it is known to have started.
+            if (_heard.TryUpdate(item, false, true) || (_heard.IsEmpty && _first.Contains(item)))
             {
+                _heard[item] = false;
                 _ended = now;
+                return true;
             }
 
+            // Its other versions are saved right after it.
             return now - _ended < TimeSpan.FromSeconds(1);
         }
-
-        public DateTimeOffset Until { get; set; }
     }
 }

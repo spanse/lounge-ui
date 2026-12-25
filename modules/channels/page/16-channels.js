@@ -35,6 +35,7 @@ const minutesLeft = (p, now) => Math.max(1, Math.round((p.End - now) / 60000)) +
 
 // Whether what plays on this device was last started from a channel. It has to be known after the page was loaded again too.
 const channelled = {
+  again: false, // while it catches up with the channel
   watching: false, // whether the player that shows, or is about to, was opened from the guide
   get on() {
     return localStorage.getItem('lounge-channel') === '1';
@@ -67,9 +68,11 @@ async function leaveChannel() {
 }
 // A channel goes on by itself, as on cable: nothing pauses or moves it by accident. What is left is the volume, audio and
 // subtitles, the full screen and the way back. Something else can still pause it, such as a phone call, and then everything that starts it again works.
+const channelVideo = () => document.querySelector('.videoPlayerContainer video');
 const tuned = {
   tracks: new Map(), // the audio and subtitles that each program should start with
   item: null, // the program that was last given them
+  changed: null, // when that was, and the video that showed then, until Jellyfin has loaded the program again for them
   paused: () => !!document.querySelector('#videoOsdPage:not(.hide) .btnPause .play_arrow'),
   press(e) {
     if (e.pointerType === 'mouse' && e.target.closest('#videoOsdPage') && !e.target.closest('.videoOsdBottom') && !tuned.paused())
@@ -94,6 +97,10 @@ const tuned = {
   // Jellyfin goes on with the tracks of the program before, so each one is put right once it has started. What is chosen after
   // that is left alone.
   async tell() {
+    const now = channelVideo(),
+      { at, src } = tuned.changed || {};
+    // When a program has only just begun, the video can still be the one before it.
+    if (now && now.src !== src && now.currentTime && Date.now() - at > 4000) tuned.changed = null;
     const button = document.querySelector('#videoOsdPage:not(.hide) .btnUserRating'),
       id = button && button.getAttribute('data-id') && plainId(button.getAttribute('data-id'));
     if (!id || id === tuned.item) return;
@@ -115,6 +122,7 @@ const tuned = {
             wrong = audio || ((is.SubtitleStreamIndex == null ? -1 : is.SubtitleStreamIndex) !== want.Subtitles && 'Subtitle');
           if (!wrong) return;
           if (wrong !== sent && still()) {
+            tuned.changed = { at: Date.now(), src: (channelVideo() || {}).src };
             const Index = String(audio ? want.Audio : want.Subtitles);
             await tuned.set('Set' + wrong + 'StreamIndex', Index, own.Id);
             sent = wrong;
@@ -132,6 +140,11 @@ const tuned = {
     const each = on ? 'addEventListener' : 'removeEventListener';
     document[each]('pointerdown', tuned.press, true);
     window[each]('keydown', tuned.key, true);
+    if (on) lag.begin();
+    else lag.end();
+    // What is still loading when a channel is left would open the player again.
+    if (!on && tuned.changed && tuned.changed.src && Date.now() - tuned.changed.at < 15000) unplay(true);
+    tuned.changed = null;
   },
 };
 
@@ -161,6 +174,8 @@ class Moving extends Component {
   }
 }
 const REST = 4000; // how long something is chosen before it moves
+const LANE = 70, // how high a channel is, with the space below it
+  AROUND = 10; // how many channels above and below what can be seen are drawn too
 const SLIDE = 420; // how long the guide takes to its new time
 
 class Channels extends Component {
@@ -177,10 +192,12 @@ class Channels extends Component {
       more: null,
       slide: null,
       moving: null,
+      top: 0,
       ...props.was,
     };
     this.known = new Map();
     this.rows = createRef();
+    this.far = new Map();
   }
   componentDidMount() {
     this.load();
@@ -309,7 +326,7 @@ class Channels extends Component {
     this.setState({ channel: c.Key, start: p.Start }, () => this.tell());
   }
   span() {
-    return this.props.phone ? HALF : spanFor(this.props.wide - 230);
+    return this.props.phone ? HALF : spanFor(this.props.wide - 256);
   }
   from() {
     const { from, now } = this.state;
@@ -414,7 +431,29 @@ class Channels extends Component {
               on || !p.Item ? (phone ? 'Watch' : 'Watch channel') : over ? 'Has ended' : (phone ? 'At ' : 'Starts at ') + clock(p.Start),
             ),
           ),
+          p.Item && p.Start - SOON > now && this.reminder(c, p),
         ),
+      ),
+    );
+  }
+  // Only for what has not started yet.
+  reminder(c, p) {
+    const set = reminders.has(c.Key, p);
+    return h(
+      'button',
+      {
+        class: 'l-remind' + (set ? ' on' : ''),
+        'aria-pressed': String(set),
+        onClick: () => {
+          reminders.toggle(c, p, this.state.data.ahead);
+          this.setState({}); // it is kept outside of the state
+        },
+      },
+      icon('bell'),
+      h(
+        'span',
+        null,
+        this.props.phone ? (set ? 'Reminder set' : 'Notify me') : set ? 'You will be notified' : 'Notify me 5 minutes before',
       ),
     );
   }
@@ -456,6 +495,34 @@ class Channels extends Component {
       h('span', null, programMore(p)),
     );
   }
+  // There can be a hundred channels, so only those around what can be seen get their programs. The others keep what was drawn for them.
+  near(i) {
+    const { top } = this.state,
+      seen = Math.ceil(innerHeight / LANE);
+    return i >= top - AROUND && i < top + seen + AROUND;
+  }
+  onScroll(e) {
+    const top = Math.floor(e.currentTarget.scrollTop / LANE / 5) * 5;
+    if (top !== this.state.top) this.setState({ top });
+  }
+  station(c) {
+    const { now } = this.state,
+      on = programAt(c, now);
+    return h(
+      'button',
+      {
+        class: 'l-station',
+        title: c.About,
+        disabled: !(on || {}).Item,
+        onClick: () => {
+          this.choose(c, programAt(c, this.state.now));
+          this.setState({ from: null });
+        },
+      },
+      h('b', null, c.Number),
+      h('span', null, c.Name),
+    );
+  }
   // As on cable: the channels below each other, and the time from left to right.
   grid() {
     const { data, now, slide } = this.state,
@@ -466,7 +533,7 @@ class Channels extends Component {
       first = startOfHalf(from);
     return h(
       'div',
-      { class: 'l-guide', ref: this.rows },
+      { class: 'l-guide', ref: this.rows, onScroll: (e) => this.onScroll(e) },
       h(
         'div',
         { class: 'l-hours' },
@@ -480,32 +547,25 @@ class Channels extends Component {
           seen && h('i', { class: 'l-now', style: { left: at + '%' } }),
         ),
       ),
-      data.Channels.map((c) =>
-        h(
+      data.Channels.map((c, i) => {
+        const near = this.near(i),
+          was = this.far.get(c.Key);
+        if (!near && was && was.c === c && was.now === now) return was.row;
+        const row = h(
           'div',
           { key: c.Key, class: 'l-channel', 'data-key': c.Key, role: 'group', 'aria-label': c.Name },
-          h(
-            'button',
-            {
-              class: 'l-station',
-              title: c.About,
-              disabled: !(programAt(c, now) || {}).Item,
-              onClick: () => {
-                this.choose(c, programAt(c, now));
-                this.setState({ from: null });
-              },
-            },
-            h('b', null, c.Number),
-            h('span', null, c.Name),
-          ),
+          this.station(c),
           h(
             'div',
             { class: 'l-lane' },
-            lane(c, from, span).map((x) => this.cell(c, x)),
-            seen && h('i', { class: 'l-line', style: { left: at + '%' } }),
+            near && lane(c, from, span).map((x) => this.cell(c, x)),
+            near && seen && h('i', { class: 'l-line', style: { left: at + '%' } }),
           ),
-        ),
-      ),
+        );
+        if (near) this.far.delete(c.Key);
+        else this.far.set(c.Key, { c, now, row });
+        return row;
+      }),
     );
   }
   // On a phone there is only room for what is on, and what follows.

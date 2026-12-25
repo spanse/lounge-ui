@@ -97,7 +97,9 @@ const ownPlayer = {
 
 // Ends what was asked for and is still loading. Jellyfin only stops a film that has started, so its video is held back until
 // then, and is never seen. A phone's own player has no video on the page, but the server knows of it.
-function unplay() {
+// again: it was stopped while it was loading once more, for other audio. Jellyfin then no longer knows of it when that is done, so
+// a Stop does nothing. Its player still cleans up after itself when the video says that it ended.
+function unplay(again) {
   undone();
   document.addEventListener('play', holdBack, true);
   // One that is still waiting for its first picture has already been told to play, and could show it before the first look below.
@@ -111,8 +113,14 @@ function unplay() {
       // What is started from one of Jellyfin's own pages is wanted.
       elsewhere = !document.documentElement.classList.contains('lounge-on') && !location.hash.startsWith('#/video');
     if (video && !video.paused) video.pause();
-    if ((seen && !video) || elsewhere || ++turns > 600) undone();
-    else if (turns % 10 === 0)
+    if (again && video && video.src && video.readyState) {
+      video.dispatchEvent(new Event('ended'));
+      if (window.Dashboard && window.Dashboard.hideLoadingMsg) window.Dashboard.hideLoadingMsg();
+      seen = true;
+      return;
+    }
+    if ((seen && !video) || elsewhere || ++turns > (again ? 200 : 600)) undone();
+    else if (!again && turns % 10 === 0)
       try {
         const own = await ownSession();
         if (mine !== undoing || !own || !own.NowPlayingItem) return;
