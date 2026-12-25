@@ -157,6 +157,7 @@
           "restart",
           "shuffle",
           "sets",
+          "lists",
           "curator",
           "channels",
           "down",
@@ -230,6 +231,7 @@
         "series": { "$ref": "#/definitions/category" },
         "favourites": { "$ref": "#/definitions/category" },
         "collections": { "$ref": "#/definitions/category" },
+        "playlists": { "$ref": "#/definitions/category" },
         "curator": { "$ref": "#/definitions/category" }
       }
     }

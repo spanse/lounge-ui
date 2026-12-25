@@ -225,6 +225,7 @@
         "glow": 1.15
       }
     },
+    "playlists": { "icon": "icons/playlists.svg" },
     "curator": {
       "icon": "icons/curator.svg",
       "colours": { "accent": "#ff9166", "accent2": "#e2573a", "light": "#ffd2b8", "ink": "#2b0803", "deep": "#1c313e" },

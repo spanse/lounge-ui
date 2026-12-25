@@ -7,11 +7,14 @@ const MINUTE = 60 * 10000000;
 // Answers by the start of the path. asked has the path and the query of each question.
 let answers = {};
 const asked = [];
+// What was changed on the server.
+const told = [];
 const client = {
   getUrl: (path, query) => ({ path, query }),
+  ajax: async ({ type, url }) => told.push([type, url.path, ...Object.values(url.query || {})].join(' ')),
   getJSON: async ({ path, query }) => {
     asked.push({ path, query });
-    const found = Object.keys(answers).find((k) => path === k || path + ' ' + (query.IncludeItemTypes || '') === k);
+    const found = Object.keys(answers).find((k) => path === k || path + ' ' + ((query || {}).IncludeItemTypes || '') === k);
     if (!found) throw new Error('Nothing answers ' + path);
     return typeof answers[found] === 'function' ? answers[found](query) : answers[found];
   },
@@ -22,6 +25,9 @@ const {
   loadProgress,
   loadEpisodes,
   loadSet,
+  loadPlaylist,
+  playFrom,
+  Queue,
   whatToPlay,
   status,
   ticksLeft,
@@ -34,7 +40,7 @@ const {
   epCode,
 } = run(
   everything(),
-  'entry loadLibrary loadProgress loadEpisodes loadSet whatToPlay status ticksLeft progress playText facts info length plural epCode',
+  'entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
   undefined,
   client,
 );
@@ -82,6 +88,7 @@ test('reads every library, and each title once', async () => {
         { Id: 'empty', Name: 'Empty', CollectionType: 'tvshows' },
         { Id: 'music', Name: 'Music', CollectionType: 'music' },
         { Id: 'boxes', Name: 'Collections', CollectionType: 'boxsets' },
+        { Id: 'lists', Name: 'Playlists', CollectionType: 'playlists' },
       ],
     },
     'Items Season': {
@@ -92,7 +99,13 @@ test('reads every library, and each title once', async () => {
         { SeriesId: 'gone', IndexNumber: 1 },
       ],
     },
-    'Items BoxSet': { Items: [{ Id: 'set', Name: 'Colours' }] },
+    'Items BoxSet,Playlist': {
+      Items: [
+        { Id: 'set', Name: 'Colours', Type: 'BoxSet' },
+        { Id: 'later', Name: 'For later', Type: 'Playlist', MediaType: 'Video', ChildCount: 3, RunTimeTicks: 95 * MINUTE },
+        { Id: 'songs', Name: 'Songs', Type: 'Playlist', MediaType: 'Audio', ChildCount: 1 },
+      ],
+    },
     'Items Movie,Series': ({ ParentId }) => ({
       Items:
         { films: [one, { Id: 's', Name: 'Slate', Type: 'Series' }, { Id: 'x', Name: 'A folder', Type: 'Folder' }], more: [one] }[
@@ -108,6 +121,9 @@ test('reads every library, and each title once', async () => {
   // An empty library and one that Lounge does not show are left to Jellyfin.
   assert.deepEqual(plain(data.others.map((l) => l.Id)), ['empty', 'music']);
   assert.deepEqual([...data.sets.keys()], ['set']);
+  assert.deepEqual([...data.playlists.keys()], ['later', 'songs']);
+  assert.equal(facts(data.playlists.get('later')), '3 items  ·  1 h 35 min');
+  assert.deepEqual([...data.playlists.values()].map(playText), ['Play all', 'Open in Jellyfin'], 'music is left to Jellyfin');
   // Films in a collection are asked for one by one, whatever the server is set to.
   assert.ok(asked.filter((a) => a.query.IncludeItemTypes === 'Movie,Series').every((a) => a.query.CollapseBoxSetItems === false));
 });
@@ -121,6 +137,62 @@ test('leaves out what a collection has that is not in the library', async () => 
     ]);
   await loadSet('me', { titles }, set);
   assert.deepEqual(plain([set.members, set.count, set.collage.length]), [['b', 'a'], 2, 1]);
+});
+
+test('shows the posters of what a playlist has, and those of a series once', async () => {
+  answers = {
+    'Playlists/p/Items': { Items: [{ Id: 'e1', SeriesId: 's' }, { Id: 'e2', SeriesId: 's' }, { Id: 'a' }, { Id: 'video' }, { Id: 'b' }] },
+  };
+  const list = { id: 'p', count: 5 },
+    titles = new Map(['s', 'a'].map((id) => [id, { id, poster: 'x' }])).set('b', { id: 'b' });
+  await loadPlaylist('me', { titles }, list);
+  assert.deepEqual(plain(list.collage.map((t) => t.id)), ['s', 'a']);
+});
+
+test('plays a playlist from any place in it, and no more than fits in an address', () => {
+  const items = Array.from({ length: 500 }, (_, n) => ({ Id: 'i' + n, UserData: { PlaybackPositionTicks: n } }));
+  const { id, at } = playFrom(items, 7);
+  assert.equal(at, 7);
+  assert.deepEqual([id.split(',')[0], id.split(',').length], ['i7', 200]);
+  assert.throws(() => playFrom([], 0), /empty/);
+});
+
+test('moves what is in a playlist past what was removed', async () => {
+  answers = {
+    'Playlists/p/Items': { Items: ['a', 'b', 'c', 'a'].map((Id) => ({ Id, PlaylistItemId: Id })) },
+    'Playlists/p/Users/me': { CanEdit: true },
+  };
+  const queue = new Queue({ id: 'p' }, 'me');
+  await queue.read();
+  const [a, b, c] = queue.items,
+    names = () =>
+      queue
+        .live()
+        .map((i) => i.Id)
+        .join('');
+  assert.equal(queue.can, true);
+  assert.equal(new Set(queue.items.map((i) => i.key)).size, 4, 'two copies of a film are two rows');
+  assert.equal(queue.goal(a, 'up'), -1);
+  await queue.move(c, 'first');
+  assert.equal(names(), 'caba');
+  await queue.remove(b, true);
+  assert.equal(names(), 'caa');
+  assert.deepEqual([queue.items.length, queue.count(), queue.goal(b, 'up')], [4, 3, -1]);
+  // Past b, which is no longer there.
+  await queue.move(c, 'last');
+  assert.equal(names(), 'aac');
+  await queue.remove(b, false);
+  assert.equal(queue.count(), 4);
+  assert.deepEqual(told.slice(0, 4), [
+    'POST Playlists/p/Items/c/Move/0',
+    'DELETE Playlists/p/Items b',
+    'POST Playlists/p/Items/c/Move/2',
+    'POST Playlists/p/Items b me ' + queue.live().indexOf(b),
+  ]);
+  // Jellyfin takes out both copies, so the one that stays is put in again.
+  told.length = 0;
+  await queue.remove(a, true);
+  assert.deepEqual(told, ['DELETE Playlists/p/Items a', 'POST Playlists/p/Items a me ' + queue.live().findIndex((i) => i.Id === 'a')]);
 });
 
 test('puts what was being watched first, and then what is next', async () => {

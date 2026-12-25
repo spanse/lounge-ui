@@ -7,10 +7,26 @@ extend(
       if (s.q.trim()) return 'Results';
       if (s.only) return s.only.name;
       const name =
-        { all: 'Everything', resume: 'Continue watching', film: 'Films', series: 'Series', saved: 'Favourites', sets: 'Collections' }[
-          s.kind
-        ] || 'Everything';
+        {
+          all: 'Everything',
+          resume: 'Continue watching',
+          film: 'Films',
+          series: 'Series',
+          saved: 'Favourites',
+          sets: 'Collections',
+          lists: 'Playlists',
+        }[s.kind] || 'Everything';
       return s.genre ? (s.kind === 'all' ? s.genre : name + ', ' + s.genre) : name;
+    }
+    // How many of what is listed.
+    counted(s, n) {
+      if (s.q.trim()) return plural(n, 'title');
+      if (s.only) return s.only.set && s.only.set.playlist ? plural(this.queue.count(), 'item') : plural(n, 'title');
+      return plural(n, { sets: 'collection', lists: 'playlist' }[s.kind] || 'title');
+    }
+    // Whether a playlist is open. It has one layout and an order of its own, so nothing about views or sorting applies.
+    inPlaylist(s = this.state) {
+      return !!(s.only && s.only.set && s.only.set.playlist && !s.q.trim());
     }
     seg(label, names, key, off) {
       return h(
@@ -89,20 +105,14 @@ extend(
     bar(list, found, name) {
       const s = this.chosen(),
         total = s.soon ? s.soon.total : list.length,
-        people = found === 'people' && !s.open,
+        people = (found === 'people' && !s.open) || this.inPlaylist(s),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, total));
       return h(
         'header',
         { class: 'bar' + (s.open ? ' l-away' : ''), key: 'bar', 'aria-hidden': s.open ? 'true' : null },
         h('h1', null, name),
-        !found &&
-          h(
-            'span',
-            { class: 'n' },
-            plural(total, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
-              (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : ''),
-          ),
+        !found && h('span', { class: 'n' }, this.counted(s, total) + (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : '')),
         found && this.finds(found, total),
         !s.ultra && this.infos(people),
         !s.ultra && this.sorts(people || !ordered),

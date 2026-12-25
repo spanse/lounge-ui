@@ -87,7 +87,7 @@ extend(
                     null,
                     // While filtering in the menu: what it comes to.
                     (s.menu ? this.heading() + ', ' : '') +
-                      plural(s.soon ? s.soon.total : list.length, s.kind === 'sets' && !s.only && !s.q.trim() ? 'collection' : 'title') +
+                      this.counted(s, s.soon ? s.soon.total : list.length) +
                       (ordered && !s.menu && s.sort !== 'A to Z' ? ', by ' + s.sort.toLowerCase() : ''),
                   ),
               ),
@@ -104,7 +104,7 @@ extend(
             ],
         h(
           'div',
-          { class: 'l-ways' + (listed && !s.menu && found !== 'people' ? '' : ' l-gone') },
+          { class: 'l-ways' + (listed && !s.menu && found !== 'people' && !this.inPlaylist(s) ? '' : ' l-gone') },
           h(Menu, { name: 'Options', cls: 'l-tool', label: icon('tune', 26) }, (shut) => this.handOptions(ordered, shut)),
         ),
       );

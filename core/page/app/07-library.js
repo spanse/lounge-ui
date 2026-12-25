@@ -47,8 +47,8 @@ async function loadLibrary(userId) {
   const boxes = get('Items', {
     userId,
     Recursive: true,
-    IncludeItemTypes: 'BoxSet',
-    Fields: 'Overview,DateCreated,SortName',
+    IncludeItemTypes: 'BoxSet,Playlist',
+    Fields: 'Overview,DateCreated,SortName,ChildCount,PrimaryImageAspectRatio',
     EnableTotalRecordCount: false,
   });
   // A server set to group films into collections would otherwise send the collection in place of the films in it.
@@ -85,9 +85,39 @@ async function loadLibrary(userId) {
     return false;
   };
   const libs = video.filter(used),
-    sets = new Map();
-  for (const i of (await boxes).Items) sets.set(i.Id, { ...entry(i), film: false, set: true, seasons: 0, count: null, members: null });
-  return { titles, sets, libs, others: views.filter((v) => !libs.includes(v) && v.CollectionType !== 'boxsets') };
+    sets = new Map(),
+    playlists = new Map();
+  for (const i of (await boxes).Items)
+    if (i.Type === 'Playlist') playlists.set(i.Id, playlist(i));
+    else sets.set(i.Id, { ...entry(i), film: false, set: true, seasons: 0, count: null, members: null });
+  return {
+    titles,
+    sets,
+    playlists,
+    libs,
+    others: views.filter((v) => !libs.includes(v) && !['boxsets', 'playlists'].includes(v.CollectionType)),
+  };
+}
+
+// A playlist is listed like a collection, but can hold single episodes, and in an order of its own. Its page is in 13-playlist.js.
+function playlist(i) {
+  const t = { ...entry(i), film: false, set: true, playlist: true, seasons: 0, count: i.ChildCount || 0, members: null };
+  // One with music is left to Jellyfin, like the music itself.
+  t.music = i.MediaType === 'Audio';
+  // Jellyfin makes a square picture for a playlist. Posters stand in for it, as on a collection.
+  if (!t.music && Math.abs((i.PrimaryImageAspectRatio || 0) - 1) < 0.1) t.poster = null;
+  return t;
+}
+const playlistItems = async (userId, id, more) =>
+  (await get('Playlists/' + id + '/Items', { userId, EnableImageTypes: 'Primary', ImageTypeLimit: 1, ...more })).Items;
+// The films in a playlist, and the series that its episodes belong to.
+const titlesIn = (items, titles) => Array.from(new Set(items.map((i) => i.SeriesId || i.Id))).filter((id) => titles.has(id));
+// Its first titles are enough for its picture.
+async function loadPlaylist(userId, data, list) {
+  if (list.music || !list.count) return;
+  list.collage = titlesIn(await playlistItems(userId, list.id, { Limit: 40, EnableUserData: false }), data.titles)
+    .map((id) => data.titles.get(id))
+    .filter((t) => t.poster);
 }
 
 // What a collection holds, in the order the server gives. Anything that is not a film or series here is left out.
@@ -229,6 +259,7 @@ function progress(t) {
   return at && all ? { pct: Math.min(100, (at / all) * 100), left: length(all - at) + ' left' } : null;
 }
 const playText = (t) => {
+  if (t.music) return 'Open in Jellyfin';
   if (t.set) return 'Play all';
   const p = progress(t);
   return p ? 'Resume, ' + p.left : t.next ? 'Play ' + epCode(t.next) : 'Play';
@@ -240,7 +271,9 @@ const facts = (t, chosen, most) =>
   t.set
     ? t.count === null
       ? ''
-      : plural(t.count, 'title')
+      : t.playlist
+        ? joined([plural(t.count, 'item'), length(t.ticks)])
+        : plural(t.count, 'title')
     : joined([
         t.y,
         genreText(t, chosen, most),
