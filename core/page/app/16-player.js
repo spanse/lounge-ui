@@ -131,7 +131,10 @@ const player = {
   },
   name() {
     const page = document.querySelector('#videoOsdPage:not(.hide)');
-    if (player.channel) document.documentElement.classList.toggle('lounge-paused', tuned.paused());
+    if (player.channel) {
+      document.documentElement.classList.toggle('lounge-paused', tuned.paused());
+      tuned.tell();
+    }
     PLAYER.forEach(([where, usual, pic, mark, other, otherPic]) => {
       const box = where.startsWith('.osdHeader') ? document : page,
         button = box && box.querySelector(where);

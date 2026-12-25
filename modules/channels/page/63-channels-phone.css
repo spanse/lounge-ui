@@ -53,6 +53,7 @@
   padding: 2px 12px 16px;
 }
 #lounge .l-card-row {
+  position: relative;
   display: flex;
   align-items: stretch;
   width: 100%;

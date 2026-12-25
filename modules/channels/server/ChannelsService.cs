@@ -8,6 +8,7 @@ using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Globalization;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Lounge.Channels;
@@ -24,7 +25,8 @@ public sealed class Schedule
 /// <summary>What Play needs to join a channel.</summary>
 /// <param name="Ids">What is on now, and what follows it.</param>
 /// <param name="At">How far in it is, in Jellyfin's ticks.</param>
-public sealed record Joining(IReadOnlyList<Guid> Ids, long At);
+/// <param name="Tracks">The audio and subtitles for each of them.</param>
+public sealed record Joining(IReadOnlyList<Guid> Ids, long At, IReadOnlyList<Picked> Tracks);
 
 /// <summary>Makes the channels from the library, and keeps their schedule in a file, so that everyone sees the same one also after a restart.</summary>
 public sealed class ChannelsService : IDisposable
@@ -43,14 +45,18 @@ public sealed class ChannelsService : IDisposable
     private static readonly long _longest = TimeSpan.FromHours(5).Ticks;
 
     private readonly ILibraryManager _library;
+    private readonly IMediaSourceManager _media;
+    private readonly ILocalizationManager _languages;
     private readonly ILogger<ChannelsService> _logger;
     private readonly string _file;
     private readonly SemaphoreSlim _busy = new(1);
     private Schedule? _schedule;
 
-    public ChannelsService(ILibraryManager library, IApplicationPaths paths, ILogger<ChannelsService> logger)
+    public ChannelsService(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, IApplicationPaths paths, ILogger<ChannelsService> logger)
     {
         _library = library;
+        _media = media;
+        _languages = languages;
         _logger = logger;
         _file = Path.Combine(paths.DataPath, "lounge-channels", "schedule.json");
     }
@@ -100,8 +106,21 @@ public sealed class ChannelsService : IDisposable
         var left = plan.Slots.SkipWhile(s => s.End < now + 15_000).ToList();
         var seen = new Dictionary<Guid, BaseItem?>();
         var ids = left.Take(16).TakeWhile(s => Seen(s.Item, user, seen) is not null).Select(s => s.Item).ToList();
-        return ids.Count == 0 ? null : new Joining(ids, Math.Max(0, now - left[0].Start) * TimeSpan.TicksPerMillisecond);
+        if (ids.Count == 0)
+        {
+            return null;
+        }
+
+        // What the account chose in Jellyfin's settings. Some of those choices are not a language.
+        var language = user.AudioLanguagePreference is { Length: > 0 } chosen && Language(chosen) is not null ? chosen : Channels.Tracks.Usual;
+        var tracks = ids.Select(id => Channels.Tracks.Choose(_media.GetMediaStreams(id), language, Same)).ToList();
+        return new Joining(ids, Math.Max(0, now - left[0].Start) * TimeSpan.TicksPerMillisecond, tracks);
     }
+
+    // Such as eng for both en and en-US.
+    private string? Language(string code) => (_languages.FindLanguageInfo(code) ?? _languages.FindLanguageInfo(code.Split('-', '_')[0]))?.ThreeLetterISOLanguageName;
+
+    private bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase) || (Language(one) is { } a && a == Language(other));
 
     private static object Program(Slot slot, BaseItem? item) => item switch
     {

@@ -44,15 +44,19 @@ const channelled = {
     else localStorage.removeItem('lounge-channel');
   },
 };
+const plainId = (id) => id.replace(/-/g, '').toLowerCase();
+const tracksOf = ({ Audio, Subtitles }) => ({ ...(Audio == null ? {} : { AudioStreamIndex: Audio }), SubtitleStreamIndex: Subtitles });
 // What to play to join a channel now. The server also keeps it out of Continue watching.
 async function joinChannel(key) {
-  const { Ids, At } = await api().ajax({
+  const { Ids, At, Tracks } = await api().ajax({
     type: 'POST',
     url: api().getUrl('Lounge/Channels/' + encodeURIComponent(key) + '/Join'),
     dataType: 'json',
   });
   channelled.on = channelled.watching = true;
-  return { id: Ids.join(), at: At, channel: key };
+  tuned.tracks = new Map(Ids.map((id, i) => [plainId(id), Tracks[i]]));
+  tuned.item = null;
+  return { id: Ids.join(), at: At, channel: key, ...tracksOf(Tracks[0]) };
 }
 // Before something is played from the library, which counts as watched as usual.
 async function leaveChannel() {
@@ -61,19 +65,64 @@ async function leaveChannel() {
   await send('POST', 'Lounge/Channels/Leave');
   channelled.on = false;
 }
-// A channel goes on by itself, as on cable: nothing pauses or moves it by accident. What is left is the volume, the full screen
-// and the way back. Something else can still pause it, such as a phone call, and then everything that starts it again works.
+// A channel goes on by itself, as on cable: nothing pauses or moves it by accident. What is left is the volume, audio and
+// subtitles, the full screen and the way back. Something else can still pause it, such as a phone call, and then everything that starts it again works.
 const tuned = {
+  tracks: new Map(), // the audio and subtitles that each program should start with
+  item: null, // the program that was last given them
   paused: () => !!document.querySelector('#videoOsdPage:not(.hide) .btnPause .play_arrow'),
   press(e) {
     if (e.pointerType === 'mouse' && e.target.closest('#videoOsdPage') && !e.target.closest('.videoOsdBottom') && !tuned.paused())
       e.stopPropagation();
   },
   key(e) {
+    // In the menu for audio and subtitles they work as usual.
+    if (e.target.closest && e.target.closest('.dialog')) return;
     if (e.ctrlKey || e.altKey || e.metaKey || /^(Escape|Esc|Back|GoBack|BrowserBack|Enter|Tab|ArrowUp|ArrowDown|[mf])$/i.test(e.key))
       return;
     if (tuned.paused() && /^( |k)$/i.test(e.key)) return;
     e.stopPropagation();
+  },
+  // A command from the server can come when the player has just closed, so it is given within the page when that is possible.
+  async set(Name, Index, session) {
+    const command = { Name, Arguments: { Index } },
+      waiting = line() && line().subscriptions,
+      takes = [...((waiting && waiting.get('GeneralCommand')) || [])];
+    if (takes.length) takes.forEach((take) => take({ MessageType: 'GeneralCommand', Data: command }));
+    else await api().sendCommand(session, command);
+  },
+  // Jellyfin goes on with the tracks of the program before, so each one is put right once it has started. What is chosen after
+  // that is left alone.
+  async tell() {
+    const button = document.querySelector('#videoOsdPage:not(.hide) .btnUserRating'),
+      id = button && button.getAttribute('data-id') && plainId(button.getAttribute('data-id'));
+    if (!id || id === tuned.item) return;
+    tuned.item = id;
+    const want = tuned.tracks.get(id);
+    if (!want) return;
+    const wait = (time) => new Promise((done) => setTimeout(done, time)),
+      still = () => tuned.item === id && player.channel;
+    try {
+      // One after the other: Jellyfin can load the film again for the first, and would then undo the second.
+      let sent = '';
+      for (let i = 0; i < 40 && still(); i++) {
+        const own = await ownSession(),
+          is = own && own.NowPlayingItem && plainId(own.NowPlayingItem.Id) === id && own.PlayState;
+        if (is) {
+          const audio = want.Audio != null && is.AudioStreamIndex !== want.Audio && 'Audio',
+            wrong = audio || ((is.SubtitleStreamIndex == null ? -1 : is.SubtitleStreamIndex) !== want.Subtitles && 'Subtitle');
+          if (!wrong) return;
+          if (wrong !== sent && still()) {
+            sent = wrong;
+            const Index = String(audio ? want.Audio : want.Subtitles);
+            await tuned.set('Set' + wrong + 'StreamIndex', Index, own.Id);
+          }
+        }
+        await wait(500);
+      }
+    } catch (e) {
+      console.warn('Lounge could not choose the audio and subtitles.', e);
+    }
   },
   listen(on) {
     const each = on ? 'addEventListener' : 'removeEventListener';
@@ -350,7 +399,7 @@ class Channels extends Component {
           'button',
           {
             key: c.Key,
-            class: 'l-card-row' + (chosen ? ' on' : ''),
+            class: 'l-card-row' + (on ? ' l-on' : '') + (chosen ? ' on' : ''),
             'data-key': c.Key,
             disabled: !p.Item,
             'aria-pressed': String(chosen),

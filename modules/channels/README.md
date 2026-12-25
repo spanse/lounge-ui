@@ -12,8 +12,8 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 - **Everyone sees the same schedule.** What an account may not watch is shown as not available to it. A channel that would be mostly that is left out.
 - **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were.
 - The film or episode itself is played, by the same player as always, so quality, audio and subtitles are the same as from the library.
-- **While a channel plays there are only two controls:** the volume, and **Return to Program Guide (Back)**. A click on the picture or a key does not pause or move it, and a double click still changes to full screen. If something else pauses it, such as a phone call, a Play button appears.
-- Subtitles and audio are those that Jellyfin chooses for the account.
+- **While a channel plays there are few controls:** audio, subtitles, the volume, and **Return to Program Guide (Back)**. A click on the picture or a key does not pause or move it, and a double click still changes to full screen. If something else pauses it, such as a phone call, a Play button appears.
+- **Every program starts in the account's own language**, which is its preferred audio language in Jellyfin's settings, or English. Without that audio it is in English, and without both as the file has it. Subtitles are only on when the audio is in another language than the account's, and there are some in the account's language. Something else can be chosen for one program at a time.
 
 ## Channels
 
@@ -56,6 +56,7 @@ Lounge Mix and Movie Channel have themes:
 | [server/Lineup.cs](server/Lineup.cs)                         | The channels, the themes, and what genres and ratings mean for them       |
 | [server/Planner.cs](server/Planner.cs)                       | Chooses what is on next                                                   |
 | [server/ChannelsService.cs](server/ChannelsService.cs)       | Reads the library, keeps the schedule, and makes the guide for an account |
+| [server/Tracks.cs](server/Tracks.cs)                         | Chooses audio and subtitles                                               |
 | [server/Tuned.cs](server/Tuned.cs)                           | Keeps channels out of what has been watched                               |
 | [server/PlanTask.cs](server/PlanTask.cs)                     | The daily task                                                            |
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page                                                          |

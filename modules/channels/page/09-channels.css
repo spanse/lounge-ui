@@ -232,14 +232,31 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.09)), rgba(var(--shade), 0.82);
   box-shadow: var(--raised-edge);
 }
-#lounge .l-cell.l-on {
-  background: var(--raised);
-}
 #lounge .l-cell:hover:not(:disabled) {
   background: var(--raised-more);
 }
 #lounge .l-cell:active:not(:disabled) {
   box-shadow: var(--pressed-edge);
+}
+/* What is on now is in the theme's colour: that is what can be watched. The colour is thin enough for white words in every theme. */
+#lounge .l-cell.l-on::before,
+#lounge .l-card-row.l-on::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--acc);
+  opacity: 0.42;
+}
+#lounge .l-cell.l-on:hover::before,
+#lounge .l-card-row.l-on:hover::before {
+  opacity: 0.55;
+}
+#lounge .l-on > * {
+  position: relative;
 }
 #lounge .l-cell.on,
 #lounge .l-card-row.on {
