@@ -94,20 +94,26 @@ const player = {
   on: false,
   vars: [],
   classes: [],
-  // Puts the theme on Jellyfin's page while something plays. film: whether it is a film or an episode.
-  show(place) {
+  channel: false,
+  // Puts the theme on Jellyfin's page while something plays. channel: whether it was opened from the program guide.
+  show(place, channel) {
     if (!look) return;
     const root = document.documentElement;
     player.hide();
     player.on = true;
+    player.channel = !!channel;
     const vars = { ...look.vars, ...colouring(place, 'none') };
     player.vars = Object.keys(vars).filter((k) => vars[k]);
     player.vars.forEach((k) => root.style.setProperty(k, vars[k]));
-    player.classes = ['lounge-player'].concat(look.classes.split(' ').filter((c) => /^corners-/.test(c)));
+    player.classes = ['lounge-player'].concat(
+      look.classes.split(' ').filter((c) => /^corners-/.test(c)),
+      channel ? 'lounge-channel' : [],
+    );
     root.classList.add(...player.classes);
     player.theme = look.id + look.version;
     player.name();
     seeking.listen(true);
+    if (channel) tuned.listen(true);
     // Jellyfin builds its page a little later, and swaps icons as it plays.
     player.timer = setInterval(player.name, 200);
   },
@@ -117,18 +123,21 @@ const player = {
     player.on = false;
     clearInterval(player.timer);
     seeking.listen(false);
+    tuned.listen(false);
     player.vars.forEach((k) => root.style.removeProperty(k));
-    root.classList.remove(...player.classes);
+    root.classList.remove(...player.classes, 'lounge-paused');
     // The bar at the top is on Jellyfin's other pages too.
     document.querySelectorAll('.l-named-button').forEach((el) => el.remove());
   },
   name() {
     const page = document.querySelector('#videoOsdPage:not(.hide)');
-    PLAYER.forEach(([where, name, pic, mark, other, otherPic]) => {
+    if (player.channel) document.documentElement.classList.toggle('lounge-paused', tuned.paused());
+    PLAYER.forEach(([where, usual, pic, mark, other, otherPic]) => {
       const box = where.startsWith('.osdHeader') ? document : page,
         button = box && box.querySelector(where);
       if (!button) return;
-      const now = mark && button.querySelector(mark) ? [other, otherPic] : [name, pic],
+      const name = player.channel && usual === 'Back' ? 'Return to Program Guide (Back)' : usual,
+        now = mark && button.querySelector(mark) ? [other, otherPic] : [name, pic],
         key = now.join() + player.theme;
       let label = button.querySelector('.l-named-button');
       if (label && label.dataset.now === key) return;

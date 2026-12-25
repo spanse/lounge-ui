@@ -38,8 +38,8 @@ public static class Planner
             return;
         }
 
-        // A new channel is already in the middle of something.
-        var at = plan.Slots.Count > 0 && plan.Slots[^1].End > now ? plan.Slots[^1].End : now - (random.Next(5, 40) * Minute);
+        // A new channel is already in the middle of something. The guide starts at the last half hour, so it goes back further than that.
+        var at = plan.Slots.Count > 0 && plan.Slots[^1].End > now - Hour ? plan.Slots[^1].End : now - (random.Next(35, 60) * Minute);
         var known = titles.ToDictionary(t => t.Id);
         while (at < until)
         {
@@ -67,6 +67,59 @@ public static class Planner
             }
 
             plan.Aired[title.Id] = begun;
+        }
+    }
+
+    /// <summary>
+    /// Puts something else in the place of what is no longer in the library. A series goes on with its next episode, which is also the same one
+    /// again when its file was only replaced. Otherwise it is what comes closest in length. What follows keeps its order, and moves by the difference.
+    /// </summary>
+    public static void Mend(Channel channel, IReadOnlyList<Title> titles, Plan plan, long now, long offset, Func<Guid, bool> there)
+    {
+        if (titles.Count == 0 || plan.Slots.All(s => s.End <= now || there(s.Item)))
+        {
+            return;
+        }
+
+        var known = titles.ToDictionary(t => t.Id);
+        var last = new Dictionary<Guid, Guid>();
+        var moved = 0L;
+        for (var i = 0; i < plan.Slots.Count; i++)
+        {
+            var slot = plan.Slots[i];
+            if (slot.End > now)
+            {
+                slot = slot with { Start = slot.Start + moved, End = slot.End + moved };
+                if (!there(slot.Item))
+                {
+                    var (title, part) = Instead(slot);
+                    moved += part.Milliseconds - (slot.End - slot.Start);
+                    slot = new Slot(slot.Start, slot.Start + part.Milliseconds, part.Id, title.Id, title.Id == slot.Title ? slot.Block : null);
+                }
+
+                plan.Slots[i] = slot;
+            }
+
+            last[slot.Title] = slot.Item;
+        }
+
+        foreach (var (title, item) in last.Where(l => there(l.Value)))
+        {
+            plan.Reached[title] = item;
+        }
+
+        (Title Title, Part Part) Instead(Slot slot)
+        {
+            var length = slot.End - slot.Start;
+            if (known.TryGetValue(slot.Title, out var same))
+            {
+                var at = last.TryGetValue(same.Id, out var before) ? same.Parts.ToList().FindIndex(p => p.Id == before) : -1;
+                return (same, at >= 0 ? same.Parts[(at + 1) % same.Parts.Count] : same.Parts.MinBy(p => Math.Abs(p.Milliseconds - length))!);
+            }
+
+            var home = DateTimeOffset.FromUnixTimeMilliseconds(slot.Start + offset);
+            var mild = titles.Where(t => !t.Adult).ToList();
+            return (channel.At(home.DayOfWeek, home.Hour).Mild && mild.Count > 0 ? mild : titles).SelectMany(t => t.Parts, (t, p) => (Title: t, Part: p)).MinBy(x => Math.Abs(x.Part.Milliseconds - length));
         }
     }
 

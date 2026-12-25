@@ -35,6 +35,7 @@ const minutesLeft = (p, now) => Math.max(1, Math.round((p.End - now) / 60000)) +
 
 // Whether what plays on this device was last started from a channel. It has to be known after the page was loaded again too.
 const channelled = {
+  watching: false, // whether the player that shows, or is about to, was opened from the guide
   get on() {
     return localStorage.getItem('lounge-channel') === '1';
   },
@@ -50,15 +51,36 @@ async function joinChannel(key) {
     url: api().getUrl('Lounge/Channels/' + encodeURIComponent(key) + '/Join'),
     dataType: 'json',
   });
-  channelled.on = true;
+  channelled.on = channelled.watching = true;
   return { id: Ids.join(), at: At, channel: key };
 }
 // Before something is played from the library, which counts as watched as usual.
 async function leaveChannel() {
+  channelled.watching = false;
   if (!channelled.on) return;
   await send('POST', 'Lounge/Channels/Leave');
   channelled.on = false;
 }
+// A channel goes on by itself, as on cable: nothing pauses or moves it by accident. What is left is the volume, the full screen
+// and the way back. Something else can still pause it, such as a phone call, and then everything that starts it again works.
+const tuned = {
+  paused: () => !!document.querySelector('#videoOsdPage:not(.hide) .btnPause .play_arrow'),
+  press(e) {
+    if (e.pointerType === 'mouse' && e.target.closest('#videoOsdPage') && !e.target.closest('.videoOsdBottom') && !tuned.paused())
+      e.stopPropagation();
+  },
+  key(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey || /^(Escape|Esc|Back|GoBack|BrowserBack|Enter|Tab|ArrowUp|ArrowDown|[mf])$/i.test(e.key))
+      return;
+    if (tuned.paused() && /^( |k)$/i.test(e.key)) return;
+    e.stopPropagation();
+  },
+  listen(on) {
+    const each = on ? 'addEventListener' : 'removeEventListener';
+    document[each]('pointerdown', tuned.press, true);
+    window[each]('keydown', tuned.key, true);
+  },
+};
 
 class Channels extends Component {
   constructor(props) {
@@ -200,7 +222,7 @@ class Channels extends Component {
   about() {
     const { now, more } = this.state,
       { c, p } = this.chosen(),
-      { phone, titles } = this.props;
+      { phone } = this.props;
     if (!p) return h('div', { class: 'l-program' });
     const on = p.Start <= now && p.End > now,
       over = p.End <= now,
@@ -236,12 +258,6 @@ class Channels extends Component {
               on || !p.Item ? (phone ? 'Watch' : 'Watch channel') : over ? 'Has ended' : (phone ? 'At ' : 'Starts at ') + clock(p.Start),
             ),
           ),
-          h(
-            'button',
-            { class: 'second hv', disabled: !p.Item, onClick: () => this.props.onBeginning(p) },
-            phone ? 'From start' : 'Play from the beginning',
-          ),
-          h('button', { class: 'second hv', disabled: !titles.has(p.Title), onClick: () => this.props.onOpen(p.Title) }, 'Open'),
         ),
       ),
     );
@@ -391,14 +407,11 @@ extend(
       return h(Channels, {
         ref: this.guide,
         was: this.zapping,
-        titles: s.data.titles,
         userId: this.props.userId,
         phone: s.phone,
         wide: s.wide - this.edge(),
         visible: () => this.visible(),
         onJoin: (c, p) => this.start(() => joinChannel(c.Key), programName(p)),
-        onBeginning: (p) => this.start(async () => ({ id: p.Item, at: 0 }), programName(p)),
-        onOpen: (id) => this.setState({ open: id }),
       });
     }
     // The row in the menu that opens it.

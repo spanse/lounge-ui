@@ -4,17 +4,16 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 
 ## Watching
 
-| Button                  | What it does                                                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| Watch channel           | Joins what is on now, at the point it has reached. What follows in the guide plays after it   |
-| Play from the beginning | Plays the chosen film or episode as usual, now or before it is on                             |
-| Open                    | Opens its Title Page                                                                          |
-| Earlier, Now, Later     | Moves the guide by an hour, up to a day ahead. The arrow keys go from one program to the next |
+| Button              | What it does                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Watch channel       | Joins what is on now, at the point it has reached. What follows in the guide plays after it   |
+| Earlier, Now, Later | Moves the guide by an hour, up to a day ahead. The arrow keys go from one program to the next |
 
 - **Everyone sees the same schedule.** What an account may not watch is shown as not available to it. A channel that would be mostly that is left out.
-- **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were. Play from the beginning counts as usual.
+- **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were.
 - The film or episode itself is played, by the same player as always, so quality, audio and subtitles are the same as from the library.
-- Pausing or skipping puts someone behind or ahead of the schedule. Joining again catches up.
+- **While a channel plays there are only two controls:** the volume, and **Return to Program Guide (Back)**. A click on the picture or a key does not pause or move it, and a double click still changes to full screen. If something else pauses it, such as a phone call, a Play button appears.
+- Subtitles and audio are those that Jellyfin chooses for the account.
 
 ## Channels
 
@@ -44,8 +43,10 @@ Lounge Mix and Movie Channel have themes:
 
 ## On the Server
 
-- The schedule is made 36 hours ahead and kept in `lounge-channels` in Jellyfin's data folder. What has a place keeps it, also after a restart. What is new in the library has its first chance about a day later.
-- Themes follow the clock of the administrator who last opened the guide, as a server in a container often has no time zone.
+- **Plan the TV Channels**, under Dashboard > Scheduled Tasks, runs once a day and when the server starts. It keeps the next two weeks filled, with two days to spare. The first time waits until someone opens the guide, if the server does not know its time zone.
+- The schedule is kept in `lounge-channels` in Jellyfin's data folder. What has a place keeps it, also after a restart, so what is new in the library first comes up after about two weeks.
+- When something leaves the library, something else of about the same length takes its place. When its file was only replaced, a series shows the same episode.
+- Themes follow the clock of the administrator who last opened the guide, or of whoever opened it first, as a server in a container often has no time zone.
 - While a channel plays, Jellyfin saves how far it is. The server puts back what was there before each time.
 
 ## In This Folder
@@ -56,6 +57,7 @@ Lounge Mix and Movie Channel have themes:
 | [server/Planner.cs](server/Planner.cs)                       | Chooses what is on next                                                   |
 | [server/ChannelsService.cs](server/ChannelsService.cs)       | Reads the library, keeps the schedule, and makes the guide for an account |
 | [server/Tuned.cs](server/Tuned.cs)                           | Keeps channels out of what has been watched                               |
+| [server/PlanTask.cs](server/PlanTask.cs)                     | The daily task                                                            |
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page                                                          |
-| [page/16-channels.js](page/16-channels.js)                   | The guide                                                                 |
+| [page/16-channels.js](page/16-channels.js)                   | The guide, and what the player leaves out while a channel is on           |
 | [tests](../../tests/README.md#modules-tv-channels)           | The schedule, the guide, and joining a channel on a real server           |

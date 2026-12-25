@@ -36,7 +36,8 @@ public class PlannerTests
     public void Leaves_no_gaps_and_is_already_in_the_middle_of_something()
     {
         var slots = Fill("mix", Mixed()).Slots;
-        Assert.True(slots[0].Start < _monday && slots[^1].End >= _monday + (48 * Hour));
+        // Before the last half hour, which is where the guide starts.
+        Assert.True(slots[0].Start <= _monday - (30 * Minute) && slots[^1].End >= _monday + (48 * Hour));
         Assert.All(slots.Zip(slots.Skip(1)), p => Assert.Equal(p.First.End, p.Second.Start));
         Assert.All(slots, s => Assert.True(s.End > s.Start));
     }
@@ -61,13 +62,48 @@ public class PlannerTests
         plan.Slots.Clear();
         var later = _monday + (300 * Hour);
         Fill("mix", titles, 24, plan, later);
-        Assert.True(plan.Slots[0].Start < later && plan.Slots[0].End > later - (40 * Minute));
+        Assert.True(plan.Slots[0].Start < later && plan.Slots[0].End > later - (60 * Minute));
+    }
+
+    [Fact]
+    public void Fills_only_what_is_missing_and_moves_the_rest_a_little()
+    {
+        var titles = Mixed();
+        var plan = Fill("mix", titles, 72);
+        var before = plan.Slots.ToList();
+        var film = before.FindIndex(s => s.Start > _monday + (10 * Hour) && titles.Any(t => t.Film && t.Id == s.Title));
+        var gone = before[film];
+        List<Title> left = [.. titles.Where(t => t.Id != gone.Title)];
+        var ids = left.SelectMany(t => t.Parts).Select(p => p.Id).ToHashSet();
+        Planner.Mend(Of("mix"), left, plan, _monday, 0, ids.Contains);
+        Assert.Equal(before.Count, plan.Slots.Count);
+        Assert.Equal(before.Take(film), plan.Slots.Take(film));
+        Assert.All(plan.Slots, s => Assert.Contains(s.Item, ids));
+        Assert.All(plan.Slots.Zip(plan.Slots.Skip(1)), p => Assert.Equal(p.First.End, p.Second.Start));
+        // Every film here is as long as the other.
+        Assert.Equal(before.Skip(film + 1).Take(3), plan.Slots.Skip(film + 1).Take(3));
+    }
+
+    [Fact]
+    public void Shows_the_same_episode_when_its_file_was_replaced()
+    {
+        List<Title> titles = [.. Enumerable.Range(0, 3).Select(_ => Show(20))];
+        var plan = Fill("marathon", titles, 24);
+        var at = plan.Slots.FindIndex(s => s.Start > _monday + (8 * Hour));
+        var gone = plan.Slots[at];
+        var other = new Part(Guid.NewGuid(), 27 * Minute, 1);
+        List<Title> now = [.. titles.Select(t => t with { Parts = [.. t.Parts.Select(p => p.Id == gone.Item ? other : p)] })];
+        var ids = now.SelectMany(t => t.Parts).Select(p => p.Id).ToHashSet();
+        Planner.Mend(Of("marathon"), now, plan, _monday, 0, ids.Contains);
+        Assert.Equal(other.Id, plan.Slots[at].Item);
+        Assert.Equal(gone.Start + (27 * Minute), plan.Slots[at + 1].Start);
     }
 
     [Fact]
     public void Shows_the_theme_of_the_evening()
     {
-        var evening = Fill("mix", Mixed(), 24).Slots.Where(s => s.Start >= _monday + (18 * Hour) && s.Start < _monday + (23 * Hour)).ToList();
+        // What began just before it can go on for a while.
+        var evening = Fill("mix", Mixed(), 24).Slots.Where(s => s.Start >= _monday + (19 * Hour) && s.Start < _monday + (23 * Hour)).ToList();
         Assert.NotEmpty(evening);
         Assert.All(evening, s => Assert.Equal("Comedy Night", s.Block));
     }

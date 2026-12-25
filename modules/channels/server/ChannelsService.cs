@@ -31,9 +31,9 @@ public sealed class ChannelsService : IDisposable
 {
     private const long Hour = 3_600_000;
 
-    // The page shows a day ahead. A longer one would keep what is new in the library waiting.
+    // The page shows a day ahead.
     private const long Shown = 24 * Hour;
-    private const long Ahead = 36 * Hour;
+    private const long Ahead = 16 * 24 * Hour;
 
     // What is over is kept for a while, for someone who looks back.
     private const long Behind = 3 * Hour;
@@ -47,7 +47,6 @@ public sealed class ChannelsService : IDisposable
     private readonly string _file;
     private readonly SemaphoreSlim _busy = new(1);
     private Schedule? _schedule;
-    private long _read;
 
     public ChannelsService(ILibraryManager library, IApplicationPaths paths, ILogger<ChannelsService> logger)
     {
@@ -90,7 +89,7 @@ public sealed class ChannelsService : IDisposable
     /// <summary>What to play to join a channel now, or null when this account cannot watch what is on.</summary>
     public async Task<Joining?> Join(string key, User user, CancellationToken stop)
     {
-        var schedule = await Current(0, false, stop).ConfigureAwait(false);
+        var schedule = await Current(null, false, stop).ConfigureAwait(false);
         if (!schedule.Plans.TryGetValue(key, out var plan))
         {
             return null;
@@ -122,26 +121,53 @@ public sealed class ChannelsService : IDisposable
         return item;
     }
 
-    // The schedule with at least a day ahead in it.
-    private async Task<Schedule> Current(int offset, bool administrator, CancellationToken stop)
+    /// <summary>Plans two weeks ahead, and two days more, so that a day on which this cannot run is not noticed.</summary>
+    public async Task Fill(CancellationToken stop)
     {
         await _busy.WaitAsync(stop).ConfigureAwait(false);
         try
         {
             _schedule ??= Read();
-            if (administrator)
+            if (_library.IsScanRunning)
             {
-                _schedule.Offset = offset;
+                _logger.LogInformation("The library is being scanned, so Lounge plans the TV channels the next time.");
             }
-
-            var now = Now;
-            // A library that is being scanned can look empty.
-            if (!_library.IsScanRunning && (_read == 0 || now - _read > 6 * Hour || _schedule.Plans.Count == 0 || Short(_schedule, now)))
+            else if (_schedule.Offset is null && TimeZoneInfo.Local.BaseUtcOffset == TimeSpan.Zero)
             {
-                // Those who read the last one meanwhile are not disturbed.
-                _schedule = await Task.Run(() => Extend(_schedule, now, offset), stop).ConfigureAwait(false);
-                _read = now;
-                Write(_schedule);
+                // Evenings would be at the wrong time for two weeks.
+                _logger.LogInformation("Lounge plans the TV channels once someone has opened them, as this server does not know its time zone.");
+            }
+            else
+            {
+                await Extend(stop).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _busy.Release();
+        }
+    }
+
+    // The schedule with at least a day ahead in it. That is only made here when the daily task has not done so.
+    private async Task<Schedule> Current(int? offset, bool administrator, CancellationToken stop)
+    {
+        // Nobody has to wait for the task while there is enough.
+        if (_schedule is { } ready && !Short(ready, Now))
+        {
+            ready.Offset = administrator ? offset : ready.Offset ?? offset;
+            return ready;
+        }
+
+        await _busy.WaitAsync(stop).ConfigureAwait(false);
+        try
+        {
+            _schedule ??= Read();
+            _schedule.Offset = administrator ? offset : _schedule.Offset ?? offset;
+
+            // A library that is being scanned can look empty.
+            if (!_library.IsScanRunning && Short(_schedule, Now))
+            {
+                await Extend(stop).ConfigureAwait(false);
             }
 
             return _schedule;
@@ -152,14 +178,23 @@ public sealed class ChannelsService : IDisposable
         }
     }
 
-    private bool Short(Schedule schedule, long now) =>
-        schedule.Plans.Values.Any(p => p.Slots.Count == 0 || p.Slots[^1].End < now + Shown || p.Slots.Any(s => s.End > now && _library.GetItemById(s.Item) is null));
+    private async Task Extend(CancellationToken stop)
+    {
+        // Those who read the last one meanwhile are not disturbed.
+        var old = _schedule!;
+        _schedule = await Task.Run(() => Extend(old, Now), stop).ConfigureAwait(false);
+        Write(_schedule);
+    }
 
-    private Schedule Extend(Schedule old, long now, int offset)
+    private bool Short(Schedule schedule, long now) =>
+        schedule.Plans.Count == 0 || schedule.Plans.Values.Any(p => p.Slots.Count == 0 || p.Slots[^1].End < now + Shown || p.Slots.Any(s => s.End > now && s.Start < now + Shown && _library.GetItemById(s.Item) is null));
+
+    private Schedule Extend(Schedule old, long now)
     {
         var titles = Titles();
         var all = titles.SelectMany(t => t.Parts).Select(p => p.Id).ToHashSet();
         var next = new Schedule { Offset = old.Offset };
+        var offset = (old.Offset ?? (int)TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(now)).TotalMinutes) * 60_000L;
         var plans = new List<(Channel Channel, List<Title> Titles, Plan Plan)>();
         foreach (var channel in Lineup.All)
         {
@@ -172,20 +207,19 @@ public sealed class ChannelsService : IDisposable
             var was = old.Plans.GetValueOrDefault(channel.Key) ?? new Plan();
             var plan = new Plan
             {
-                // From the first one that is no longer in the library, everything after it is chosen again.
-                Slots = was.Slots.Where(s => s.End > now - Behind).TakeWhile(s => s.End <= now || all.Contains(s.Item)).ToList(),
+                Slots = was.Slots.Where(s => s.End > now - Behind).ToList(),
                 Reached = new(was.Reached),
                 Aired = was.Aired.Where(a => a.Value > now - (30 * 24 * Hour)).ToDictionary(a => a.Key, a => a.Value)
             };
+            Planner.Mend(channel, fitting, plan, now, offset, all.Contains);
             next.Plans[channel.Key] = plan;
             plans.Add((channel, fitting, plan));
         }
 
-        var home = (old.Offset ?? (TimeZoneInfo.Local.BaseUtcOffset == TimeSpan.Zero ? offset : (int)TimeZoneInfo.Local.GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds(now)).TotalMinutes)) * 60_000L;
         foreach (var (channel, fitting, plan) in plans)
         {
             var others = plans.Where(p => p.Plan != plan).SelectMany(p => p.Plan.Slots).ToLookup(s => s.Title);
-            Planner.Extend(channel, fitting, plan, now, now + Ahead, home, (id, at) => others[id].Any(s => s.Start <= at && s.End > at), Random.Shared);
+            Planner.Extend(channel, fitting, plan, now, now + Ahead, offset, (id, at) => others[id].Any(s => s.Start <= at && s.End > at), Random.Shared);
         }
 
         return next;
