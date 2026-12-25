@@ -98,7 +98,7 @@ class App extends Component {
     this.mainBox = createRef();
     this.wings = createRef();
     this.tops = {};
-    this.arrive();
+    this.appeared();
     this.way = 1;
     this.onPress = (e) => {
       document.documentElement.classList.remove('lounge-keys');

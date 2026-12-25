@@ -29,7 +29,7 @@ window.Lounge = {
     barWatch();
     if (app && forUser === options.userId) {
       if (tank && !app.state.plain && app.state.back !== 'none') tank.resume();
-      app.arrive();
+      app.appeared();
       app.setState({ toast: null, busy: false, ...(asked() ? { prefs: true, watching: false } : {}) });
       app.catchUpLibrary();
       app.catchUp();

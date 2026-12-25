@@ -110,7 +110,7 @@ extend(
       }
     }
     // Called when Lounge comes into view. A timer, not the clock: when the page is held up, what waits comes before the timer.
-    arrive() {
+    appeared() {
       this.came = performance.now();
       this.arriving = true;
       clearTimeout(this.arrivalTimer);
