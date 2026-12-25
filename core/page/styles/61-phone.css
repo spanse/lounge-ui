@@ -712,6 +712,7 @@
   font-size: 20px;
 }
 #lounge .l-phone .l-top {
+  flex-wrap: wrap;
   order: 3;
   height: auto;
   margin-top: 12px;
@@ -735,11 +736,19 @@
 #lounge .l-phone .l-quiet {
   display: none;
 }
+#lounge .l-phone .l-for {
+  flex: 0 0 100%;
+  margin: 0 0 4px;
+  line-height: 24px;
+}
 #lounge .l-phone .choices {
-  flex: 1;
+  flex: 1 0 calc(100% + 8px);
   flex-wrap: wrap;
   min-width: 0;
   margin: 0 -4px;
+}
+#lounge .l-phone .l-story .choices {
+  margin: 12px -4px 0;
 }
 #lounge .l-phone .choices > .drop {
   flex: 1 1 44%;

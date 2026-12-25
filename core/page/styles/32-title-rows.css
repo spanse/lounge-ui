@@ -29,6 +29,14 @@
   margin: 0;
   line-height: 42px;
 }
+/* the episode that the choices beside it are for */
+#lounge .l-for {
+  flex: none;
+  margin: 0 4px 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 42px;
+}
 /* what Play starts with, small and in the corner */
 #lounge .choices {
   flex: none;
