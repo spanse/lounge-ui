@@ -111,16 +111,15 @@ export async function big(page, { favourites } = {}) {
   await page.route(/\/Items\/[abcd]0\w+\/Images\//, async (route) => {
     const url = route.request().url(),
       tall = +(url.match(/(?:max|fill)?height=(\d+)/i) || [])[1] || 480;
-    route.fulfill({
-      contentType: 'image/jpeg',
-      headers: { 'cache-control': 'max-age=86400' },
-      body: await (/Backdrop/.test(url) ? picture(1280, 720) : picture(Math.round((tall * 2) / 3), tall)),
-    });
+    const body = await (/Backdrop/.test(url) ? picture(1280, 720) : picture(Math.round((tall * 2) / 3), tall));
+    // The test may be over by now.
+    await route.fulfill({ contentType: 'image/jpeg', headers: { 'cache-control': 'max-age=86400' }, body }).catch(() => {});
   });
 }
 
 async function draw(page, w, h) {
-  const other = await page.context().newPage();
+  // Somewhere else, so that a test that ends meanwhile does not take it along.
+  const other = await page.context().browser().newPage();
   const data = await other.evaluate(
     ([w, h]) => {
       const c = document.createElement('canvas');

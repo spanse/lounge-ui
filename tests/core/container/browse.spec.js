@@ -395,7 +395,7 @@ for (const [name, where, shows] of [
 
       test('sorts at once while the pictures are still loading', async ({ lounge, page }) => {
         await page.route(/\/Images\//, async (route) => {
-          await new Promise((done) => setTimeout(done, 1500));
+          await new Promise((done) => setTimeout(done, 4000));
           await route.fallback();
         });
         await lounge.open();

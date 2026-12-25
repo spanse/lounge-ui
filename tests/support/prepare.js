@@ -31,12 +31,14 @@ execFileSync('docker', [
 makeFiles();
 mkdirSync('.auth', { recursive: true });
 const browser = await chromium.launch(JSON.parse(process.env.LAUNCH));
-for (const who of [ADMIN, VIEWER]) {
-  const page = await browser.newPage();
-  await signInPage(page, who);
-  await page.context().storageState({ path: signedIn(who) });
-  await page.close();
-}
+await Promise.all(
+  [ADMIN, VIEWER].map(async (who) => {
+    const page = await browser.newPage();
+    await signInPage(page, who);
+    await page.context().storageState({ path: signedIn(who) });
+    await page.close();
+  }),
+);
 await browser.close();
 
 // The files that the theme "full" names. They are made here, so that no film or sound has to be kept with the tests.

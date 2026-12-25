@@ -36,11 +36,13 @@ unit() {
 # The tests that need a server. The arguments are which of them, as named in playwright.config.js.
 server() {
   [ -n "$BUILT" ] || scripts/build.sh
-  npm --prefix tests ci --no-audit --no-fund
-  [ -n "$CHROMIUM" ] || (cd tests && npx playwright install --only-shell chromium)
   export WORKERS="${WORKERS:-$(workers "$1")}"
   [ -n "$KEEP" ] || trap 'tests/support/demo.sh stop' EXIT
-  tests/support/demo.sh start
+  # The server is made while the rest is fetched.
+  tests/support/demo.sh start &
+  npm --prefix tests ci --no-audit --no-fund
+  [ -n "$CHROMIUM" ] || (cd tests && npx playwright install --only-shell chromium)
+  wait $!
   (cd tests && npx playwright test $(printf -- "--project=%s " "$@") ${SHARD:+--shard="$SHARD"})
 }
 

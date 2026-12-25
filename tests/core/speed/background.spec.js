@@ -29,6 +29,8 @@ test.describe('with a picture from the theme', () => {
   test('draws it as seldom as the light, because it drifts as slowly', async ({ meter, page }) => {
     await meter.open();
     await page.evaluate(() => (window.LoungeTank.fixed = true));
+    // It starts late on a slow computer.
+    await expect.poll(async () => (await meter.during(() => meter.wait(500))).draws, { timeout: 30000 }).toBeGreaterThan(0);
     await expect.poll(async () => (await meter.during(() => meter.wait(1000))).uploads, { timeout: 30000 }).toBe(0);
     const did = await meter.during(() => meter.wait(3000));
     expect(did.draws, 'it moves').toBeGreaterThan(50);
