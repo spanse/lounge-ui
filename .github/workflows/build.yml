@@ -5,8 +5,12 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer version of a pull request makes the tests of the last one pointless.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,8 +23,17 @@ jobs:
         run: tests/run.sh lint
       - name: Unit tests
         run: tests/run.sh unit
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Build the plugin
         run: scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+  # Each part has a computer of its own, and should take no longer than about two minutes. Add a part when they do.
   container:
     needs: build
     runs-on: ubuntu-latest
@@ -29,34 +42,52 @@ jobs:
       matrix:
         # The oldest and the newest Jellyfin that Lounge supports.
         jellyfin: ['12.0', '12.4']
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Container tests
         run: tests/run.sh container
         env:
+          BUILT: 1
           JELLYFIN: ${{ matrix.jellyfin }}
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total / 2 }}
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: report-${{ matrix.jellyfin }}
+          name: report-${{ matrix.jellyfin }}-${{ matrix.part }}
           path: tests/playwright-report
   speed:
     needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Speed tests
         run: tests/run.sh speed
+        env:
+          BUILT: 1
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: report-speed
+          name: report-speed-${{ matrix.part }}
           path: tests/playwright-report

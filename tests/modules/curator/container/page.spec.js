@@ -1,9 +1,11 @@
 // The Curator page, used as an administrator would.
-import { ADMIN, must, signIn } from '../../../support/server.js';
+import { ADMIN, VIEWER, must, signIn, signedIn } from '../../../support/server.js';
 import { expect, test } from '../../../support/page.js';
 import { check, damage, state } from './library.js';
 
 let token;
+// All on one server, as making what they need takes a while.
+test.describe.configure({ mode: 'default' });
 test.beforeAll(async () => {
   ({ token } = await signIn(ADMIN));
   damage();
@@ -121,7 +123,7 @@ test('looks like the theme', async ({ lounge }) => {
 });
 
 test.describe('for someone who is not an administrator', () => {
-  test.use({ storageState: '.auth/viewer.json' });
+  test.use({ storageState: signedIn(VIEWER) });
   test('is not there', async ({ lounge }) => {
     await lounge.open();
     await expect(lounge.root.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();

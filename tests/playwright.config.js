@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { URL } from './support/server.js';
+import { ADMIN, URL, signedIn } from './support/server.js';
 
 export default defineConfig({
   projects: [
@@ -8,8 +8,9 @@ export default defineConfig({
     { name: 'speed', testMatch: '**/speed/*.spec.js', timeout: 120000 },
   ],
   globalSetup: './support/setup.js',
-  // An account's theme is kept on the server, so two tests at once would change it for each other.
-  workers: 1,
+  // Each has a demo server of its own: an account's theme is kept there, so two tests at once would change it for each other.
+  fullyParallel: true,
+  workers: +(process.env.WORKERS || 1),
   timeout: 60000,
   expect: { timeout: 15000 },
   forbidOnly: !!process.env.CI,
@@ -18,7 +19,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: URL,
-    storageState: '.auth/admin.json',
+    storageState: signedIn(ADMIN),
     viewport: { width: 1280, height: 760 },
     screenshot: 'only-on-failure',
     trace: 'on-first-retry',

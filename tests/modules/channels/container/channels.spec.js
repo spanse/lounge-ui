@@ -13,6 +13,8 @@ const watched = async (id) => {
   return { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate };
 };
 
+// All on one server, as making what they need takes a while.
+test.describe.configure({ mode: 'default' });
 // A library of its own that is long enough for a channel, and gone again afterwards: other tests count what there is.
 test.beforeAll(async () => {
   test.setTimeout(180000);

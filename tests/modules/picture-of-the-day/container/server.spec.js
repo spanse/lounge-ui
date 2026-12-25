@@ -4,6 +4,8 @@ import { ADMIN, URL, VIEWER, call, inContainer, must, signIn, until } from '../.
 import { FOLDER, SUBJECTS, stock } from './pictures.js';
 
 let token;
+// All on one server, as making what they need takes a while.
+test.describe.configure({ mode: 'default' });
 test.beforeAll(async () => {
   stock();
   ({ token } = await signIn(ADMIN));

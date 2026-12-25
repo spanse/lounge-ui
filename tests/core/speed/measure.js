@@ -6,6 +6,7 @@ export const test = base.extend({
   // Everything moves as it does for someone who has changed no settings. Without a graphics card, the moving background would
   // hide how much work the page itself does, so it is only on where it is the subject.
   choices: { motion: 'Full', view: 'Flow', back: 'none' },
+  moving: true,
   // Whether the library is made up. Playwright keeps nothing between visits then, and nothing in it can be played.
   large: [true, { option: true }],
   meter: async ({ page, lounge, large }, use) => {
@@ -20,9 +21,11 @@ export const test = base.extend({
 });
 export { expect };
 
-// How long the sum in slower() takes on the computer that the limits were set on.
-const USUAL = 45;
-let factor = 0;
+// The longest that the page may stand still, in ms. How long anything takes depends on the computer, and GitHub's are now and
+// then busy with something else: that has held up the page for 0.7 seconds. Something wrong in Lounge once did for 2 to 9.
+export const FREEZE = 1500;
+/** The most script in 3 seconds in which nothing happens, in ms. It is nearly none, but a busy computer has needed 40. */
+export const IDLE = 300;
 
 // Runs in the page before anything else. Counts what the graphics card is asked to do, and what holds up a frame.
 function count() {
@@ -80,7 +83,6 @@ class Meter {
     await this.lounge.open();
     await expect(this.lounge.root.locator('.cap h2, .scroll .tile, .scroll .line, .l-desk h2').first()).toBeVisible();
     await this.rest();
-    await this.slower();
   }
   async rest() {
     await this.page.waitForLoadState('networkidle');
@@ -89,31 +91,14 @@ class Meter {
   wait(ms) {
     return this.page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
   }
-  /** How much slower this computer is than the one the limits were set on. Never less than 1. */
-  async slower() {
-    if (!factor) {
-      const took = await this.page.evaluate(() => {
-        const once = () => {
-          const began = performance.now(),
-            all = new Map();
-          for (let i = 0; i < 2e5; i++) all.set('k' + (i % 5000), (all.get('k' + ((i * 7) % 5000)) || 0) + i);
-          return performance.now() - began;
-        };
-        return [once(), once(), once(), once(), once()].sort((a, b) => a - b)[2];
-      });
-      factor = Math.max(1, took / USUAL);
-      this.lines.push(`    this computer: ${took.toFixed(0)} ms for the sum, limits in ms are multiplied by ${factor.toFixed(2)}`);
-    }
-    return factor;
-  }
   /** Fails if a number is above its limit, and lists it either way. */
   limit(what, value, most, unit = '') {
     this.lines.push(`    ${what}: ${+value.toFixed(2)} of ${+most.toFixed(2)} ${unit}`.trimEnd());
     expect.soft(value, what).toBeLessThanOrEqual(most);
   }
-  /** The same for a time, which depends on the computer. */
-  async time(what, value, most) {
-    this.limit(what, value, most * (await this.slower()), 'ms');
+  /** Only lists a number, for one that says as much about the computer as about Lounge. */
+  note(what, value, unit = 'ms') {
+    this.lines.push(`    ${what}: ${+value.toFixed(2)} ${unit}`);
   }
   async now() {
     const { metrics } = await this.cdp.send('Performance.getMetrics');

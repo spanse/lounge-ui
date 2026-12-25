@@ -6,8 +6,9 @@ import { ADMIN, VIEWER, call, signIn } from './server.js';
 export const test = base.extend({
   // What the account has chosen before the test, on top of the usual.
   choices: [{}, { option: true }],
-  // Whether the moving background is shown.
-  moving: [true, { option: true }],
+  // Whether the moving background is shown. Without a graphics card it keeps the processor busy, and everything else waits
+  // for it. So only the tests that are about it, or about what is in front of it, have it.
+  moving: [false, { option: true }],
   // Whether the browser says that a GPU renders WebGL 2.
   gpu: [false, { option: true }],
   // Every test starts with the default theme and nothing watched, and fails if the page reports an error.

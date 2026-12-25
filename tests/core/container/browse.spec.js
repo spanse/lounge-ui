@@ -1,5 +1,5 @@
 // Finding something: the menu, the four views, sorting, search, the keyboard, and the way back.
-import { ADMIN, VIEWER, must, signIn } from '../../support/server.js';
+import { ADMIN, VIEWER, must, signIn, signedIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
 import { expect, test } from '../../support/page.js';
 import { change, library } from '../../support/library.js';
@@ -238,7 +238,7 @@ for (const [name, title] of [
   });
 
 test.describe('for someone who is no administrator', () => {
-  test.use({ storageState: `.auth/${VIEWER.name}.json` });
+  test.use({ storageState: signedIn(VIEWER) });
   test('has Settings, and neither Curator nor Dashboard', async ({ lounge }) => {
     await lounge.open();
     await expect(lounge.root.locator('.foot button')).toHaveText(['Settings']);

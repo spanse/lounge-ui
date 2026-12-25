@@ -13,6 +13,8 @@ export async function library() {
 export async function unwatched() {
   const { token, user, items } = await library();
   for (const i of items) {
+    const { Played, PlayCount, PlaybackPositionTicks, IsFavorite, Rating, LastPlayedDate } = i.UserData;
+    if (!Played && !PlayCount && !PlaybackPositionTicks && !IsFavorite && Rating === undefined && !LastPlayedDate) continue;
     // Takes the date with it, so that a series is not still being watched.
     await must(`/UserPlayedItems/${i.Id}?userId=${user}`, { token, method: 'DELETE' });
     await must(`/UserItems/${i.Id}/UserData?userId=${user}`, {

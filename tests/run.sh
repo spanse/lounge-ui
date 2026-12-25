@@ -5,9 +5,20 @@
 #   tests/run.sh speed        needs the same. Measures how much work Lounge is for a browser
 #   tests/run.sh lint         needs Node 22. Finds mistakes in the JavaScript without running it
 #   tests/run.sh              unit and container
-# DOCKER_ARGS passes extra options to docker run, for example a proxy. KEEP=1 leaves the demo server running.
+# DOCKER_ARGS passes extra options to docker run, for example a proxy. KEEP=1 leaves the demo servers running.
+# WORKERS is how many tests run at once, each with a demo server of its own. Without it, that depends on the processor.
+# SHARD=2/6 runs only the second of six parts, and BUILT=1 uses the build that is already in dist. GitHub needs both.
 set -e
 cd "$(dirname "$0")/.."
+
+# Every one needs about one core. The speed tests have two for each, as they measure how long the page stands still.
+workers() {
+  cores=$(getconf _NPROCESSORS_ONLN)
+  [ "$1" = speed ] && cores=$((cores / 2))
+  [ "$cores" -gt 4 ] && cores=4
+  [ "$cores" -lt 1 ] && cores=1
+  echo "$cores"
+}
 
 unit() {
   node --test --test-reporter=spec "tests/**/unit/*.test.mjs"
@@ -23,12 +34,13 @@ unit() {
 
 # The tests that need a server. $1 is which of them.
 server() {
-  scripts/build.sh
+  [ -n "$BUILT" ] || scripts/build.sh
   npm --prefix tests ci --no-audit --no-fund
-  [ -n "$CHROMIUM" ] || (cd tests && npx playwright install chromium)
+  [ -n "$CHROMIUM" ] || (cd tests && npx playwright install --only-shell chromium)
+  export WORKERS="${WORKERS:-$(workers "$1")}"
   [ -n "$KEEP" ] || trap 'tests/support/demo.sh stop' EXIT
   tests/support/demo.sh start
-  (cd tests && npx playwright test --project="$1")
+  (cd tests && npx playwright test --project="$1" ${SHARD:+--shard="$SHARD"})
 }
 
 lint() {

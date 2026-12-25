@@ -1,5 +1,5 @@
 // What Lounge's settings say about hardware acceleration, on this device and on someone else's last one.
-import { ADMIN, VIEWER, call, signIn } from '../../../support/server.js';
+import { ADMIN, VIEWER, call, signIn, signedIn } from '../../../support/server.js';
 import { GPU, expect, test, withGpu } from '../../../support/page.js';
 
 const label = (lounge) => lounge.root.getByRole('status', { name: 'Hardware Acceleration' });
@@ -80,7 +80,7 @@ test.describe('without a background', () => {
 });
 
 test('an administrator sees what the last connected device of someone else has', async ({ browser, lounge }) => {
-  const context = await browser.newContext({ storageState: `.auth/${VIEWER.name}.json` }),
+  const context = await browser.newContext({ storageState: signedIn(VIEWER) }),
     page = await context.newPage();
   await withGpu(page);
   await page.goto('/web/#/home');

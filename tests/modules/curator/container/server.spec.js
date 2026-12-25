@@ -6,6 +6,8 @@ import { check, damage, state } from './library.js';
 
 let token;
 
+// All on one server, as making what they need takes a while.
+test.describe.configure({ mode: 'default' });
 test.beforeAll(damage);
 // Signing in again ends the time of the last token.
 test.beforeEach(async () => {

@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, call, inContainer, signIn } from '../../../support/server.js';
 
 let token, themes;
+// All on one server, as making what they need takes a while.
+test.describe.configure({ mode: 'default' });
 test.beforeAll(async () => {
   ({ token } = await signIn(ADMIN));
   themes = Object.fromEntries((await call('/Lounge/Themes', { token })).data.Themes.map((t) => [t.Id, t]));

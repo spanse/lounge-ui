@@ -3,9 +3,23 @@
 #   demo.sh start    builds nothing, so run scripts/build.sh first
 #   demo.sh stop
 # JELLYFIN is the version, such as 12.0. PORT is where it listens, and CONTAINER its name, for two at the same time.
+# WORKERS is how many to make, for as many tests at once. The others get the next ports, and a number after their name.
 set -e
 cd "$(dirname "$0")/../.."
 name=${CONTAINER:-lounge-tests}
+port=${PORT:-8199}
+if [ "${WORKERS:-1}" -gt 1 ]; then
+  n=0
+  all=
+  while [ "$n" -lt "$WORKERS" ]; do
+    [ "$n" = 0 ] && one=$name || one=$name-$n
+    WORKERS=1 CONTAINER=$one PORT=$((port + n)) tests/support/demo.sh "$1" &
+    all="$all $!"
+    n=$((n + 1))
+  done
+  for one in $all; do wait "$one"; done
+  exit
+fi
 if [ "$1" = stop ]; then
   docker rm --force --volumes "$name" >/dev/null 2>&1 || true
   exit
@@ -13,7 +27,7 @@ fi
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' core/server/Jellyfin.Plugin.Lounge.csproj)
 [ -d "dist/Lounge_$version" ] || { echo "Run scripts/build.sh first." >&2 && exit 1; }
 docker rm --force --volumes "$name" >/dev/null 2>&1 || true
-docker create --name "$name" --publish "127.0.0.1:${PORT:-8199}:8096" "jellyfin/jellyfin:${JELLYFIN:-12.4}" >/dev/null
+docker create --name "$name" --publish "127.0.0.1:$port:8096" "jellyfin/jellyfin:${JELLYFIN:-12.4}" >/dev/null
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 mkdir "$staging/plugins"
@@ -31,4 +45,4 @@ docker exec "$name" sh -c '
   film "/media/Films/Moss (2022)/Moss (2022).webm" green 400 5
   film "/media/Shows/Slate (2023)/Season 01/Slate S01E01.webm" gray
   film "/media/Shows/Slate (2023)/Season 01/Slate S01E02.webm" gray'
-echo "The demo server is at http://localhost:${PORT:-8199}"
+echo "The demo server is at http://localhost:$port"
