@@ -2,6 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
+import { library, longStory } from '../../support/library.js';
 import { expect, test } from '../../support/page.js';
 
 const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
@@ -167,4 +168,19 @@ test('can be left to Jellyfin on phones', async ({ lounge }) => {
     const again = await signIn(ADMIN);
     await must(path, { token: again.token, method: 'POST', body: before });
   }
+});
+
+test('opens the rest of the description of an episode', async ({ lounge, page }) => {
+  const story = await longStory(page, (await library()).episodes[0]);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await lounge.root.locator('.rail .ep .go').first().tap();
+  const opened = lounge.root.locator('.l-episode'),
+    text = opened.getByText(story),
+    cut = () => text.evaluate((p) => p.scrollHeight > p.clientHeight + 2);
+  await expect(text).toBeVisible();
+  expect(await cut()).toBe(true);
+  await opened.getByRole('button', { name: 'Read more' }).tap();
+  await expect(opened.getByRole('button', { name: 'Show less' })).toBeVisible();
+  expect(await cut()).toBe(false);
 });

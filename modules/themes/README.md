@@ -60,7 +60,7 @@ The following elements and assets can be customized. If not provided, the defaul
 
 ### Library sections
 
-Each part of the library can have its own look: Everything, Continue watching, Films, Series, Favourites, Collections and Curator. These go under `categories`.
+Each part of the library can have its own look: Everything, Continue watching, Films, Series, Favourites, Collections, Playlists and Curator. These go under `categories`.
 
 | Element | In each category | What to provide | Default |
 |---|---|---|---|

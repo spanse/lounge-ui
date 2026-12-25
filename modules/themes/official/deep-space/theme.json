@@ -96,6 +96,7 @@
         "credit": { "title": "Southern lights", "place": "Seen from the International Space Station", "by": "NASA/JSC" }
       }
     },
+    "playlists": { "icon": "icons/playlists.svg" },
     "curator": {
       "icon": "icons/curator.svg",
       "colours": { "accent": "#ffd27a" },

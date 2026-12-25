@@ -155,8 +155,72 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await earlier.click();
   await expect(root.locator('.l-hours span').first()).toHaveText(before);
   await expect(root.locator('.l-program .acts button')).toHaveCount(1);
+  // The name of a channel leads to what is on there now, also from another time.
+  expect(await root.locator('.l-line').count()).toBe(await root.locator('.l-channel').count());
+  await later.click();
+  await later.click();
+  await expect(root.locator('.l-line')).toHaveCount(0);
+  const channel = root.locator('.l-channel').last();
+  await channel.locator('.l-station').click();
+  await expect(channel.locator('.l-cell.l-on')).toHaveAttribute('aria-pressed', 'true');
+  await expect(root.locator('.l-hours span').first()).toHaveText(before);
+  await expect(watch).toBeEnabled();
+  // It is at what is on now again when it is opened another time.
+  await page.keyboard.press('ArrowRight');
+  await later.click();
+  await expect(root.locator('.l-hours span').first()).not.toHaveText(before);
   await page.keyboard.press('Escape');
   await expect(root.locator('.l-guide')).toHaveCount(0);
+  await lounge.row('TV Channels').click();
+  await expect(root.locator('.l-hours span').first()).toHaveText(before);
+  await expect(channel.locator('.l-cell.l-on')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(root.locator('.l-guide')).toHaveCount(0);
+});
+
+test.describe('with all movement', () => {
+  test.use({ choices: { view: 'Grid', motion: 'Full' } });
+  test('slides to another time', async ({ lounge }) => {
+    await openGuide(lounge);
+    const places = await lounge.root.getByRole('button', { name: 'Later' }).evaluate(
+      (later) =>
+        new Promise((done) => {
+          const seen = new Set(),
+            began = performance.now(),
+            look = () => {
+              seen.add([...document.querySelectorAll('#lounge .l-hours span')].map((el) => el.style.left).join());
+              if (performance.now() - began < 1500) requestAnimationFrame(look);
+              else done([...seen]);
+            };
+          later.click();
+          look();
+        }),
+    );
+    expect(places.length).toBeGreaterThan(3);
+  });
+});
+
+test('shows what was chosen for a few seconds in the preview, without counting it', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { root, page } = lounge,
+    moving = root.locator('.l-still-picture video:not(.wait)'),
+    item = (await guide(ADMIN))[0].Programs.find((p) => p.End > Date.now()).Item,
+    before = await watched(item),
+    encoders = () =>
+      Number(inContainer('sh', '-c', 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\\0" " " | grep -o "webm [-]live 1" | wc -l'));
+  await root.locator('.l-station').first().click();
+  await expect(moving).toBeVisible(LONG);
+  expect(await moving.evaluate((v) => v.muted)).toBe(true);
+  await expect.poll(() => moving.evaluate((v) => v.currentTime), LONG).toBeGreaterThan(1);
+  expect(await session()).toBeUndefined();
+  expect(await watched(item)).toEqual(before);
+  // The server stops making it once something else is chosen.
+  await page.keyboard.press('ArrowRight');
+  await expect(root.locator('.l-still-picture video')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect.poll(encoders, LONG).toBe(0);
+  const { token } = await signIn(VIEWER);
+  expect((await call('/Lounge/Channels/Preview/' + item.replace(/^./, (c) => (c === '0' ? '1' : '0')), { token })).status).toBe(404);
 });
 
 test('joins what is on where it is now, goes on to what follows, and forgets it', async ({ lounge }) => {
@@ -185,6 +249,35 @@ test('joins what is on where it is now, goes on to what follows, and forgets it'
   expect(await watched(Item)).toEqual(before);
   expect((await watched(channel.Programs[on + 1].Item)).PlaybackPositionTicks).toBe(0);
 });
+
+// The order in which it reaches the server is not certain: the player says that it stopped at about the time that something else starts.
+for (const [name, after] of [
+  ['something from the library', '/Lounge/Channels/Leave'],
+  ['another channel', '/Lounge/Channels/mix/Join'],
+])
+  test(`forgets a channel also when it says that it stopped only after ${name} was chosen`, async () => {
+    const { token } = await signIn(ADMIN),
+      post = (path, body) => must(path, { token, method: 'POST', body }),
+      { Ids } = await post('/Lounge/Channels/films/Join'),
+      at = (ItemId, seconds) => ({ ItemId, MediaSourceId: ItemId.replace(/-/g, ''), PositionTicks: seconds * 1e7, CanSeek: true }),
+      item = Ids[0],
+      state = async () => {
+        const { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate } = await must('/UserItems/' + item + '/UserData', { token });
+        return { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate };
+      },
+      before = await state();
+    await post('/Sessions/Playing', at(item, 1500));
+    await post('/Sessions/Playing/Progress', at(item, 1510));
+    await post(after);
+    await post('/Sessions/Playing/Stopped', at(item, 1520));
+    expect(await state()).toEqual(before);
+    // What is played after that counts.
+    await post('/Lounge/Channels/Leave');
+    await post('/Sessions/Playing', at(item, 0));
+    await post('/Sessions/Playing/Stopped', at(item, 1200));
+    expect((await state()).PlaybackPositionTicks).toBe(1200 * 1e7);
+    await post('/UserItems/' + item + '/UserData', { PlaybackPositionTicks: 0, PlayCount: 0, Played: false });
+  });
 
 test('has only audio, subtitles, the volume and the way back over a channel, and nothing stops it by accident', async ({ lounge }) => {
   await openGuide(lounge);
@@ -256,6 +349,8 @@ test('starts every program in English, or with English subtitles when it is not 
 });
 
 test('counts what is played from the library as watched, with all controls, also right after a channel', async ({ lounge }) => {
+  // Both are made ready for this browser first.
+  test.slow();
   await openGuide(lounge);
   const { page, root } = lounge;
   await root.locator('.l-program .play').click();

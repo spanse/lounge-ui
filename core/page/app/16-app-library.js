@@ -68,17 +68,17 @@ extend(
       }
     }
     async loadSets(data) {
-      const todo = Array.from(data.sets.values());
+      const todo = Array.from(data.sets.values()).concat(Array.from(data.playlists.values()));
       const work = async () => {
         while (todo.length && !this.gone) {
           const set = todo.shift();
-          await loadSet(this.props.userId, data, set).catch(() => {
-            set.count = null;
+          await (set.playlist ? loadPlaylist : loadSet)(this.props.userId, data, set).catch(() => {
+            if (!set.playlist) set.count = null;
           });
         }
       };
       await Promise.all([work(), work(), work()]);
-      if (!this.gone && this.state.data === data && data.sets.size) this.touch();
+      if (!this.gone && this.state.data === data && data.sets.size + data.playlists.size) this.touch();
     }
     touch() {
       this.setState((s) => ({ marks: (s.marks || 0) + 1 }));
@@ -111,6 +111,7 @@ extend(
             t.collage = old.collage;
           }
         }
+        for (const [id, t] of fresh.playlists) t.collage = (this.state.data.playlists.get(id) || {}).collage;
         this.setState(
           (s) => ({ data: fresh, stamp: s.stamp + 1, open: s.open && fresh.titles.has(s.open) ? s.open : null }),
           () => this.filter({}, true),
@@ -164,13 +165,16 @@ extend(
       if (same) return same.list;
       const words = s.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const sets = Array.from(s.data.sets.values()),
+        playlists = Array.from(s.data.playlists.values()),
         from = words.length
-          ? sets.concat(Array.from(s.data.titles.values()))
+          ? sets.concat(playlists, Array.from(s.data.titles.values()))
           : s.only
             ? s.only.ids.map((id) => s.data.titles.get(id)).filter(Boolean)
             : s.kind === 'sets'
               ? sets
-              : Array.from(s.data.titles.values());
+              : s.kind === 'lists'
+                ? playlists
+                : Array.from(s.data.titles.values());
       const list = from.filter((t) => {
         if (words.length) {
           const text = (t.t + ' ' + t.genres.join(' ') + ' ' + (t.y || '')).toLowerCase();
@@ -292,7 +296,7 @@ extend(
     current() {
       const s = this.state;
       if (!s.data) return null;
-      return s.data.titles.get(s.open || s.sel) || s.data.sets.get(s.sel) || null;
+      return s.data.titles.get(s.open || s.sel) || s.data.sets.get(s.sel) || s.data.playlists.get(s.sel) || null;
     }
     sortBy(name) {
       const to = sortOf(name).same || name,
@@ -346,8 +350,10 @@ extend(
       return '#/list?parentId=' + v.Id + end;
     }
     openCard(id) {
-      const set = this.state.data.sets.get(id);
-      if (set) this.openSet(set);
+      const { sets, playlists } = this.state.data,
+        list = playlists.get(id);
+      if (list) this.openPlaylist(list);
+      else if (sets.has(id)) this.openSet(sets.get(id));
       else this.setState({ sel: id, open: id });
     }
     async openSet(set) {
@@ -361,6 +367,29 @@ extend(
         });
       } catch (e) {
         this.say('Could not open that collection.', e);
+      }
+    }
+    async openPlaylist(list) {
+      if (list.music) {
+        go('#/details?id=' + list.id + '&serverId=' + api().serverId());
+        return;
+      }
+      const turn = (this.opening = {});
+      try {
+        const queue = new Queue(list, this.props.userId);
+        await queue.read();
+        if (this.gone || this.opening !== turn) return;
+        this.queue = queue;
+        const ids = titlesIn(queue.items, this.state.data.titles);
+        this.filter({
+          kind: 'lists',
+          genre: null,
+          q: '',
+          sel: ids[0] || list.id,
+          only: { name: list.t, ids, set: list, back: { kind: 'lists', sel: list.id } },
+        });
+      } catch (e) {
+        this.say('Could not open that playlist.', e);
       }
     }
     async openPerson(p, from) {
@@ -498,6 +527,10 @@ extend(
     }
     // picked: gives what was picked for the film or episode with that id.
     playTitle(t, picked = () => ({})) {
+      if (t.music) {
+        this.openPlaylist(t);
+        return;
+      }
       this.start(async () => {
         const what = await whatToPlay(t, this.props.userId);
         return { ...what, ...picked(what.id) };

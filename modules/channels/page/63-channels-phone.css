@@ -77,6 +77,16 @@
   width: 34px;
   font-size: 17px;
 }
+/* What is on at another time comes in softly. */
+#lounge .l-now-next {
+  animation: l-comes 0.35s ease-out;
+}
+@keyframes l-comes {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
 #lounge .l-now-next {
   flex: 1;
   min-width: 0;

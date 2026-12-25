@@ -26,6 +26,7 @@ const ICONS = {
   restart: 'M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5',
   shuffle: 'M3 7h4l9 10h5M3 17h4l2.5-2.8M13 9.8L16 7h5M18 4l3 3-3 3M18 14l3 3-3 3',
   sets: 'M4 8h16v12H4zM6 5h12M8 2h8',
+  lists: 'M4 6h16M4 12h9M4 18h9M16 11.5l5 3.500-5 3.500z',
   curator: 'M5 4h14v17H5zM9 2.5h6v3H9zM8.5 13l2.5 2.5 4.5-5',
   channels: 'M3 5h18v14H3zM3 10h18M8.5 10v9M8.5 14.5H21M15 10v4.5',
   down: 'M5 9l7 7 7-7',
