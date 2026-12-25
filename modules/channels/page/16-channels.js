@@ -68,9 +68,11 @@ async function leaveChannel() {
 }
 // A channel goes on by itself, as on cable: nothing pauses or moves it by accident. What is left is the volume, audio and
 // subtitles, the full screen and the way back. Something else can still pause it, such as a phone call, and then everything that starts it again works.
+const channelVideo = () => document.querySelector('.videoPlayerContainer video');
 const tuned = {
   tracks: new Map(), // the audio and subtitles that each program should start with
   item: null, // the program that was last given them
+  changed: null, // when that was, and the video that showed then, until Jellyfin has loaded the program again for them
   paused: () => !!document.querySelector('#videoOsdPage:not(.hide) .btnPause .play_arrow'),
   press(e) {
     if (e.pointerType === 'mouse' && e.target.closest('#videoOsdPage') && !e.target.closest('.videoOsdBottom') && !tuned.paused())
@@ -95,6 +97,10 @@ const tuned = {
   // Jellyfin goes on with the tracks of the program before, so each one is put right once it has started. What is chosen after
   // that is left alone.
   async tell() {
+    const now = channelVideo(),
+      { at, src } = tuned.changed || {};
+    // When a program has only just begun, the video can still be the one before it.
+    if (now && now.src !== src && now.currentTime && Date.now() - at > 4000) tuned.changed = null;
     const button = document.querySelector('#videoOsdPage:not(.hide) .btnUserRating'),
       id = button && button.getAttribute('data-id') && plainId(button.getAttribute('data-id'));
     if (!id || id === tuned.item) return;
@@ -116,6 +122,7 @@ const tuned = {
             wrong = audio || ((is.SubtitleStreamIndex == null ? -1 : is.SubtitleStreamIndex) !== want.Subtitles && 'Subtitle');
           if (!wrong) return;
           if (wrong !== sent && still()) {
+            tuned.changed = { at: Date.now(), src: (channelVideo() || {}).src };
             const Index = String(audio ? want.Audio : want.Subtitles);
             await tuned.set('Set' + wrong + 'StreamIndex', Index, own.Id);
             sent = wrong;
@@ -135,6 +142,9 @@ const tuned = {
     window[each]('keydown', tuned.key, true);
     if (on) lag.begin();
     else lag.end();
+    // What is still loading when a channel is left would open the player again.
+    if (!on && tuned.changed && tuned.changed.src && Date.now() - tuned.changed.at < 15000) unplay(true);
+    tuned.changed = null;
   },
 };
 

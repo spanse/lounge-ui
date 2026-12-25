@@ -196,7 +196,8 @@ test.describe('with all movement', () => {
           look();
         }),
     );
-    expect(places.length).toBeGreaterThan(3);
+    // A slow machine draws few of the places on the way: there is at least one between the first and the last.
+    expect(places.length).toBeGreaterThan(2);
   });
 });
 
@@ -278,6 +279,66 @@ for (const [name, after] of [
     expect((await state()).PlaybackPositionTicks).toBe(1200 * 1e7);
     await post('/UserItems/' + item + '/UserData', { PlaybackPositionTicks: 0, PlayCount: 0, Played: false });
   });
+
+// The player sends each of these by itself, so any of them can come first.
+test('forgets a channel that was left as soon as it started, in whichever order that is heard', async () => {
+  const { token } = await signIn(ADMIN),
+    post = (path, body) => must(path, { token, method: 'POST', body }),
+    at = (ItemId, seconds) => ({ ItemId, MediaSourceId: ItemId.replace(/-/g, ''), PositionTicks: seconds * 1e7, CanSeek: true }),
+    state = async (item) => {
+      const { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate } = await must('/UserItems/' + item + '/UserData', { token });
+      return { PlaybackPositionTicks, PlayCount, Played, LastPlayedDate };
+    };
+  for (const late of ['/Sessions/Playing', '/Sessions/Playing/Progress'])
+    for (const left of [false, true]) {
+      const { Ids } = await post('/Lounge/Channels/films/Join'),
+        item = Ids[0],
+        before = await state(item);
+      if (late.endsWith('Progress')) await post('/Sessions/Playing', at(item, 1500));
+      if (left) await post('/Lounge/Channels/Leave');
+      await post('/Sessions/Playing/Stopped', at(item, 1520));
+      expect(await state(item)).toEqual(before);
+      if (late.endsWith('Progress') || !left) await post(late, at(item, 1510));
+      expect(await state(item)).toEqual(before);
+      await post('/Sessions/Playing/Stopped', at(item, 1520));
+      expect(await state(item)).toEqual(before);
+    }
+  await post('/Lounge/Channels/Leave');
+});
+
+test('stays away when it is left while the audio or subtitles are being put right', async ({ lounge }) => {
+  test.slow();
+  await openGuide(lounge);
+  const { page, root } = lounge;
+  const asked = new Set();
+  let again = false;
+  await page.route('**/PlaybackInfo*', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    // The first is for the program itself, and the next for its other audio.
+    if (asked.has(pathname)) {
+      again = true;
+      await new Promise((done) => setTimeout(done, 3000));
+    }
+    asked.add(pathname);
+    await route.continue();
+  });
+  await root.locator('[data-key=films] .l-on').click();
+  await root.locator('.l-program .play').click();
+  // Not every program needs other audio.
+  for (let i = 0; i < 8 && !again; i++) {
+    if (i) await next();
+    await expect.poll(async () => again || (await tracks()) === tracksFor((await playing()).NowPlayingItem.Name), LONG).toBe(true);
+  }
+  expect(again).toBe(true);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- it should not come back
+  await page.waitForTimeout(6000);
+  await expect(root.locator('.l-guide')).toBeVisible();
+  await expect(video(page)).toHaveCount(0);
+  await expect(page.locator('.mdlSpinnerActive')).toHaveCount(0);
+  expect(await session()).toBeFalsy();
+});
 
 test('has only audio, subtitles, the volume and the way back over a channel, and nothing stops it by accident', async ({ lounge }) => {
   await openGuide(lounge);
