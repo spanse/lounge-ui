@@ -110,6 +110,9 @@
   width: 130px;
   margin: 0;
 }
+#lounge .l-town .l-keep {
+  margin: 20px 0 0 -6px;
+}
 #lounge .l-town p {
   min-height: 28px;
   margin-bottom: 10px;

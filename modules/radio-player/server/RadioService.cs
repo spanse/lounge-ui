@@ -20,9 +20,6 @@ public sealed class RadioService(IHttpClientFactory http)
     public Task<List<Station>> Stations(Place place, CancellationToken stop)
         => Remember(string.Create(CultureInfo.InvariantCulture, $"near {place.Name} {place.Code} {place.Lat:0.##} {place.Lon:0.##}"), () => Known(_directory.Stations(place, stop)));
 
-    /// <summary>Stations by name, in any country.</summary>
-    public Task<List<Station>> Search(string words, CancellationToken stop) => Remember("name " + words, () => Known(_directory.Search(words, stop)));
-
     /// <summary>The address of a station, if it is one that this server may read. Pages only ever send an id, never an address.</summary>
     public async Task<string?> Address(Guid id, CancellationToken stop)
     {

@@ -27,9 +27,6 @@
   min-width: 0;
   margin: 0;
 }
-#lounge .l-phone .l-changes .l-change + .l-change {
-  margin-left: 8px;
-}
 #lounge .l-phone .l-radio .l-program .acts .l-skip {
   flex: none;
   width: 140px;
@@ -42,4 +39,7 @@
 }
 #lounge .l-phone .l-web .l-station > b {
   width: 50px;
+}
+#lounge .l-phone .l-town {
+  padding-top: 14px;
 }

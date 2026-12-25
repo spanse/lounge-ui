@@ -35,7 +35,7 @@ const tone = (seconds) => {
 const sound = { status: 200, contentType: 'audio/wav', body: tone(60) };
 
 // direct, relayed: whether a station can be heard that way. Returns what was asked for.
-async function onAir(page, { direct = true, relayed = true, stations = STATIONS, places = [TOWN], mine = [], found = [] } = {}) {
+async function onAir(page, { direct = true, relayed = true, stations = STATIONS, places = [TOWN], mine = [] } = {}) {
   const asked = [];
   const answer = (pattern, name, reply) =>
     page.route(pattern, (route) => {
@@ -45,7 +45,6 @@ async function onAir(page, { direct = true, relayed = true, stations = STATIONS,
   await answer('**/Lounge/Radio/Places?*', 'places', { json: places });
   await answer('**/Lounge/Radio/Stations?*', 'stations', { json: stations });
   await answer('**/Lounge/Radio/Library', 'library', { json: { Now: Date.now(), Stations: mine } });
-  await answer('**/Lounge/Radio/Search?*', 'search', { json: found });
   await answer('**/Lounge/Radio/*/Played', 'played', { status: 204 });
   await answer('**/Lounge/Radio/*/Listen?*', 'relayed', relayed ? sound : { status: 502 });
   await answer('http://radio.example/*', 'direct', direct ? sound : { status: 404 });
@@ -61,12 +60,11 @@ const button = (lounge, name) => lounge.root.locator('.l-program .play', { hasTe
 
 test('answers only those who are signed in, and only sensible questions', async () => {
   const { token } = await signIn(VIEWER);
-  for (const path of ['Places?name=springfield', 'Stations?name=a&code=CA&lat=1&lon=1', 'Search?name=wave', id(1) + '/Listen'])
+  for (const path of ['Places?name=springfield', 'Stations?name=a&code=CA&lat=1&lon=1', id(1) + '/Listen'])
     expect((await call('/Lounge/Radio/' + path)).status, path).toBe(401);
   for (const path of [
     'Places',
     'Places?name=a',
-    'Search?name=a',
     'Stations?code=CA&lat=1&lon=1',
     'Stations?name=a&code=CAN&lat=1&lon=1',
     'Stations?name=a&code=CA&lat=91&lon=1',
@@ -79,8 +77,9 @@ test.describe('without a town', () => {
   test('asks for one, and remembers it for the account', async ({ page, lounge }) => {
     await onAir(page);
     await open(lounge);
-    await expect(lounge.root.getByLabel('Town or city')).toBeFocused();
-    await page.keyboard.type('springfield');
+    await expect(lounge.root.getByLabel('Location')).toBeFocused();
+    await expect(lounge.root.getByLabel('Location')).toHaveAttribute('placeholder', 'Town, Province');
+    await page.keyboard.type('Springfield, Illinois');
     await page.keyboard.press('Enter');
     await lounge.root.getByRole('button', { name: 'Springfield Illinois, United States' }).click();
     await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['In Springfield', 'Nearby']);
@@ -93,7 +92,7 @@ test.describe('without a town', () => {
   test('says when there is no such town', async ({ page, lounge }) => {
     await onAir(page, { places: [] });
     await open(lounge);
-    await lounge.root.getByLabel('Town or city').fill('xyzzy');
+    await lounge.root.getByLabel('Location').fill('xyzzy');
     await lounge.root.getByRole('button', { name: 'Find', exact: true }).click();
     await expect(lounge.root.locator('.l-town [role=status]')).toHaveText('No town with that name was found.');
   });
@@ -153,7 +152,7 @@ test.describe('with a town', () => {
     await onAir(page);
     await open(lounge);
     await expect(tune(lounge, 'Sun 95')).toBeVisible();
-    await lounge.root.getByRole('button', { name: 'Change town' }).click();
+    await lounge.root.getByRole('button', { name: 'Set Location' }).click();
     await expect(lounge.root.locator('.l-town')).toBeVisible();
     await lounge.root.getByRole('button', { name: 'Keep Springfield' }).click();
     await expect(tune(lounge, 'Sun 95')).toBeVisible();
@@ -161,23 +160,17 @@ test.describe('with a town', () => {
     await expect(lounge.root.locator('.l-radio')).toHaveCount(0);
   });
 
-  test('finds a station by name, keeps it as a favourite, and lets it go again', async ({ page, lounge }) => {
-    await onAir(page, { found: [station(7, 'Far Away FM', { About: 'Bavaria, Germany' })] });
+  test('keeps a station as a favourite, and lets it go again', async ({ page, lounge }) => {
+    await onAir(page);
     await open(lounge);
-    await lounge.root.getByRole('button', { name: 'Find a station' }).click();
-    await expect(lounge.root.getByLabel('Name of a station')).toBeFocused();
-    await page.keyboard.type('far away');
-    await page.keyboard.press('Enter');
-    await tune(lounge, 'Far Away').click();
-    await expect(status(lounge)).toHaveText('Playing now');
+    await tune(lounge, 'Bolt FM').click();
     const heart = lounge.root.getByRole('button', { name: 'Favourite', exact: true });
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
-    await lounge.root.getByRole('button', { name: 'Find a station' }).click();
     await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['Favourites', 'In Springfield', 'Nearby']);
     const { token, id: me } = await signIn(ADMIN),
       kept = async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.tuned.map((s) => s.Name).join();
-    await until('the favourite', async () => (await kept()) === 'Far Away FM');
+    await until('the favourite', async () => (await kept()) === 'Bolt FM');
     await heart.click();
     await expect(lounge.root.locator('.l-radio .l-guide h2')).toHaveText(['In Springfield', 'Nearby']);
     await until('no favourite', async () => (await kept()) === '');

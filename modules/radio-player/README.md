@@ -3,7 +3,7 @@
 Stations made from the music in your library, and internet radio. **Radio Player** is in the menu, below TV Channels, and has a page for each:
 
 - **Your stations:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too. They are in a guide like that of [TV Channels](../channels/README.md): the stations below each other, and their songs from left to right.
-- **Internet radio:** enter a town, anywhere in the world, and its stations are listed with those nearby. **Find a station** looks for one by its name in every country. What is chosen as a favourite comes first.
+- **Internet radio:** set a location, anywhere in the world, and the stations of that town are listed with those nearby. What is chosen as a favourite comes first.
 
 **Radio Player** in Lounge's settings can leave only one of the two. With only **Your stations**, it is in the menu when there is a music library. Each account has its own choice, and an administrator can change it for someone else.
 
@@ -17,7 +17,7 @@ Stations made from the music in your library, and internet radio. **Radio Player
 | Skip | Goes on to the next song, on your stations |
 | Earlier, Now, Later | Moves the guide by a quarter of an hour, up to an hour and a half ahead. The arrow keys go from one song or station to the next |
 | Favourite | Keeps a station of internet radio at the top. Up to 60 for each account, on all its devices |
-| Change town | Looks for another town. The town follows the account to its other devices |
+| Set Location | Looks for a town, written as `Town, Province`. A state, region or country works too, also as people there write it: `Springfield, IL`, `Rome, Italy` or `München, Bayern`. The town follows the account to its other devices |
 
 - **The line down the guide is the time now,** and what is on now has a colour of its own.
 - **After Skip you are ahead of the guide.** The top of the page always says what you hear.
@@ -76,7 +76,7 @@ A public station is played in one of two ways:
 ## On the Server
 
 - With **Your stations** in the settings, no other site is asked.
-- The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, or the name of the station that is looked for, and nothing about the account.
+- The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, and nothing about the account.
 - Radio Browser is told when a station is played, as it asks for. That is how it knows which ones are popular.
 - To play directly, a device contacts the station itself, as any radio app does.
 - Pages send the id of a station and never an address. The server refuses stations whose address leads into its own network, and ffmpeg may not read files.

@@ -154,7 +154,7 @@ The container tests make a small music library of their own, and remove it again
 | [unit/MusicStationsTests.cs](modules/radio-player/unit/MusicStationsTests.cs) | Which stations small and large music libraries get, and what is on them when |
 | [unit/RelayTests.cs](modules/radio-player/unit/RelayTests.cs) | What the server may pass on, and what ffmpeg is told |
 | [unit/page.test.mjs](modules/radio-player/unit/page.test.mjs) | The ways to play a station, the volume, and the town |
-| [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Stations from a real music library, choosing a town, finding a station by name, favourites, playing, going on in the library, making way for a film, and phones |
+| [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Stations from a real music library, choosing a town, favourites, playing, going on in the library, making way for a film, and phones |
 
 No other site is contacted, so whether the real stations can be heard is checked by hand.
 

@@ -363,8 +363,8 @@ class OwnRadio extends Channels {
 class WebRadio extends Component {
   constructor(props) {
     super(props);
-    // stations: those of the town. seeking: what is being looked for, a town or a station. chosen: a station, and the row it is in.
-    this.state = { seeking: null, words: '', results: null, finding: false, failed: false, chosen: null, ...props.was };
+    // stations: those of the town. seeking: whether another town is being looked for. chosen: a station, and the row it is in.
+    this.state = { seeking: false, words: '', results: null, finding: false, failed: false, chosen: null, ...props.was };
     if (tuner.station && !tuner.station.Key && !this.state.chosen) this.state.chosen = { s: tuner.station };
   }
   componentDidMount() {
@@ -396,42 +396,40 @@ class WebRadio extends Component {
       if (!this.gone && this.props.town === town) this.setState({ failed: true });
     }
   }
-  async find(what) {
+  async find() {
     const name = this.state.words.trim();
     if (name.length < 2 || this.state.finding) return;
     this.setState({ finding: true, lost: false });
     try {
-      const results = await get('Lounge/Radio/' + (what === 'town' ? 'Places' : 'Search'), { name });
+      const results = await get('Lounge/Radio/Places', { name });
       if (this.gone) return;
       this.setState({ finding: false, results });
       if (!results.length) sounds.say('nothing');
     } catch (e) {
-      console.warn('Lounge could not look up a ' + what + '.', e);
+      console.warn('Lounge could not look up a town.', e);
       if (!this.gone) this.setState({ finding: false, results: null, lost: true });
     }
   }
-  seek(what) {
+  seek(seeking) {
     this.focused = false;
-    this.setState({ seeking: what, results: null, words: '', lost: false });
+    this.setState({ seeking, results: null, words: '', lost: false });
   }
   choose(town) {
-    this.seek(null);
+    this.seek(false);
     this.props.onTown(town);
   }
-  // Looking for a town, or for a station by its name.
-  finder(what) {
+  finder() {
     const { words, results, finding, lost } = this.state,
-      town = what === 'town',
-      label = town ? 'Town or city' : 'Name of a station';
+      { town } = this.props;
     return [
-      h('h2', { key: 'h' }, town ? 'Where do you want to listen?' : 'Which station are you looking for?'),
+      h('h2', { key: 'h' }, 'Where do you want to listen?'),
       h(
         'form',
         {
-          key: 'f' + what,
+          key: 'f',
           onSubmit: (e) => {
             e.preventDefault();
-            this.find(what);
+            this.find();
           },
         },
         h(
@@ -439,8 +437,8 @@ class WebRadio extends Component {
           { class: 'find' },
           icon('search', 20),
           h('input', {
-            'aria-label': label,
-            placeholder: label,
+            'aria-label': 'Location',
+            placeholder: 'Town, Province',
             value: words,
             maxlength: 80,
             autocomplete: 'off',
@@ -464,30 +462,30 @@ class WebRadio extends Component {
         { key: 'p', role: 'status' },
         lost
           ? 'Could not look that up. Is the server connected to the internet?'
-          : results && !results.length
-            ? 'No ' + what + ' with that name was found.'
-            : results && town
+          : !results
+            ? 'A state or country works too, such as Springfield, Illinois or Rome, Italy.'
+            : results.length
               ? 'Choose the right one:'
-              : results
-                ? plural(results.length, 'station')
-                : town
-                  ? '\u00a0'
-                  : 'In any country, by name or part of it.',
+              : 'No town with that name was found.',
       ),
       results &&
         h(
           'div',
-          { key: 'r', class: town ? 'l-places' : '' },
+          { key: 'r', class: 'l-places' },
           results.map((p) =>
-            town
-              ? h(
-                  'button',
-                  { key: p.Lat + ' ' + p.Lon, class: 'l-tune', onClick: () => this.choose(p) },
-                  h('b', null, p.Name),
-                  h('span', null, placeMore(p)),
-                )
-              : this.row({ key: 'found ' + idOf(p), s: p }),
+            h(
+              'button',
+              { key: p.Lat + ' ' + p.Lon, class: 'l-tune', onClick: () => this.choose(p) },
+              h('b', null, p.Name),
+              h('span', null, placeMore(p)),
+            ),
           ),
+        ),
+      town &&
+        h(
+          'div',
+          { class: 'acts l-keep', key: 'keep' },
+          h('button', { class: 'second hv', onClick: () => this.seek(false) }, 'Keep ' + town.Name),
         ),
     ];
   }
@@ -505,11 +503,10 @@ class WebRadio extends Component {
     }
   }
   // The rows, in the order in which they are listed: the favourites, the town, and what is nearby.
-  shelves(seeking) {
+  shelves() {
     const { town, tuned } = this.props,
       found = (town && this.state.stations) || [],
       shelf = (key, name, stations) => ({ key, name, rows: stations.map((s) => ({ key: key + ' ' + idOf(s), s })) });
-    if (seeking) return [shelf('found', '', this.state.results || [])];
     return [
       shelf('tuned', 'Favourites', tuned),
       shelf(
@@ -524,13 +521,13 @@ class WebRadio extends Component {
       ),
     ].filter((x) => x.rows.length);
   }
-  rows(seeking) {
-    return this.shelves(seeking).reduce((all, x) => all.concat(x.rows), []);
+  rows() {
+    return this.shelves().reduce((all, x) => all.concat(x.rows), []);
   }
   // The arrow keys: to the station above or below.
   key(name) {
     const { chosen } = this.state,
-      rows = this.asks() ? [] : this.rows(this.state.seeking),
+      rows = this.asks() ? [] : this.rows(),
       at = Math.max(
         chosen ? rows.findIndex((r) => r.key === chosen.key) : 0,
         chosen ? rows.findIndex((r) => sameStation(r.s, chosen.s)) : 0,
@@ -587,7 +584,7 @@ class WebRadio extends Component {
   }
   // Without anything to hear, a town is asked for first.
   asks() {
-    return this.state.seeking === 'town' || (!this.state.seeking && !this.props.town && !this.props.tuned.length);
+    return this.state.seeking || (!this.props.town && !this.props.tuned.length);
   }
   list() {
     const { town } = this.props,
@@ -602,7 +599,7 @@ class WebRadio extends Component {
         'p',
         { key: 'says', role: 'status' },
         !town
-          ? 'Choose a town to see its stations.'
+          ? 'Set a location to see its stations.'
           : failed
             ? 'Could not read the list of stations. Is the server connected to the internet?'
             : !stations
@@ -614,39 +611,27 @@ class WebRadio extends Component {
       town && failed && h('div', { class: 'acts', key: 'again' }, h('button', { class: 'play', onClick: () => this.load() }, 'Try again')),
     );
   }
-  render({ town }, { seeking, chosen }) {
-    const asks = this.asks(),
-      now = asks ? 'town' : seeking,
-      way = (what, name) =>
-        h(
-          'button',
-          {
-            key: what,
-            class: 'second hv l-change' + (now === what ? ' on' : ''),
-            'aria-pressed': String(now === what),
-            onClick: () => this.seek(now === what ? null : what),
-          },
-          name,
-        );
+  render(_, { seeking, chosen }) {
+    const asks = this.asks();
     return [
       radioBar(
         this.props,
         h(
           'div',
           { class: 'l-changes' },
-          way('station', 'Find a station'),
-          way('town', town ? (asks ? 'Keep ' + town.Name : 'Change town') : 'Choose a town'),
+          h(
+            'button',
+            { class: 'second hv l-change' + (asks ? ' on' : ''), 'aria-pressed': String(asks), onClick: () => this.seek(!seeking) },
+            'Set Location',
+          ),
         ),
       ),
       h(
         'div',
         { class: 'l-channels l-radio', key: 'web' },
         asks
-          ? h('div', { class: 'l-guide l-town', key: 'town' }, this.finder('town'))
-          : [
-              this.about(chosen ? chosen.s : (this.rows()[0] || {}).s),
-              seeking ? h('div', { class: 'l-guide l-town', key: 'finder' }, this.finder('station')) : this.list(),
-            ],
+          ? h('div', { class: 'l-guide l-town', key: 'town' }, this.finder())
+          : [this.about(chosen ? chosen.s : (this.rows()[0] || {}).s), this.list()],
       ),
     ];
   }

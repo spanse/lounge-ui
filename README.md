@@ -104,7 +104,7 @@ Lounge has no tracking and no server of its own. Your Jellyfin server contacts o
 
 - **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off.
 - **[Picture of the day](modules/picture-of-the-day/README.md#sources)** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
-- **[Radio Player](modules/radio-player/README.md#on-the-server)** looks up towns with Open-Meteo and stations with Radio Browser, once someone enters a town or the name of a station. Stations from your own library need no other site. A station that plays directly is contacted by your own device.
+- **[Radio Player](modules/radio-player/README.md#on-the-server)** looks up towns with Open-Meteo and stations with Radio Browser, once someone enters a town. Stations from your own library need no other site. A station that plays directly is contacted by your own device.
 
 Keys you enter stay in the plugin's settings on your server.
 

@@ -41,6 +41,63 @@ public sealed class RadioDirectoryTests
         Assert.Contains("name=springfield", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
     }
 
+    // Open-Meteo only knows names, and finds nothing for "Springfield, Illinois".
+    [Theory]
+    [InlineData("Springfield", "Illinois|Missouri|Queensland")]
+    [InlineData("Springfield, Illinois", "Illinois")]
+    [InlineData("springfield,IL", "Illinois")]
+    [InlineData("Springfield, IL, USA", "Illinois")]
+    [InlineData("Springfield Illinois", "Illinois")]
+    [InlineData("Springfield, United States", "Illinois|Missouri")]
+    [InlineData("Springfield, QLD", "Queensland")]
+    [InlineData("Springfield, Atlantis", "Illinois|Missouri|Queensland")]
+    [InlineData("Saskatoon, Saskatchewan", "Saskatchewan")]
+    [InlineData("Saskatoon, SK", "Saskatchewan")]
+    [InlineData("Saskatoon, Sask.", "Saskatchewan")]
+    [InlineData("Saskatoon SK", "Saskatchewan")]
+    [InlineData("Montréal, QC", "Quebec")]
+    [InlineData("Montreal, Québec", "Quebec")]
+    [InlineData("Munich, Germany", "Bavaria")]
+    [InlineData("München, Bayern", "Bavaria")]
+    [InlineData("München, Deutschland", "Bavaria")]
+    [InlineData("Köln, NRW", "North Rhine-Westphalia")]
+    [InlineData("Bath, UK", "England")]
+    [InlineData(" , ", "")]
+    [InlineData("Nowhere Special", "")]
+    public async Task A_town_can_say_where_it_is(string words, string regions)
+    {
+        (string Name, string Own, string Region, string OwnRegion, string Code, string Country, string OwnCountry)[] towns =
+        [
+            ("Springfield", "", "Illinois", "", "US", "United States", ""), ("Springfield", "", "Missouri", "", "US", "United States", ""),
+            ("Springfield", "", "Queensland", "", "AU", "Australia", ""), ("Saskatoon", "", "Saskatchewan", "", "CA", "Canada", ""),
+            ("Montreal", "Montréal", "Quebec", "Québec", "CA", "Canada", ""), ("Munich", "München", "Bavaria", "Bayern", "DE", "Germany", "Deutschland"),
+            ("Cologne", "Köln", "North Rhine-Westphalia", "Nordrhein-Westfalen", "DE", "Germany", "Deutschland"), ("Bath", "", "England", "", "GB", "United Kingdom", "")
+        ];
+        _internet.On(Geo, (request, _) =>
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
+            string Say(string english, string own) => query["language"] == "de" && own.Length > 0 ? own : english;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    results = towns.Select((t, i) => (Town: t, Id: i)).Where(t => new[] { t.Town.Name, t.Town.Own }.Contains(query["name"], StringComparer.OrdinalIgnoreCase)).Select(t => new
+                    {
+                        id = t.Id,
+                        name = Say(t.Town.Name, t.Town.Own),
+                        latitude = 10.0 + t.Id,
+                        longitude = 10.0,
+                        feature_code = "PPL",
+                        country_code = t.Town.Code,
+                        country = Say(t.Town.Country, t.Town.OwnCountry),
+                        admin1 = Say(t.Town.Region, t.Town.OwnRegion)
+                    })
+                }))
+            };
+        });
+        Assert.Equal(regions, string.Join('|', (await Directory.Places(words, CancellationToken.None)).Select(p => p.Region)));
+    }
+
     [Fact]
     public async Task A_town_that_does_not_exist_gives_nothing()
     {
@@ -62,25 +119,6 @@ public sealed class RadioDirectoryTests
     {
         var station = Assert.Single(await Stations(_springfield, [Entry(entry)]));
         Assert.Equal((name, about, dial, null), (station.Name, station.About, station.Dial, station.Away));
-    }
-
-    [Fact]
-    public async Task A_station_is_found_by_its_name_in_any_country()
-    {
-        _internet.On(All + "stations/search", (_, _) => new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent(JsonSerializer.Serialize(new[]
-            {
-                Entry("Sun FM 101.5 (MP3)", "Bavaria", code: "DE", country: "Germany", bitrate: 64),
-                Entry("Sun FM 101.5 -AAC", "Bavaria", code: "DE", country: "Germany", bitrate: 128),
-                Entry("Sun FM", string.Empty, code: "NZ", country: "New Zealand"),
-                Entry("Sun 1010", "Ontario", code: "CA", country: "Canada")
-            }))
-        });
-        var found = await Directory.Search("sun", CancellationToken.None);
-        Assert.Contains("name=sun", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
-        Assert.Equal([("Sun FM 101.5", "Bavaria, Germany", "101.5"), ("Sun FM", "New Zealand", null), ("Sun 1010", "Ontario, Canada", "1010")], found.Select(s => (s.Name, s.About, s.Dial)));
-        Assert.Equal(2, found[0].Feeds.Count);
     }
 
     [Fact]
