@@ -2,6 +2,7 @@
 # Runs the tests.
 #   tests/run.sh unit         needs Docker or .NET 10, and Node 22. Takes a few seconds
 #   tests/run.sh container    needs Docker, Node 22 and Python 3. Builds Lounge, starts a demo server, tests it and removes it
+#   tests/run.sh moving       only those with the moving background, which needs much of the processor. still has the others
 #   tests/run.sh speed        needs the same. Measures how much work Lounge is for a browser
 #   tests/run.sh lint         needs Node 22. Finds mistakes in the JavaScript without running it
 #   tests/run.sh              unit and container
@@ -11,12 +12,12 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# Every one needs about one core. The speed tests have two for each, as they measure how long the page stands still.
+# Every one needs about a core.
 workers() {
   cores=$(getconf _NPROCESSORS_ONLN)
-  [ "$1" = speed ] && cores=$((cores / 2))
-  [ "$cores" -gt 4 ] && cores=4
-  [ "$cores" -lt 1 ] && cores=1
+  most=4
+  case "$1" in moving | speed) most=2 ;; esac
+  [ "$cores" -gt "$most" ] && cores=$most
   echo "$cores"
 }
 
@@ -32,7 +33,7 @@ unit() {
   fi
 }
 
-# The tests that need a server. $1 is which of them.
+# The tests that need a server. The arguments are which of them, as named in playwright.config.js.
 server() {
   [ -n "$BUILT" ] || scripts/build.sh
   npm --prefix tests ci --no-audit --no-fund
@@ -40,7 +41,7 @@ server() {
   export WORKERS="${WORKERS:-$(workers "$1")}"
   [ -n "$KEEP" ] || trap 'tests/support/demo.sh stop' EXIT
   tests/support/demo.sh start
-  (cd tests && npx playwright test --project="$1" ${SHARD:+--shard="$SHARD"})
+  (cd tests && npx playwright test $(printf -- "--project=%s " "$@") ${SHARD:+--shard="$SHARD"})
 }
 
 lint() {
@@ -50,8 +51,9 @@ lint() {
 
 case "$1" in
   unit) unit ;;
-  container | speed) server "$1" ;;
+  container) server still moving ;;
+  still | moving | speed) server "$1" ;;
   lint) lint ;;
-  '') unit && server container ;;
-  *) echo "Use unit, container, speed or lint, or nothing for unit and container." >&2 && exit 2 ;;
+  '') unit && server still moving ;;
+  *) echo "Use unit, container, still, moving, speed or lint, or nothing for unit and container." >&2 && exit 2 ;;
 esac

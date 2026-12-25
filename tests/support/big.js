@@ -59,6 +59,9 @@ const films = many(FILMS, (n) => title('a', n)),
     UserData: { Played: false, PlaybackPositionTicks: 0 },
   }));
 
+// Drawn once for each size, and kept for the next test.
+const pictures = new Map();
+
 /** Answers in place of the server, for the library only. Every poster is a real JPEG of the size that was asked for.
     favourites: how many there are, if not one in forty. */
 export async function big(page, { favourites } = {}) {
@@ -70,7 +73,6 @@ export async function big(page, { favourites } = {}) {
     { Id: 'films', Name: 'Films', CollectionType: 'movies' },
     { Id: 'shows', Name: 'Shows', CollectionType: 'tvshows' },
   ];
-  const pictures = new Map();
   const picture = async (w, h) => {
     const key = w + 'x' + h;
     if (!pictures.has(key)) pictures.set(key, draw(page, w, h));

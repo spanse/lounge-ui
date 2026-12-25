@@ -1,12 +1,16 @@
 import { defineConfig } from '@playwright/test';
 import { ADMIN, URL, signedIn } from './support/server.js';
 
+// Container tests that have the moving background on. The processor draws it here, so fewer of them can run at once.
+const MOVING = ['themes/container/{acceleration,files,look}', 'picture-of-the-day/container/page'].map((f) => `**/${f}.spec.js`);
+// Packing the files of Jellyfin's page for every test is a third of what the server does.
+const use = { extraHTTPHeaders: { 'Accept-Encoding': 'identity' } };
+
 export default defineConfig({
   projects: [
-    // Packing the files of Jellyfin's page for every test is a third of what the server does.
-    { name: 'container', testMatch: '**/container/*.spec.js', use: { extraHTTPHeaders: { 'Accept-Encoding': 'identity' } } },
-    // Measures instead of only checking, so nothing else should run at the same time.
-    { name: 'speed', testMatch: '**/speed/*.spec.js', timeout: 120000 },
+    { name: 'still', testMatch: '**/container/*.spec.js', testIgnore: MOVING, use },
+    { name: 'moving', testMatch: MOVING, workers: 2, use },
+    { name: 'speed', testMatch: '**/speed/*.spec.js', workers: 2, timeout: 120000 },
   ],
   globalSetup: './support/setup.js',
   // Each has a demo server of its own: an account's theme is kept there, so two tests at once would change it for each other.

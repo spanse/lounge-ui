@@ -40,6 +40,8 @@ export const test = base.extend({
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));
     await use(new Lounge(page, errors));
+    // What the page still asks for when a test ends is no mistake.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     expect(errors, 'reported by the page').toEqual([]);
   },
 });

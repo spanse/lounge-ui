@@ -34,15 +34,24 @@ jobs:
           name: dist
           path: dist
   # Each part has a computer of its own, and should take no longer than about two minutes. Add a part when they do.
+  # GitHub runs 20 at once. So pull requests are tested with the newest Jellyfin, and main also with the oldest that Lounge supports.
   container:
     needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # The oldest and the newest Jellyfin that Lounge supports.
-        jellyfin: ['12.0', '12.4']
-        part: [1, 2, 3, 4, 5, 6]
+        jellyfin: ${{ fromJSON(github.event_name == 'pull_request' && '["12.4"]' || '["12.0", "12.4"]') }}
+        kind: [still]
+        part: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
+        include:
+          - { jellyfin: '12.4', kind: moving, part: 1/3 }
+          - { jellyfin: '12.4', kind: moving, part: 2/3 }
+          - { jellyfin: '12.4', kind: moving, part: 3/3 }
+          - { jellyfin: '12.4', kind: speed, part: 1/3 }
+          - { jellyfin: '12.4', kind: speed, part: 2/3 }
+          - { jellyfin: '12.4', kind: speed, part: 3/3 }
+    name: ${{ matrix.kind }} ${{ matrix.part }} (${{ matrix.jellyfin }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,42 +61,15 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Container tests
-        run: tests/run.sh container
+      - name: Tests
+        run: tests/run.sh ${{ matrix.kind }}
         env:
           BUILT: 1
           JELLYFIN: ${{ matrix.jellyfin }}
-          SHARD: ${{ matrix.part }}/6
+          SHARD: ${{ matrix.part }}
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: report-${{ matrix.jellyfin }}-${{ matrix.part }}
-          path: tests/playwright-report
-  speed:
-    needs: build
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - name: Speed tests
-        run: tests/run.sh speed
-        env:
-          BUILT: 1
-          SHARD: ${{ matrix.part }}/2
-      - name: Keep the report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: report-speed-${{ matrix.part }}
+          name: report-${{ matrix.jellyfin }}-${{ matrix.kind }}-${{ strategy.job-index }}
           path: tests/playwright-report

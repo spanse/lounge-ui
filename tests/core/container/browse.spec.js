@@ -95,9 +95,12 @@ test.describe('in the grid', () => {
   });
 
   test('opens a collection, and leaves it again', async ({ lounge }) => {
-    const { token, find } = await library(),
+    const { token, user, find } = await library(),
       { Id } = await must(`/Collections?name=Colours&ids=${find('Moss').Id},${find('Amber').Id}`, { token, method: 'POST' });
     try {
+      // The server says that it is made a little before it knows what is in it.
+      const inside = () => must(`/Items?userId=${user}&parentId=${Id}`, { token });
+      await expect.poll(async () => (await inside()).Items.length).toBe(2);
       await lounge.open();
       await lounge.row('Collections').click();
       await expect(lounge.titles()).toHaveText(['Colours']);
