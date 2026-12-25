@@ -39,6 +39,17 @@ test.describe('while it is off', () => {
   });
 });
 
+test.describe('while nobody has chosen', () => {
+  // Nothing that Lounge knows, as for an account that never opened its settings.
+  test.use({ choices: { view: 'Grid', single: null, wait: null } });
+  test('leaves out the second click', async ({ lounge, page }) => {
+    await favourite(lounge);
+    await heart(lounge).dblclick();
+    expect(await clicks(page)).toBe(1);
+    await expect(heart(lounge)).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('while it is on', () => {
   test.use({ choices: { view: 'Grid', single: true, wait: 1000 } });
 

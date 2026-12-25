@@ -23,6 +23,7 @@ export const test = base.extend({
         motion: 'Reduced',
         clips: true,
         subjects: [],
+        // Lounge starts with this on. The tests click faster than people do.
         single: false,
         wait: 500,
         ...choices,

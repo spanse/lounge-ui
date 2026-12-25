@@ -55,7 +55,7 @@ const HABITS = {
   wait: (v) => Number.isInteger(v) && v >= WAIT.least && v <= WAIT.most,
 };
 const habits = (from) =>
-  Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), { single: false, wait: 500 });
+  Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), { single: true, wait: 200 });
 const saved = {
   read(userId) {
     try {
@@ -120,7 +120,8 @@ const account = {
     if (!kept) return;
     account.stamp = kept.Stamp;
     const mine = saved.read(id);
-    if (kept.Settings) saved.write(id, { ...mine, ...local(kept.Settings) });
+    // Habits that the server does not have were never chosen, so they stay as Lounge has them.
+    if (kept.Settings) saved.write(id, { ...mine, single: undefined, wait: undefined, ...local(kept.Settings) });
     else if (mine.theme) account.put(id, packed({ ...mine, themes: mine.subjects }));
   },
 };

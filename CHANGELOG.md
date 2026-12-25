@@ -11,7 +11,7 @@
 - **Standard themes cannot make text hard to read.** Lounge no longer uses colours that would make text hard to read, and darkens very bright backgrounds.
 - **Lounge's settings use more of the width of the window**, with smaller buttons and shorter texts. Nothing moves any more when something else is chosen. Choosing another background no longer scrolls the page to its top.
 - The button **Show only the background** is gone. The background is still shown on its own after four minutes without input.
-- **Double Click Protection** is a new setting for people who click everything twice. The second click is ignored, for a time that a slider sets from 0.2 to 1 second. It also covers the buttons over a film. It is off until someone turns it on, and an administrator can do that for them.
+- **Double Click Protection** is a new setting for people who click everything twice. The second click is ignored, for a time that a slider sets from 0.2 to 1 second. It also covers the buttons over a film. It is on at 0.2 seconds, and everyone can change it or turn it off.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
 - **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
 - The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.
