@@ -33,9 +33,7 @@ class Title extends Component {
       eps: null,
       like: null,
       tab: null,
-      source: null,
-      audio: null,
-      sub: null,
+      picks: {}, // the version, audio and subtitles picked for a film or an episode, by its id
       adding: null,
       saving: false,
       sure: false,
@@ -54,6 +52,9 @@ class Title extends Component {
       this.setState(this.blank());
       this.load();
     } else if (prev.stamp !== stamp) {
+      // What was picked has been played with, and from then on Jellyfin remembers it, along with any change in the player.
+      if (this.played) this.setState({ picks: {} });
+      this.played = false;
       this.loadTarget();
       if (this.state.season) this.openSeason(this.state.season);
     }
@@ -233,8 +234,8 @@ class Title extends Component {
     );
   }
   openedEpisode() {
-    const { opened, eps, target } = this.state,
-      { userId, onPlay } = this.props,
+    const { opened, eps } = this.state,
+      { userId, stamp } = this.props,
       e = opened && (eps || []).find((x) => x.Id === opened);
     return (
       e &&
@@ -242,33 +243,48 @@ class Title extends Component {
         key: e.Id,
         e,
         userId,
+        stamp,
         pic: this.epPic(e, 800),
         small: this.epPic(e),
         onReady: () => this.showEpisode(),
         onClose: () => this.closeEpisode(),
-        // The audio and subtitles picked at the top are those of the episode that is up next.
-        onPlay: (at) => onPlay({ id: e.Id, at, ...(target && target.Id === e.Id ? this.picked() : {}) }),
+        choices: (info) => this.choices(info),
+        onPlay: (at) => this.play({ id: e.Id, at }),
       })
     );
   }
 
-  /* what Play starts with: small and in the corner, as these rarely change */
-  picked() {
-    const { source, audio, sub } = this.state,
+  /* What a film or an episode starts with. Nothing picked leaves it to Jellyfin. */
+  // Every episode has its own, as the tracks of one say nothing about those of another.
+  picked(id) {
+    const { source, audio, sub } = this.state.picks[id] || {},
       out = {};
     if (source) out.MediaSourceId = source;
-    if (audio !== null) out.AudioStreamIndex = audio;
-    if (sub !== null) out.SubtitleStreamIndex = sub;
+    if (audio != null) out.AudioStreamIndex = audio;
+    if (sub != null) out.SubtitleStreamIndex = sub;
     return out;
   }
-  source() {
-    const l = (this.state.target && this.state.target.MediaSources) || [];
-    return l.find((s) => s.Id === this.state.source) || l[0];
+  play(item) {
+    this.played = true;
+    this.props.onPlay({ ...item, ...this.picked(item.id) });
   }
-  choices() {
-    const s = this.state,
-      l = (s.target && s.target.MediaSources) || [],
-      src = this.source(),
+  // Which episode it is, is only asked for now. It can be another than the one at the top, if that is still being read.
+  playTitle() {
+    this.played = true;
+    this.props.onPlayTitle((id) => this.picked(id));
+  }
+  // item: the film or the episode, with its media sources.
+  source(item) {
+    const l = (item && item.MediaSources) || [],
+      { source } = (item && this.state.picks[item.Id]) || {};
+    return l.find((s) => s.Id === source) || l[0];
+  }
+  // The menus for one film or episode. Those at the top and those of the opened episode agree when they are for the same one.
+  choices(item) {
+    const l = (item && item.MediaSources) || [],
+      src = this.source(item),
+      { audio, sub } = (item && this.state.picks[item.Id]) || {},
+      set = (more) => this.setState((s) => ({ picks: { ...s.picks, [item.Id]: { ...s.picks[item.Id], source: src.Id, ...more } } })),
       au = streams(src, 'Audio'),
       su = streams(src, 'Subtitle');
     const track = (x) => ({ v: x.Index, t: x.DisplayTitle || x.Language || 'Track ' + x.Index });
@@ -298,15 +314,13 @@ class Title extends Component {
       );
     };
     return [
-      one('Audio', 'sound', au.map(track), s.audio !== null ? s.audio : src && src.DefaultAudioStreamIndex, (audio) =>
-        this.setState({ audio, source: src.Id }),
-      ),
+      one('Audio', 'sound', au.map(track), audio != null ? audio : src && src.DefaultAudioStreamIndex, (audio) => set({ audio })),
       one(
         'Subtitles',
         'subs',
         su.length ? [{ v: -1, t: 'Off' }].concat(su.map(track)) : [],
-        s.sub !== null ? s.sub : src && src.DefaultSubtitleStreamIndex != null ? src.DefaultSubtitleStreamIndex : -1,
-        (sub) => this.setState({ sub, source: src.Id }),
+        sub != null ? sub : src && src.DefaultSubtitleStreamIndex != null ? src.DefaultSubtitleStreamIndex : -1,
+        (sub) => set({ sub }),
       ),
       l.length > 1 &&
         one(
@@ -314,7 +328,7 @@ class Title extends Component {
           'film',
           l.map((x) => ({ v: x.Id, t: x.Name })),
           src.Id,
-          (source) => this.setState({ source, audio: null, sub: null }),
+          (source) => set({ source, audio: null, sub: null }),
         ),
     ];
   }
@@ -324,7 +338,7 @@ class Title extends Component {
     return left > 0 ? clock(Date.now() + left / 10000) : '';
   }
   quality() {
-    const v = streams(this.source(), 'Video')[0],
+    const v = streams(this.source(this.state.target), 'Video')[0],
       end = this.ends();
     return joined([v && (v.DisplayTitle || v.Codec), end && 'Ends ' + end]);
   }
@@ -583,7 +597,7 @@ class Title extends Component {
   details() {
     const { t, onGenre } = this.props,
       { info, target } = this.state,
-      src = this.source(),
+      src = this.source(target),
       v = streams(src, 'Video')[0];
     const names = (type) =>
       streams(src, type)
@@ -623,7 +637,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, onPlayTitle, onSave, onWatched, onPlay }, s) {
+  render({ t, phone, onSave, onWatched, onPlay }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = s.tab || tabs[0],
@@ -642,7 +656,7 @@ class Title extends Component {
           n,
         ),
       resuming = progress(t),
-      choices = this.choices(),
+      choices = this.choices(s.target),
       trailer = s.info && (s.info.LocalTrailerCount || (s.info.RemoteTrailers || []).length);
     // On a phone they are in a menu, each with its name under it.
     const round = (name, pic, act, on, brief = name) =>
@@ -667,7 +681,7 @@ class Title extends Component {
           'restart',
           () => {
             shut();
-            onPlay({ id: t.film ? t.id : t.next.Id, at: 0, ...this.picked() });
+            this.play({ id: t.film ? t.id : t.next.Id, at: 0 });
           },
           undefined,
           'Restart',
@@ -705,6 +719,8 @@ class Title extends Component {
           'div',
           { class: 'l-top' },
           h('p', { class: 'l-quiet' }, s.target && this.quality()),
+          // Of a series, these are only for the episode that Play starts.
+          !t.film && h('p', { class: 'l-for' }, s.target && s.target.Id && 'For ' + epCode(s.target)),
           h('div', { class: 'choices' }, s.target && choices),
         ),
         h(Name, { text: t.t }),
@@ -717,7 +733,7 @@ class Title extends Component {
         h(
           'div',
           { class: 'acts' },
-          h('button', { class: 'play', onClick: () => onPlayTitle(this.picked()) }, icon('play'), h('span', null, playText(t))),
+          h('button', { class: 'play', onClick: () => this.playTitle() }, icon('play'), h('span', null, playText(t))),
           phone
             ? this.more(actions)
             : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, [

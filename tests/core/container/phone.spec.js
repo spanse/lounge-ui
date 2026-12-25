@@ -91,7 +91,7 @@ for (const [name, size] of [
         const odd = await lounge.root.evaluate((root) =>
           [
             ...root.querySelectorAll(
-              '.l-top-bar button, .l-tabbar button, .title .acts button, .title .panel, .title .tabs button, .main .scroll',
+              '.l-top-bar button, .l-tabbar button, .title .acts button, .title .choices button, .title .panel, .title .tabs button, .main .scroll',
             ),
           ]
             .filter((el) => el.offsetWidth && getComputedStyle(el).visibility !== 'hidden')
@@ -107,8 +107,13 @@ for (const [name, size] of [
       await fits('the grid');
       await lounge.root.locator('.tile', { hasText: 'Slate' }).tap();
       await expect(lounge.root.locator('.rail .ep')).toHaveCount(2);
+      await expect(lounge.root.locator('.l-top .choices button')).toHaveCount(2);
       await fits('a series');
-      await expect(lounge.root.locator('.title .acts button')).toHaveText([/Play|Resume/, 'More...']);
+      await lounge.root.locator('.rail .ep .go').first().tap();
+      await expect(lounge.root.locator('.l-episode .choices button')).toHaveCount(2);
+      await fits('an opened episode');
+      await lounge.root.locator('.l-episode').getByRole('button', { name: 'Close' }).tap();
+      await expect(lounge.root.locator('.title .panel > .acts button')).toHaveText([/Play|Resume/, 'More...']);
       await lounge.root.locator('.title .acts').getByRole('button', { name: 'More for this title' }).tap();
       const sheet = lounge.root.locator('.l-sheet');
       for (const act of ['Shuffle', 'Favourite', 'Watched', 'Rate']) await expect(sheet.locator('.l-all')).toContainText(act);

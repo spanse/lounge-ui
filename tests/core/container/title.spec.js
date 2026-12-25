@@ -177,6 +177,94 @@ test('downloads one episode', async ({ lounge, page }) => {
   expect(file.suggestedFilename()).toBe('Slate S01E02.webm');
 });
 
+// The demo files have no sound, so the server's answer about an episode is given these tracks.
+const TRACKS = [
+  { Type: 'Audio', Index: 1, DisplayTitle: 'Japanese - Opus' },
+  { Type: 'Audio', Index: 2, DisplayTitle: 'English - Opus' },
+  { Type: 'Subtitle', Index: 3, DisplayTitle: 'English - SRT' },
+];
+const withTracks = async (page, episodes) => {
+  for (const { Id } of episodes)
+    await page.route(new RegExp(`/Items/${Id}\\?`), async (route) => {
+      const answer = await route.fetch(),
+        item = await answer.json();
+      item.MediaSources[0].DefaultAudioStreamIndex = 1;
+      item.MediaSources[0].MediaStreams.push(...TRACKS);
+      await route.fulfill({ response: answer, json: item });
+    });
+};
+// What the server is asked to play. It is not told, so nothing starts.
+const orders = async (page) => {
+  const list = [];
+  await page.route(/\/Sessions\/[^/]+\/Playing\?/, (route) => {
+    list.push(Object.fromEntries([...new globalThis.URL(route.request().url()).searchParams].map(([k, v]) => [k.toLowerCase(), v])));
+    return route.abort();
+  });
+  return list;
+};
+
+test('gives every episode its own audio and subtitles', async ({ lounge, page }) => {
+  const { episodes } = await library();
+  await withTracks(page, episodes);
+  const asked = await orders(page);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const top = lounge.root.locator('.l-top'),
+    opened = lounge.root.locator('.l-episode');
+  await expect(top.locator('.l-for')).toHaveText('For S1 E1');
+  await lounge.root.locator('.rail .ep .go').nth(1).click();
+  await expect(opened.getByRole('button', { name: 'Audio: Japanese - Opus' })).toBeVisible();
+  await expect(opened.locator('.l-credits')).not.toContainText('Audio');
+  await opened.getByRole('button', { name: /^Audio/ }).click();
+  await opened.getByRole('button', { name: 'English - Opus', exact: true }).click();
+  await opened.getByRole('button', { name: /^Subtitles/ }).click();
+  await opened.getByRole('button', { name: 'English - SRT', exact: true }).click();
+  await expect(opened.getByRole('button', { name: 'Audio: English - Opus' })).toBeVisible();
+  // The episode at the top keeps its own.
+  await expect(top.getByRole('button', { name: 'Audio: Japanese - Opus' })).toBeVisible();
+  await opened.getByRole('button', { name: 'Play episode' }).click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toMatchObject({
+    itemids: episodes[1].Id,
+    mediasourceid: episodes[1].Id,
+    audiostreamindex: '2',
+    subtitlestreamindex: '3',
+  });
+  lounge.errors.splice(0);
+});
+
+test('shows the same choice at the top and in the episode that Play starts', async ({ lounge, page }) => {
+  await withTracks(page, (await library()).episodes);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const top = lounge.root.locator('.l-top'),
+    opened = lounge.root.locator('.l-episode');
+  await lounge.root.locator('.rail .ep .go').first().click();
+  await top.getByRole('button', { name: /^Audio/ }).click();
+  await top.getByRole('button', { name: 'English - Opus', exact: true }).click();
+  await expect(opened.getByRole('button', { name: 'Audio: English - Opus' })).toBeVisible();
+});
+
+test('does not start the next episode with what was picked for the last one', async ({ lounge, page }) => {
+  const { episodes } = await library();
+  await withTracks(page, episodes);
+  const asked = await orders(page);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const top = lounge.root.locator('.l-top');
+  await top.getByRole('button', { name: /^Audio/ }).click();
+  await top.getByRole('button', { name: 'English - Opus', exact: true }).click();
+  await lounge.root.locator('.rail .ep .tick').first().click();
+  await expect(top.locator('.l-for')).toHaveText('For S1 E2');
+  await expect(top.getByRole('button', { name: 'Audio: Japanese - Opus' })).toBeVisible();
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0].itemids).toBe(episodes[1].Id);
+  expect(asked[0]).not.toHaveProperty('mediasourceid');
+  expect(asked[0]).not.toHaveProperty('audiostreamindex');
+  lounge.errors.splice(0);
+});
+
 test('offers no downloads to an account that may not download', async ({ lounge, page }) => {
   await page.route(/\/Users\/[0-9a-f]{32}$/, async (route) => {
     const answer = await route.fetch(),

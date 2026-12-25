@@ -45,6 +45,8 @@
 - **With hardware acceleration, the browser's compositor turns Flow** on its own, instead of a script in every frame. It moves as before, with less work for the CPU.
 - Posters in Flow and Grid are fetched in the size they are shown in, which takes less memory.
 - **Download for series.** The menu of a series offers each season and all of them, with the number of episodes and their size. An opened episode has its own Download button. Every episode is a file of its own, as in standard Jellyfin.
+- **Every episode has its own audio and subtitles.** They are picked with buttons in the opened episode, where they were only listed before. Those at the top of a series are for the episode that Play or Resume starts, and now say which one that is.
+- What was picked for one episode is no longer sent along with the next one after it was watched. That could keep the next one from starting.
 - **Download works again.** It opened a page with an error, because Jellyfin 12 no longer accepts the kind of address that Lounge used.
 
 ## 1.11.0.0

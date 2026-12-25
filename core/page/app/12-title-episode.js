@@ -1,4 +1,4 @@
-// One episode, opened under the row: its picture, everything about it, and its own Play button.
+// One episode, opened under the row: its picture, everything about it, and its own Play button, audio and subtitles.
 class Episode extends Component {
   constructor() {
     super();
@@ -9,6 +9,15 @@ class Episode extends Component {
       show = (info) => !this.gone && this.setState({ info }, onReady);
     // Without the rest, what the row already knows is still worth showing.
     get('Items/' + e.Id, { userId }).then(show, () => show(e));
+  }
+  // Once it has been played, Jellyfin may start it with other audio and subtitles.
+  componentDidUpdate(prev) {
+    const { e, userId, stamp } = this.props;
+    if (prev.stamp !== stamp)
+      get('Items/' + e.Id, { userId }).then(
+        (info) => !this.gone && this.setState({ info }),
+        (x) => console.warn('Lounge could not read that episode again.', x),
+      );
   }
   componentWillUnmount() {
     this.gone = true;
@@ -28,22 +37,15 @@ class Episode extends Component {
   credits() {
     const { info } = this.state,
       src = (info.MediaSources || [])[0],
-      video = streams(src, 'Video')[0],
-      tracks = (type) =>
-        streams(src, type)
-          .map((x) => x.DisplayTitle || x.Language)
-          .filter(Boolean)
-          .join(', ');
+      video = streams(src, 'Video')[0];
     return [
       ['Director', people(info, 'Director')],
       ['Writer', people(info, 'Writer')],
       ['Guests', people(info, 'GuestStar')],
       ['Video', video && (video.DisplayTitle || video.Codec)],
-      ['Audio', tracks('Audio')],
-      ['Subtitles', tracks('Subtitle')],
     ].filter((f) => f[1]);
   }
-  render({ e, pic, small, onPlay, onClose }, { info }) {
+  render({ e, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,
       missing = e.LocationType === 'Virtual';
     return h(
@@ -96,6 +98,7 @@ class Episode extends Component {
             { class: 'l-known' },
             this.facts().map(([n, v]) => h('div', { key: n }, h('dt', null, n), h('dd', null, v))),
           ),
+          !missing && h('div', { class: 'choices' }, choices(info)),
           h('p', { class: 'l-plot' }, info.Overview || e.Overview || 'No description.'),
           h(
             'dl',

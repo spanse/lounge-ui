@@ -488,8 +488,12 @@ extend(
         }
       }, 2000));
     }
-    playTitle(t, picked) {
-      this.start(async () => ({ ...(await whatToPlay(t, this.props.userId)), ...picked }));
+    // picked: gives what was picked for the film or episode with that id.
+    playTitle(t, picked = () => ({})) {
+      this.start(async () => {
+        const what = await whatToPlay(t, this.props.userId);
+        return { ...what, ...picked(what.id) };
+      });
     }
     async rate(t, mine) {
       const was = t.mine;
