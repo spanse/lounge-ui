@@ -1,0 +1,75 @@
+/* A playlist on a phone: the buttons for changing it are in two rows, and those of each row are under its words. */
+#lounge .l-phone .l-playlist-top {
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: auto;
+}
+#lounge .l-phone .l-playlist-top .acts {
+  margin: 10px -4px 0;
+}
+#lounge .l-phone .l-playlist-top .acts button {
+  height: 50px;
+  margin: 0 4px 8px;
+  font-size: 18px;
+}
+#lounge .l-phone .l-playlist-top .acts > .second:not(.round),
+#lounge .l-phone .l-playlist-top .acts > .play {
+  flex: 1 1 0;
+  width: auto;
+  padding: 0 6px;
+}
+#lounge .l-phone .l-total {
+  margin-top: 0;
+}
+#lounge .l-phone .l-playlist .scroll {
+  top: 94px;
+}
+#lounge .l-phone .l-changing .l-playlist-top .acts {
+  flex-wrap: wrap;
+}
+#lounge .l-phone .l-changing .scroll {
+  top: 152px;
+}
+#lounge .l-phone .l-tools {
+  order: 1;
+  width: 100%;
+  margin: 0;
+}
+#lounge .l-phone .l-playlist-top .l-tools .second {
+  flex: 1 1 0;
+  width: auto;
+  margin: 0 3px 8px;
+  padding: 0;
+}
+#lounge .l-phone .l-playlist-top .l-tools .l-take {
+  flex: 1.5 1 0;
+}
+#lounge .l-phone .l-tools svg {
+  display: none;
+}
+#lounge .l-phone .l-item {
+  flex-wrap: wrap;
+  padding: 8px 10px 8px 0;
+}
+#lounge .l-phone .l-place {
+  width: 38px;
+}
+#lounge .l-phone .l-pic {
+  width: 104px;
+  height: 59px;
+  margin-right: 12px;
+}
+#lounge .l-phone .l-item-acts {
+  width: 100%;
+  margin: 8px 0 0;
+  padding-left: 38px;
+}
+#lounge .l-phone .l-item-acts button {
+  flex: 1 1 0;
+  width: auto;
+  margin: 0 0 0 10px;
+}
+#lounge .l-phone .l-item-acts button:first-child {
+  margin-left: 0;
+}

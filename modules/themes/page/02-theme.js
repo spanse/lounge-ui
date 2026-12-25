@@ -2,7 +2,15 @@
 // modules/themes/README.md describes. Whatever a theme leaves out is filled in here, so the smallest theme is a name and a colour.
 
 // The parts of the library that a theme can dress on their own, by the names this script uses for them.
-const PARTS = { all: 'everything', resume: 'continue', film: 'films', series: 'series', saved: 'favourites', sets: 'collections' };
+const PARTS = {
+  all: 'everything',
+  resume: 'continue',
+  film: 'films',
+  series: 'series',
+  saved: 'favourites',
+  sets: 'collections',
+  lists: 'playlists',
+};
 const PLACES = [...Object.values(PARTS), 'curator'];
 const STAND_IN = {
   everything: 'all',
@@ -11,6 +19,7 @@ const STAND_IN = {
   series: 'series',
   favourites: 'saved',
   collections: 'sets',
+  playlists: 'lists',
   curator: 'curator',
 };
 // The values a theme can use. The first in each list is the default.
@@ -273,7 +282,8 @@ function tailor(id, version, given) {
     first = shades({ ...colours, ...object(base.colours) }, fits);
   const parts = {};
   PLACES.forEach((place) => {
-    const c = object(cats[place]),
+    // Playlists came later than most themes. One that says nothing about them has them look like Collections, but for the icon.
+    const c = { ...(place === 'playlists' ? { ...object(cats.collections), icon: undefined } : {}), ...object(cats[place]) },
       back = { ...object(base.background), ...object(c.background) },
       own = shades(object(c.colours), fits, first);
     const film = {

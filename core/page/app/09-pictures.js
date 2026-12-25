@@ -42,7 +42,7 @@ function Pic({ src, lazy }) {
 function Poster({ t, height, bar, now }) {
   const url = posterUrl(t, height),
     p = bar && progress(t);
-  const collage = !url && t.collage && t.collage.length > 1 && t.collage.slice(0, 4);
+  const collage = !url && t.collage && t.collage.length > (t.playlist ? 0 : 1) && t.collage.slice(0, 4);
   return h(
     'span',
     { class: 'poster' },

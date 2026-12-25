@@ -5,7 +5,13 @@ extend(
     // Which part of the library is showing, by the name the theme has for it.
     exhibit() {
       const s = this.state;
-      return s.curator ? 'curator' : s.only && s.only.set ? 'collections' : PARTS[s.kind] || 'everything';
+      return s.curator
+        ? 'curator'
+        : s.only && s.only.set
+          ? s.only.set.playlist
+            ? 'playlists'
+            : 'collections'
+          : PARTS[s.kind] || 'everything';
     }
     // The theme's video or picture for a part of the library, if it has one.
     footage(name = this.exhibit()) {
