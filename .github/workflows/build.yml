@@ -57,7 +57,7 @@ jobs:
         env:
           BUILT: 1
           JELLYFIN: ${{ matrix.jellyfin }}
-          SHARD: ${{ matrix.part }}/${{ strategy.job-total / 2 }}
+          SHARD: ${{ matrix.part }}/6
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -84,7 +84,7 @@ jobs:
         run: tests/run.sh speed
         env:
           BUILT: 1
-          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+          SHARD: ${{ matrix.part }}/2
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
