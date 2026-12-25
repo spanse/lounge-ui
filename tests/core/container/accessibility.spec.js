@@ -20,14 +20,7 @@ test('divides the settings into what makes Lounge easier to use, and how it look
   await lounge.openSettings();
   const names = (panel) => lounge.root.getByRole('region', { name: panel, exact: true }).getByRole('heading', { level: 3 });
   await expect(names('Accessibility')).toHaveText(['Ultra Simple', 'Double Click Protection', 'Spacing', 'Animations']);
-  await expect(names('Look & Feel')).toContainText([
-    'Theme',
-    'Library View',
-    'Title Posters',
-    'Sounds',
-    'Background',
-    'Background Detail',
-  ]);
+  await expect(names('Look & Feel')).toContainText(['Theme', 'Library View', 'Title Posters', 'Sounds', 'Background', 'Background Detail']);
 });
 
 test('Accessible Defaults sets everything under Accessibility and nothing else, and can be undone', async ({ lounge, page }) => {
