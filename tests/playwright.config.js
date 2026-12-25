@@ -3,9 +3,11 @@ import { ADMIN, URL, signedIn } from './support/server.js';
 
 // Container tests that need much of the processor, which draws everything here: the moving background, and a library of 2,000
 // titles that fly about. Fewer of these can run at once.
-const HEAVY = ['core/container/browse', 'themes/container/{acceleration,files,look}', 'picture-of-the-day/container/page'].map(
-  (f) => `**/${f}.spec.js`,
-);
+const HEAVY = [
+  'core/container/browse',
+  'themes/container/{acceleration,files,look,settings-still}',
+  'picture-of-the-day/container/page',
+].map((f) => `**/${f}.spec.js`);
 // Packing the files of Jellyfin's page for every test is a third of what the server does.
 const use = { extraHTTPHeaders: { 'Accept-Encoding': 'identity' } };
 

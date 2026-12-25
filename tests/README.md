@@ -84,6 +84,7 @@ Lounge has to stay light on old computers and phones. These tests use a made-up 
 | [unit/agreement.test.mjs](modules/themes/unit/agreement.test.mjs) | The schema, the code, the documentation and the official themes say the same |
 | [container/server.spec.js](modules/themes/container/server.spec.js) | What the server answers, and to whom |
 | [container/settings.spec.js](modules/themes/container/settings.spec.js) | Choosing a theme, its type, what is remembered, and choosing for someone else |
+| [container/settings-still.spec.js](modules/themes/container/settings-still.spec.js) | Nothing in the settings moves when something else is chosen |
 | [container/look.spec.js](modules/themes/container/look.spec.js) | Official themes in every view, each option on the page, non-standard themes, and phones |
 | [container/acceleration.spec.js](modules/themes/container/acceleration.spec.js) | What the settings say about hardware acceleration, on this device and on the last connected one of someone else |
 | [container/files.spec.js](modules/themes/container/files.spec.js) | Fonts, frames, pointers, icons, backgrounds, sounds, clips and the loading screen |

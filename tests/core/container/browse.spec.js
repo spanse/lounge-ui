@@ -166,8 +166,11 @@ test.describe('in a large library', () => {
             .first(),
         ).not.toBeInViewport();
         await page.mouse.move(600, 400);
-        await page.mouse.wheel(0, -300000);
-        await expect(current(lounge)).toHaveText('A');
+        // Going to the letter may not be over yet on a slow computer, and goes on after the wheel then.
+        await expect(async () => {
+          await page.mouse.wheel(0, -300000);
+          await expect(current(lounge)).toHaveText('A', { timeout: 2000 });
+        }).toPass({ timeout: 20000 });
         await sort(lounge, 'Year').click();
         await expect(letters(lounge)).toHaveCount(0);
       });
