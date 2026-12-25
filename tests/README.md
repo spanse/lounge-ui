@@ -121,9 +121,10 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 | File | What it covers |
 |---|---|
 | [unit/PlannerTests.cs](modules/channels/unit/PlannerTests.cs) | What airs when: no gaps, themes, episodes in order, ratings, repeats, and which titles fit a channel |
+| [unit/PreviewTests.cs](modules/channels/unit/PreviewTests.cs) | What ffmpeg is told for the preview |
 | [unit/TracksTests.cs](modules/channels/unit/TracksTests.cs) | Which audio and subtitles a program starts with |
 | [unit/page.test.mjs](modules/channels/unit/page.test.mjs) | Where programs stand in the guide, and what is said about them |
-| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, joining a channel partway, its simple player, what is remembered of it, and phones |
+| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, its preview, joining a channel partway, its simple player, what is remembered of it, and phones |
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
 

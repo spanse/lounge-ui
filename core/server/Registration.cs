@@ -19,5 +19,6 @@ public class Registration : IPluginServiceRegistrator
         serviceCollection.AddSingleton<DailyService>();
         serviceCollection.AddSingleton<ChannelsService>();
         serviceCollection.AddSingleton<Tuned>();
+        serviceCollection.AddSingleton<Preview>();
     }
 }

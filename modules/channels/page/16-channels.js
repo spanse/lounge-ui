@@ -121,7 +121,9 @@ const tuned = {
         await wait(500);
       }
     } catch (e) {
-      console.warn('Lounge could not choose the audio and subtitles.', e);
+      // The channel can have been left just then.
+      await wait(500);
+      if (still()) console.warn('Lounge could not choose the audio and subtitles.', e);
     }
   },
   listen(on) {
@@ -131,24 +133,109 @@ const tuned = {
   },
 };
 
+// The moving picture beside the chosen program. The server makes it for as long as it is asked for, so it is let go at once.
+class Moving extends Component {
+  componentWillUnmount() {
+    const v = this.base;
+    if (!v) return;
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  }
+  render({ src, onEnd }) {
+    return h('video', {
+      class: 'wait',
+      src,
+      muted: true,
+      autoplay: true,
+      playsInline: true,
+      disablePictureInPicture: true,
+      'aria-hidden': 'true',
+      ref: (v) => v && (v.muted = true),
+      onPlaying: (e) => e.target.classList.remove('wait'),
+      onEnded: onEnd,
+      onError: onEnd,
+    });
+  }
+}
+const REST = 4000; // how long something is chosen before it moves
+const SLIDE = 420; // how long the guide takes to its new time
+
 class Channels extends Component {
   constructor(props) {
     super(props);
     // The guide is as it was left when it is opened again.
-    this.state = { data: null, error: false, now: Date.now(), from: null, channel: null, start: null, more: null, ...props.was };
+    this.state = {
+      data: null,
+      error: false,
+      now: Date.now(),
+      from: null,
+      channel: null,
+      start: null,
+      more: null,
+      slide: null,
+      moving: null,
+      ...props.was,
+    };
     this.known = new Map();
     this.rows = createRef();
   }
   componentDidMount() {
     this.load();
-    this.turn = setInterval(() => this.props.visible() && this.tick(), 10000);
+    this.rest();
+    this.turn = setInterval(() => (this.props.visible() ? this.tick() : this.still()), 10000);
   }
   componentWillUnmount() {
     this.gone = true;
     clearInterval(this.turn);
     clearTimeout(this.telling);
+    clearTimeout(this.resting);
+    cancelAnimationFrame(this.sliding);
     const { data, from, channel, start } = this.state;
     Object.assign(this.props.was, { data, from, channel, start });
+  }
+  componentDidUpdate(_, was) {
+    const { from, channel, start } = this.state;
+    if (was.channel !== channel || was.start !== start) this.rest();
+    if (was.from !== from && !this.props.phone)
+      this.slide(was.slide !== null ? was.slide : was.from === null ? startOfHalf(was.now) : was.from);
+  }
+  // Whatever is chosen for a few seconds starts to move: what is on now from where it is, and what comes later from its beginning.
+  rest() {
+    clearTimeout(this.resting);
+    this.rested = false;
+    if (this.state.moving) this.setState({ moving: null });
+    if (this.props.phone) return;
+    this.resting = setTimeout(() => {
+      const p = this.chosen().p;
+      if (!p || !p.Item || !this.watched()) return;
+      this.rested = true;
+      const at = Math.max(0, Math.min(p.End - p.Start - 1000, this.time() - p.Start)) * 10000;
+      this.setState({ moving: api().getUrl('Lounge/Channels/Preview/' + p.Item, { at: Math.round(at), ApiKey: api().accessToken() }) });
+    }, REST);
+  }
+  still() {
+    clearTimeout(this.resting);
+    this.rested = false;
+    if (this.state.moving) this.setState({ moving: null });
+  }
+  watched() {
+    return this.props.visible() && !document.hidden;
+  }
+  // From one time to another, so that the eye can follow it.
+  slide(from) {
+    cancelAnimationFrame(this.sliding);
+    const to = this.from();
+    if (calm || from === to) return this.state.slide !== null && this.setState({ slide: null });
+    let began = 0;
+    const step = (time) => {
+      began = began || time;
+      const x = Math.min(1, (time - began) / SLIDE);
+      this.setState({ slide: x < 1 ? from + (to - from) * (1 - Math.pow(1 - x, 3)) : null });
+      if (x < 1) this.sliding = requestAnimationFrame(step);
+    };
+    this.setState({ slide: from });
+    this.sliding = requestAnimationFrame(step);
   }
   // By the server's clock, as that is what the schedule follows.
   time() {
@@ -167,6 +254,11 @@ class Channels extends Component {
     }
   }
   tick() {
+    // The player can be in front of the guide, or another window.
+    if (!this.watched()) {
+      if (this.state.moving) this.setState({ moving: null });
+      this.rested = false;
+    } else if (!this.state.moving && !this.rested) this.rest();
     const { data, channel, start, from, now: was } = this.state,
       now = this.time();
     if (!data) {
@@ -269,7 +361,7 @@ class Channels extends Component {
   }
   // What is chosen, with its buttons. Every part of it has its place, whatever is chosen.
   about() {
-    const { now, more } = this.state,
+    const { now, more, moving } = this.state,
       { c, p } = this.chosen(),
       { phone } = this.props;
     if (!p) return h('div', { class: 'l-program' });
@@ -280,7 +372,13 @@ class Channels extends Component {
     return h(
       'section',
       { class: 'l-program', 'aria-label': 'Chosen program' },
-      !phone && h('div', { class: 'l-still-picture' }, src ? h(Pic, { key: src, src }) : icon('channels', 72)),
+      !phone &&
+        h(
+          'div',
+          { class: 'l-still-picture' },
+          src ? h(Pic, { key: src, src }) : icon('channels', 72),
+          moving && h(Moving, { key: moving, src: moving, onEnd: () => this.setState({ moving: null }) }),
+        ),
       h(
         'div',
         { class: 'l-program-words' },
@@ -299,7 +397,14 @@ class Channels extends Component {
           { class: 'acts' },
           h(
             'button',
-            { class: 'play', disabled: !on || !p.Item, onClick: () => this.props.onJoin(c, p) },
+            {
+              class: 'play',
+              disabled: !on || !p.Item,
+              onClick: () => {
+                this.still();
+                this.props.onJoin(c, p);
+              },
+            },
             icon('play'),
             h(
               'span',
@@ -351,10 +456,12 @@ class Channels extends Component {
   }
   // As on cable: the channels below each other, and the time from left to right.
   grid() {
-    const { data, now } = this.state,
-      from = this.from(),
+    const { data, now, slide } = this.state,
+      from = slide === null ? this.from() : slide,
       span = this.span(),
-      at = ((now - from) / span) * 100;
+      at = ((now - from) / span) * 100,
+      seen = at >= 0 && at < 100,
+      first = startOfHalf(from);
     return h(
       'div',
       { class: 'l-guide', ref: this.rows },
@@ -365,19 +472,35 @@ class Channels extends Component {
         h(
           'div',
           null,
-          several(span / HALF, (i) => h('span', { key: i, style: { left: ((i * HALF) / span) * 100 + '%' } }, clock(from + i * HALF))),
-          at >= 0 && at < 100 && h('i', { class: 'l-now', style: { left: at + '%' } }),
+          several(span / HALF + 1, (i) => first + i * HALF)
+            .filter((t) => t >= from && t < from + span)
+            .map((t) => h('span', { key: t, style: { left: ((t - from) / span) * 100 + '%' } }, clock(t))),
+          seen && h('i', { class: 'l-now', style: { left: at + '%' } }),
         ),
       ),
       data.Channels.map((c) =>
         h(
           'div',
           { key: c.Key, class: 'l-channel', 'data-key': c.Key, role: 'group', 'aria-label': c.Name },
-          h('p', { class: 'l-station', title: c.About }, h('b', null, c.Number), h('span', null, c.Name)),
+          h(
+            'button',
+            {
+              class: 'l-station',
+              title: c.About,
+              disabled: !(programAt(c, now) || {}).Item,
+              onClick: () => {
+                this.choose(c, programAt(c, now));
+                this.setState({ from: null });
+              },
+            },
+            h('b', null, c.Number),
+            h('span', null, c.Name),
+          ),
           h(
             'div',
             { class: 'l-lane' },
             lane(c, from, span).map((x) => this.cell(c, x)),
+            seen && h('i', { class: 'l-line', style: { left: at + '%' } }),
           ),
         ),
       ),
@@ -408,7 +531,7 @@ class Channels extends Component {
           h('span', { class: 'l-station' }, h('b', null, c.Number), h('span', null, c.Name)),
           h(
             'span',
-            { class: 'l-now-next' },
+            { class: 'l-now-next', key: p.Start },
             h('b', null, programName(p)),
             h('i', { class: 'l-gone-by' }, h('i', { style: { width: (on ? ((now - p.Start) / (p.End - p.Start)) * 100 : 0) + '%' } })),
             h('span', null, next ? clock(next.Start) + '  ' + programName(next) : 'Until ' + clock(p.End)),

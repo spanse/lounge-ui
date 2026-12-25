@@ -2,7 +2,7 @@
 
 ## 1.12.0.0
 
-- **TV Channels** is new in the menu: a program guide made from the library, with a theme every evening and two weeks planned ahead. A channel starts what is on now at the point it has reached, and does not count as watched. While it plays there are only audio, subtitles, the volume and the way back to the guide. Each program starts in the account's language, with subtitles only when it is not spoken.
+- **TV Channels** is new in the menu: a program guide made from the library, with a theme every evening and two weeks planned ahead. A channel starts what is on now at the point it has reached, and does not count as watched. What stays chosen for 4 seconds plays in the preview. While it plays there are only audio, subtitles, the volume and the way back to the guide. Each program starts in the account's language, with subtitles only when it is not spoken.
 - **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
 - **Deep Space** is now an official theme, installed with Aquarium and Default.
 - **Themes are official, standard or non-standard**, with an icon for it in the settings. The official ones are those that come with Lounge. Only a non-standard theme can have a stylesheet of its own, and it is not checked.

@@ -7,8 +7,11 @@ A program guide, as on cable TV, for when nobody knows what to watch. The channe
 | Button | What it does |
 |---|---|
 | Watch channel | Joins what is on now, at the point it has reached. What follows in the guide plays after it |
+| The name of a channel | Chooses what is on there now, also when the guide shows another time |
 | Earlier, Now, Later | Moves the guide by an hour, up to a day ahead. The arrow keys go from one program to the next |
 
+- **The line down the guide is the time now.** What is on now has a colour of its own.
+- **What stays chosen for 4 seconds plays in the preview,** silent and for up to 3 minutes: what is on now from where it is, and anything else from its beginning. It is not on phones or in narrow windows, and does not count as watched.
 - **Everyone sees the same schedule.** What an account may not watch is shown as not available to it. A channel that would be mostly that is left out.
 - **A channel does not count as watched.** It leaves Continue watching, watched marks and dates as they were.
 - The film or episode itself is played, by the same player as always, so quality, audio and subtitles are the same as from the library.
@@ -47,6 +50,7 @@ Lounge Mix and Movie Channel have themes:
 - The schedule is kept in `lounge-channels` in Jellyfin's data folder. What has a place keeps it, also after a restart, so what is new in the library first comes up after about two weeks.
 - When something leaves the library, something else of about the same length takes its place. When its file was only replaced, a series shows the same episode.
 - Themes follow the clock of the administrator who last opened the guide, or of whoever opened it first, as a server in a container often has no time zone.
+- The preview is a small video that the server makes with Jellyfin's ffmpeg while it is watched, two at a time at most. It uses the graphics card to read the film when Jellyfin's transcoding does. Only accounts that may transcode video see it, and some Dolby Vision films (profile 5) keep their picture.
 - While a channel plays, Jellyfin saves how far it is. The server puts back what was there before each time.
 
 ## In This Folder
@@ -58,6 +62,7 @@ Lounge Mix and Movie Channel have themes:
 | [server/ChannelsService.cs](server/ChannelsService.cs) | Reads the library, keeps the schedule, and makes the guide for an account |
 | [server/Tracks.cs](server/Tracks.cs) | Chooses audio and subtitles |
 | [server/Tuned.cs](server/Tuned.cs) | Keeps channels out of what has been watched |
+| [server/Preview.cs](server/Preview.cs) | Makes the moving picture of the chosen program |
 | [server/PlanTask.cs](server/PlanTask.cs) | The daily task |
 | [server/ChannelsController.cs](server/ChannelsController.cs) | Answers the page |
 | [page/16-channels.js](page/16-channels.js) | The guide, and what the player leaves out while a channel is on |
