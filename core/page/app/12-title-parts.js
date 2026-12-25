@@ -14,7 +14,8 @@ class AddTo extends Component {
       EnableTotalRecordCount: false,
       EnableImages: false,
     }).then(
-      (r) => this.setState({ lists: r.Items }),
+      // Jellyfin keeps music and films in playlists of their own.
+      (r) => this.setState({ lists: r.Items.filter((l) => !l.MediaType || (l.MediaType === 'Audio') === (this.props.kind === 'Audio')) }),
       () => this.setState({ lists: [] }),
     );
   }
@@ -26,7 +27,7 @@ class AddTo extends Component {
       if (what === 'playlist')
         await (list
           ? send('POST', 'Playlists/' + list.Id + '/Items', { ids: t.id, userId })
-          : send('POST', 'Playlists', null, { Name: name, Ids: [t.id], UserId: userId, MediaType: 'Video' }));
+          : send('POST', 'Playlists', null, { Name: name, Ids: t.id.split(','), UserId: userId, MediaType: this.props.kind || 'Video' }));
       else
         await (list ? send('POST', 'Collections/' + list.Id + '/Items', { ids: t.id }) : send('POST', 'Collections', { name, ids: t.id }));
       onDone('Added to ' + (list ? list.Name : name) + '.', what);

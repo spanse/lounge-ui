@@ -721,6 +721,7 @@ extend(
               soon: null,
               guide: true,
               radio: false,
+              music: null,
               curator: false,
               prefs: false,
               open: null,

@@ -28,7 +28,7 @@ public sealed partial class RadioDirectory(Web web)
     /// <summary>How far away a station can be and still be nearby, in kilometres, and the same where there are few.</summary>
     public const int Near = 100, Far = 300;
 
-    private const int Few = 5, Town = 25;
+    private const int Few = 5, Town = 25, MostFound = 60;
 
     // The first name leads to any of the servers, and the others are for when that one does not answer.
     private static readonly string[] _servers = ["all.api.radio-browser.info", "de1.api.radio-browser.info", "fi1.api.radio-browser.info"];
@@ -87,6 +87,30 @@ public sealed partial class RadioDirectory(Web web)
         }
 
         return stations;
+    }
+
+    /// <summary>Stations with this in their name, anywhere, the most played first.</summary>
+    public async Task<List<Station>> Search(string words, CancellationToken stop)
+    {
+        var found = await Ask("stations/search?hidebroken=true&limit=200&order=clickcount&reverse=true&name=" + Uri.EscapeDataString(words), stop).ConfigureAwait(false);
+        var groups = new List<Group>();
+        foreach (var e in found is { ValueKind: JsonValueKind.Array } all ? all.EnumerateArray().Select(Read).OfType<Entry>() : [])
+        {
+            // Without a town, its country tells which side of the world it is on.
+            var place = new Place(string.Empty, null, null, e.Country, e.Lat ?? 0, e.Lon ?? (e.Country is "CA" or "MX" or "US" ? -100 : 0));
+            var group = Named(e, place, [], null);
+            if (groups.Find(g => g.Key == group.Key && g.Entries[0].Country == e.Country) is { } same)
+            {
+                same.Entries.Add(e);
+                same.Dial ??= group.Dial;
+                continue;
+            }
+
+            group.About = string.Join(", ", new[] { e.State, e.Land }.Where(w => w.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
+            groups.Add(group);
+        }
+
+        return [.. groups.Take(MostFound).Select(g => g.Station)];
     }
 
     /// <summary>The address of a station that is not remembered any more.</summary>
@@ -152,7 +176,7 @@ public sealed partial class RadioDirectory(Web web)
         }
 
         var hls = Web.Whole(e, "hls") == 1 || url.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
-        return new Entry(new Feed(id, url.AbsoluteUri, hls), Spaces().Replace(name, " ").Trim(), Web.Text(e, "state")?.Trim() ?? string.Empty, Web.Text(e, "countrycode") ?? string.Empty, Number(e, "geo_lat"), Number(e, "geo_long"), Web.Whole(e, "bitrate") ?? 0);
+        return new Entry(new Feed(id, url.AbsoluteUri, hls), Spaces().Replace(name, " ").Trim(), Web.Text(e, "state")?.Trim() ?? string.Empty, Web.Text(e, "countrycode") ?? string.Empty, Web.Text(e, "country")?.Trim() ?? string.Empty, Number(e, "geo_lat"), Number(e, "geo_long"), Web.Whole(e, "bitrate") ?? 0);
     }
 
     // The town's own stations first, by how often they are played, and then the others by how far away they are.
@@ -180,7 +204,7 @@ public sealed partial class RadioDirectory(Web web)
             same.Away = same.Away is null || group.Away is null ? null : Math.Min(same.Away.Value, group.Away.Value);
         }
 
-        return [.. groups.OrderBy(g => g.Away ?? 0).Select(g => new Station(g.Name, g.About, g.Dial, g.Away, [.. g.Entries.OrderBy(e => e.Feed.Hls).ThenByDescending(e => e.Bitrate).Select(e => e.Feed)]))];
+        return [.. groups.OrderBy(g => g.Away ?? 0).Select(g => g.Station)];
     }
 
     // How far away a station is in kilometres, or null when it is somewhere else.
@@ -285,7 +309,7 @@ public sealed partial class RadioDirectory(Web web)
     [GeneratedRegex(@"\b(C[F-KYZ][A-Z]{2}|[KW][A-Z]{3}|X[EH][A-Z]{1,5})\b(?!.*\bHD ?[2-9])")]
     private static partial Regex Call();
 
-    private sealed record Entry(Feed Feed, string Name, string State, string Country, double? Lat, double? Lon, int Bitrate);
+    private sealed record Entry(Feed Feed, string Name, string State, string Country, string Land, double? Lat, double? Lon, int Bitrate);
 
     private sealed class Group(string key, string? call, string name, Entry first)
     {
@@ -302,5 +326,7 @@ public sealed partial class RadioDirectory(Web web)
         public int? Away { get; set; }
 
         public List<Entry> Entries { get; } = [first];
+
+        public Station Station => new(Name, About, Dial, Away, [.. Entries.OrderBy(e => e.Feed.Hls).ThenByDescending(e => e.Bitrate).Select(e => e.Feed)]);
     }
 }

@@ -8,6 +8,19 @@
   font-size: 16px;
   font-weight: 600;
 }
+#lounge .l-changes {
+  display: flex;
+  flex: none;
+}
+#lounge .l-changes .l-change {
+  width: 168px;
+  text-align: center;
+  margin-left: 10px;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 #lounge .l-radio {
   position: absolute;
   top: 88px;
@@ -83,6 +96,9 @@
   font-size: 18px;
   font-weight: 400;
 }
+#lounge .l-after {
+  opacity: 0.85;
+}
 #lounge .l-tuner p.l-bad {
   color: #ffb3a8;
 }
@@ -111,11 +127,21 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 130px;
+  width: 150px;
   height: 56px;
   padding: 0;
   margin: 0 24px 0 0;
   border-radius: 28px;
+}
+#lounge .l-tuner .acts .l-skip svg {
+  margin-right: 8px;
+}
+#lounge .l-keep.on {
+  color: var(--ink);
+  background: var(--acc);
+}
+#lounge .l-keep.on svg {
+  fill: currentColor;
 }
 #lounge .l-volume {
   flex: 1;
@@ -165,6 +191,10 @@
   background: var(--raised);
   box-shadow: var(--raised-edge);
   text-align: left;
+}
+/* with what is on, and what comes after it */
+#lounge .l-tune.l-own-tune {
+  height: 100px;
 }
 #lounge .l-tune:hover {
   background: var(--raised-more);
@@ -246,7 +276,13 @@
   justify-content: center;
   padding: 0 20px;
 }
+#lounge .l-stations.l-town {
+  padding: 0 24px 24px 0;
+}
 @media (max-height: 760px) {
+  #lounge .app:not(.l-phone) .l-tuner p.l-after {
+    display: none;
+  }
   #lounge .app:not(.l-phone) .l-tuner {
     height: 176px;
   }

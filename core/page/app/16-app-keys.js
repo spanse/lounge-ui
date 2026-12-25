@@ -60,6 +60,7 @@ extend(
         !s.curator &&
         !s.guide &&
         !s.radio &&
+        !s.music &&
         !s.prefs &&
         !this.inPlaylist() &&
         (s.view === 'Flow' || (s.view === 'Bookshelf' && !e.target.closest('.menu,.bar'))) &&

@@ -1,0 +1,181 @@
+/* Music on a phone. */
+#lounge .l-phone .l-music-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#lounge .l-phone .l-music-strip::-webkit-scrollbar {
+  display: none;
+}
+#lounge .l-phone .l-music-strip .seg {
+  flex: 1 0 auto;
+}
+#lounge .l-phone .l-music-strip .seg button {
+  padding: 0 14px;
+}
+#lounge .l-phone .l-music {
+  top: 64px;
+  padding: 10px 14px 20px;
+}
+#lounge .l-phone .l-music.l-lettered {
+  padding-right: 48px;
+}
+#lounge .l-phone .l-music .l-orders {
+  margin: 0 0 14px;
+}
+#lounge .l-phone .l-music .grid {
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  grid-gap: 16px 14px;
+}
+#lounge .l-phone .l-genres {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+/* The buttons go below the cover, over the whole width. */
+#lounge .l-phone .l-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto 1fr auto;
+}
+#lounge .l-phone .l-hero-words {
+  display: contents;
+}
+#lounge .l-phone .l-hero-words > * {
+  grid-column: 2;
+}
+#lounge .l-phone .l-hero > .l-cover {
+  grid-row: 1 / 5;
+  align-self: start;
+}
+#lounge .l-phone .l-hero .acts {
+  flex-wrap: nowrap;
+  grid-column: 1 / 3;
+  grid-row: 5;
+}
+#lounge .l-phone .l-hero > .l-cover {
+  width: 112px;
+  margin-right: 16px;
+}
+#lounge .l-phone .l-hero-words h1 {
+  font-size: 25px;
+}
+#lounge .l-phone .l-hero-words p {
+  font-size: 16px;
+}
+#lounge .l-phone .l-hero .acts button:not(.round) {
+  padding: 0 18px;
+}
+#lounge .l-phone .l-hero .acts button {
+  flex: none;
+  height: 48px;
+}
+#lounge .l-phone .l-song-go {
+  padding-right: 10px;
+}
+#lounge .l-phone .l-song .l-place {
+  width: 42px;
+}
+#lounge .l-phone .l-time {
+  min-width: 0;
+  margin-left: 8px;
+}
+#lounge .l-phone .l-song > .round,
+#lounge .l-phone .l-song > .drop > .round {
+  width: 44px;
+  height: 44px;
+  margin-left: 6px;
+}
+/* One button beside a song leaves its name some room. The heart is on the page of what plays. */
+#lounge .l-phone .l-music .l-song > .l-heart {
+  display: none;
+}
+
+/* the bar, above the buttons at the bottom */
+#lounge .l-phone .l-deck {
+  z-index: 44;
+  left: 6px;
+  right: 6px;
+  bottom: calc(var(--foot) + var(--down) + 4px);
+  height: 64px;
+  padding: 0 6px 0 4px;
+  border-radius: 18px;
+}
+#lounge .l-phone.l-decked > .main {
+  bottom: calc(var(--foot) + var(--down) + 72px);
+}
+#lounge .l-phone.l-flat .l-deck {
+  left: calc(var(--rail) + var(--west) + 6px);
+  right: calc(var(--east) + 6px);
+  bottom: calc(var(--down) + 4px);
+}
+#lounge .l-phone.l-flat.l-decked > .main {
+  bottom: calc(var(--down) + 72px);
+}
+#lounge .l-phone.l-decked > .note {
+  bottom: calc(var(--foot) + var(--down) + 84px);
+}
+#lounge .l-phone .l-deck .l-what {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 56px;
+  margin-right: 6px;
+}
+#lounge .l-phone .l-deck .l-what .l-cover {
+  width: 44px;
+}
+#lounge .l-phone .l-deck .l-main {
+  width: 50px;
+  height: 50px;
+}
+
+/* what plays now */
+#lounge .l-phone .l-playing {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  flex-direction: column;
+  padding: 6px 12px 0;
+}
+#lounge .l-phone .l-hears {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 8px;
+  text-align: center;
+}
+#lounge .l-phone .l-hears > .l-cover {
+  width: 26vh;
+  min-width: 0;
+  max-width: 60%;
+  margin: 0 auto;
+}
+#lounge .l-phone .l-hears h2 {
+  margin-top: 8px;
+  font-size: 22px;
+}
+#lounge .l-phone .l-hears p {
+  font-size: 16px;
+}
+#lounge .l-phone .l-hears .l-buttons,
+#lounge .l-phone .l-hears .l-by {
+  justify-content: center;
+}
+#lounge .l-phone.l-flat .l-playing {
+  flex-direction: row;
+}
+#lounge .l-phone.l-flat .l-hears {
+  width: 46%;
+  margin-right: 12px;
+  overflow-y: auto;
+}
+#lounge .l-phone.l-flat .l-hears > .l-cover {
+  width: 96px;
+}
+#lounge .l-phone .l-queue-top {
+  margin-bottom: 8px;
+}
+#lounge .l-phone .l-rows {
+  padding: 2px 2px 12px;
+}
+#lounge .l-phone .l-rows .l-song > .round + .round:not(:last-child) {
+  display: none;
+}

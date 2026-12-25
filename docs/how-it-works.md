@@ -42,7 +42,9 @@ These parts of Lounge use what a theme sets, and are not part of the module: `so
 
 **[TV Channels](../modules/channels/README.md#in-this-folder)** has the schedule in `server/`, and the guide in `page/`. `16-app-menu.js` shows its button. To join a channel, the page asks the server what is on and how far it is, and then plays it as described above, with what follows after it.
 
-**[Radio Player](../modules/radio-player/README.md#in-this-folder)** finds stations in `server/` or makes them from the library, and plays them in `page/`. `16-app-menu.js` shows its button. It has an audio player of its own, apart from Jellyfin's, which `16-app-library.js` and `17-start.js` stop when a film starts.
+**[Music](../modules/music/README.md#in-this-folder)** has only a `page/`, as Jellyfin's server already has everything it asks for. `16-app-menu.js` shows its button and `16-app.js` its bar. Jellyfin's own player makes the sound, and is told what to do within the page.
+
+**[Radio Player](../modules/radio-player/README.md#in-this-folder)** finds stations in `server/` or makes them from the library, and plays them in `page/`. `16-app-menu.js` shows its button. It has an audio player of its own, apart from Jellyfin's, which `16-app-library.js` and `17-start.js` stop when a film starts. Music and radio stop each other.
 
 ### `tests/`: unit tests and container tests
 

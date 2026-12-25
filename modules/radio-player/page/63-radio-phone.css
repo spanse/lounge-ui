@@ -3,11 +3,39 @@
   top: 60px;
   left: 0;
 }
-#lounge .l-phone .l-strip .l-change {
+/* two rows at the top: which radio, and what to look for */
+#lounge .l-phone .l-radio.l-two {
+  top: 116px;
+}
+#lounge .l-phone .l-radio-strip .seg {
   position: absolute;
   z-index: 2;
-  top: 6px;
+  top: 4px;
+  left: 12px;
   right: 12px;
+  margin: 0;
+}
+#lounge .l-phone .l-radio-strip .seg button {
+  flex: 1;
+}
+#lounge .l-phone .l-changes {
+  position: absolute;
+  z-index: 2;
+  top: 60px;
+  left: 12px;
+  right: 12px;
+}
+#lounge .l-phone .l-changes .l-change {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+#lounge .l-phone .l-changes .l-change + .l-change {
+  margin-left: 8px;
+}
+#lounge .l-phone .l-tuner p.l-after {
+  display: none;
 }
 #lounge .l-phone .l-tuner {
   height: 156px;
@@ -35,7 +63,7 @@
   padding: 0 8px;
 }
 #lounge .l-phone .l-tuner .acts .l-skip {
-  width: 96px;
+  width: 124px;
   height: 48px;
   margin: 0;
 }

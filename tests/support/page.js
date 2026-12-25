@@ -29,6 +29,7 @@ export const test = base.extend({
         wait: 500,
         ultra: false,
         stations: 'mix',
+        tuned: [],
         ...choices,
       };
       await call('/Lounge/Settings/' + id, { token, method: 'POST', body: usual });

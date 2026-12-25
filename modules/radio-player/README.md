@@ -1,11 +1,11 @@
 # Radio Player
 
-Stations made from the music in your library, and the radio stations of your town. **Radio Player** is in the menu, below TV Channels.
+Stations made from the music in your library, and internet radio. **Radio Player** is in the menu, below TV Channels, and has a page for each:
 
-- **From your library:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too.
-- **Public radio:** enter a town, anywhere in the world, and its stations are listed with those nearby.
+- **Your stations:** nothing has to be set up. Lounge makes stations out of what there is a lot of, such as Rock, The 80s or 80s Rock. Playlists with music are stations too. Each says what is on now and what comes next.
+- **Internet radio:** enter a town, anywhere in the world, and its stations are listed with those nearby. **Find a station** looks for one by its name in every country. What is chosen as a favourite comes first.
 
-**Radio Player** in Lounge's settings chooses which of them there are: a mix of both, only public radio, or only your library. Each account has its own choice, and an administrator can change it for someone else.
+**Radio Player** in Lounge's settings can leave only one of the two. Each account has its own choice, and an administrator can change it for someone else.
 
 ## Listening
 
@@ -13,11 +13,12 @@ Stations made from the music in your library, and the radio stations of your tow
 |---|---|
 | A station | Plays it |
 | Stop, Play | Stops it, and starts it again at what is on now |
-| Skip | Goes on to the next song, on stations from your library |
+| Skip | Goes on to the next song, on your stations |
+| Favourite | Keeps a station of internet radio at the top. Up to 60 for each account, on all its devices |
 | Volume | For the radio only, and kept on each device. Phones use their own buttons |
 | Change town | Looks for another town. The town follows the account to its other devices |
 
-- **The radio goes on while the library is looked at**, and also on Jellyfin's own pages. The menu says Playing.
+- **The radio goes on while the library is looked at**, and also on Jellyfin's own pages. The bar at the bottom says what plays, and stops it.
 - **It makes way for a film.** Whatever starts to play in Jellyfin stops it.
 - When the connection breaks, it is made again. If that does not help, the page says that the station cannot be played.
 
@@ -42,7 +43,7 @@ As with TV Channels, a station is always on: it starts with the song that is on 
 - Every song is heard once before any comes back, and about half of the others are always heard in between.
 - Songs under 30 seconds or over 20 minutes are left out.
 - Stations follow the library: new ones are made when somebody opens Radio Player and the last ones are 15 minutes old.
-- **To choose an album or an artist,** open the music library under More in Jellyfin. Jellyfin's own player then plays it.
+- **To choose an album or an artist,** open [Music](../music/README.md).
 
 ## How Public Stations Are Found
 
@@ -68,8 +69,8 @@ A public station is played in one of two ways:
 
 ## On the Server
 
-- With **Your library** in the settings, no other site is asked.
-- The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, and nothing about the account.
+- With **Your stations** in the settings, no other site is asked.
+- The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, or the name of the station that is looked for, and nothing about the account.
 - Radio Browser is told when a station is played, as it asks for. That is how it knows which ones are popular.
 - To play directly, a device contacts the station itself, as any radio app does.
 - Pages send the id of a station and never an address. The server refuses stations whose address leads into its own network, and ffmpeg may not read files.

@@ -3,11 +3,9 @@ let host = null,
   app = null,
   forUser = null;
 const barWatch = () => {
-  const bar = document.querySelector('.nowPlayingBar');
-  document.documentElement.classList.toggle(
-    'lounge-bar',
-    !!bar && !bar.classList.contains('hide') && !bar.classList.contains('nowPlayingBar-hidden'),
-  );
+  music.look();
+  // Lounge has a bar of its own for what this app plays. Jellyfin's is shown when it controls another device.
+  document.documentElement.classList.toggle('lounge-bar', !music.live() && music.barred() && !music.sound());
 };
 let barTimer = null;
 let dressing = null; // the theme being fetched, and for whom

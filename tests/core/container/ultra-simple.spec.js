@@ -12,12 +12,12 @@ const kept = async (who) => {
 };
 const buttons = (lounge, where) => lounge.root.locator(where).getByRole('button');
 
-// The demo server has nothing that Lounge leaves to Jellyfin, so it is said to have music.
-const withMusic = (page) =>
+// The demo server has nothing that Lounge leaves to Jellyfin, so it is said to have books.
+const withBooks = (page) =>
   page.route(/\/UserViews\?/, async (route) => {
     const response = await route.fetch(),
       json = await response.json();
-    json.Items.push({ Id: 'music', Name: 'Music', CollectionType: 'music' });
+    json.Items.push({ Id: 'books', Name: 'Books', CollectionType: 'books' });
     await route.fulfill({ response, json });
   });
 
@@ -25,12 +25,12 @@ test.describe('on a computer', () => {
   test.use({ choices: { view: 'Grid', ultra: true } });
 
   test('leaves the parts of the library and the views', async ({ lounge, page }) => {
-    await withMusic(page);
+    await withBooks(page);
     await lounge.open();
     await expect(lounge.titles()).toHaveText(ALL);
     await expect(lounge.row('Films')).toBeVisible();
     await expect(lounge.root.locator('.side h2')).toHaveCount(0);
-    await expect(lounge.row('Music')).toHaveCount(0);
+    await expect(lounge.row('Books')).toHaveCount(0);
     await expect(lounge.root.getByRole('checkbox')).toHaveCount(0);
     await expect(buttons(lounge, '.bar')).toHaveText(['Flow', 'Grid', 'List', 'Bookshelf']);
     await expect(lounge.root.locator('.l-plate')).toHaveCount(0);
@@ -71,7 +71,7 @@ test.describe('in the settings', () => {
   test.use({ choices: { view: 'Grid' } });
 
   test('passes over what was chosen before, and brings it back', async ({ lounge, page }) => {
-    await withMusic(page);
+    await withBooks(page);
     await lounge.open();
     await expect(lounge.root.locator('.side h2')).toHaveText([/^Libraries/, 'More in Jellyfin']);
     const year = lounge.root.getByRole('group', { name: 'Sort' }).getByRole('button', { name: 'Year' }),

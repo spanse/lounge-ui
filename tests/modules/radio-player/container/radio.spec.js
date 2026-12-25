@@ -35,7 +35,7 @@ const tone = (seconds) => {
 const sound = { status: 200, contentType: 'audio/wav', body: tone(60) };
 
 // direct, relayed: whether a station can be heard that way. Returns what was asked for.
-async function onAir(page, { direct = true, relayed = true, stations = STATIONS, places = [TOWN], mine = [] } = {}) {
+async function onAir(page, { direct = true, relayed = true, stations = STATIONS, places = [TOWN], mine = [], found = [] } = {}) {
   const asked = [];
   const answer = (pattern, name, reply) =>
     page.route(pattern, (route) => {
@@ -44,7 +44,8 @@ async function onAir(page, { direct = true, relayed = true, stations = STATIONS,
     });
   await answer('**/Lounge/Radio/Places?*', 'places', { json: places });
   await answer('**/Lounge/Radio/Stations?*', 'stations', { json: stations });
-  await answer('**/Lounge/Radio/Library', 'library', { json: mine });
+  await answer('**/Lounge/Radio/Library', 'library', { json: { Now: Date.now(), Stations: mine } });
+  await answer('**/Lounge/Radio/Search?*', 'search', { json: found });
   await answer('**/Lounge/Radio/*/Played', 'played', { status: 204 });
   await answer('**/Lounge/Radio/*/Listen?*', 'relayed', relayed ? sound : { status: 502 });
   await answer('http://radio.example/*', 'direct', direct ? sound : { status: 404 });
@@ -54,17 +55,18 @@ const open = async (lounge) => {
   await lounge.open();
   await lounge.row('Radio Player').click();
 };
-const tune = (lounge, name) => lounge.root.locator('.l-stations .l-tune', { hasText: name });
+const tune = (lounge, name) => lounge.root.locator('.l-stations .l-tune', { has: lounge.page.locator('b', { hasText: name }) });
 const status = (lounge) => lounge.root.locator('.l-tuner [role=status]');
 const button = (lounge, name) => lounge.root.locator('.l-tuner .play', { hasText: name });
 
 test('answers only those who are signed in, and only sensible questions', async () => {
   const { token } = await signIn(VIEWER);
-  for (const path of ['Places?name=springfield', 'Stations?name=a&code=CA&lat=1&lon=1', id(1) + '/Listen'])
+  for (const path of ['Places?name=springfield', 'Stations?name=a&code=CA&lat=1&lon=1', 'Search?name=wave', id(1) + '/Listen'])
     expect((await call('/Lounge/Radio/' + path)).status, path).toBe(401);
   for (const path of [
     'Places',
     'Places?name=a',
+    'Search?name=a',
     'Stations?code=CA&lat=1&lon=1',
     'Stations?name=a&code=CAN&lat=1&lon=1',
     'Stations?name=a&code=CA&lat=91&lon=1',
@@ -73,7 +75,7 @@ test('answers only those who are signed in, and only sensible questions', async 
 });
 
 test.describe('without a town', () => {
-  test.use({ choices: { town: null } });
+  test.use({ choices: { town: null, stations: 'public' } });
   test('asks for one, and remembers it for the account', async ({ page, lounge }) => {
     await onAir(page);
     await open(lounge);
@@ -98,7 +100,7 @@ test.describe('without a town', () => {
 });
 
 test.describe('with a town', () => {
-  test.use({ choices: { town: TOWN, view: 'Grid' } });
+  test.use({ choices: { town: TOWN, view: 'Grid', stations: 'public' } });
 
   test('plays a station directly, and stops it', async ({ page, lounge }) => {
     const asked = await onAir(page);
@@ -159,22 +161,26 @@ test.describe('with a town', () => {
     await expect(lounge.root.locator('.l-radio')).toHaveCount(0);
   });
 
-  test('goes on with the next song of the library when one ends', async ({ page, lounge }) => {
-    await onAir(page, { mine: [{ Key: 'mix', Name: 'Lounge Mix', About: 'All', Dial: null, Songs: 9 }] });
-    const Now = Date.now(),
-      song = (Id, Name, Start) => ({ Id, Name, Artist: 'Ada', Album: '', Start, End: Start + 60000, Picture: null });
-    await page.route('**/Lounge/Radio/Library/Songs?*', (route) =>
-      route.fulfill({ json: { Now, Songs: [song('a', 'First', Now), song('b', 'Second', Now + 60000)] } }),
-    );
-    // The file of the first ends after two seconds.
-    await page.route('**/Audio/a/stream?*', (route) => route.fulfill({ ...sound, body: tone(2) }));
-    await page.route('**/Audio/b/stream?*', (route) => route.fulfill(sound));
+  test('finds a station by name, keeps it as a favourite, and lets it go again', async ({ page, lounge }) => {
+    await onAir(page, { found: [station(7, 'Far Away FM', { About: 'Bavaria, Germany' })] });
     await open(lounge);
-    await tune(lounge, 'Lounge Mix').click();
-    const now = lounge.root.locator('.l-tuner .l-song');
-    await expect(now).toContainText('First');
-    await expect(now).toContainText('Second');
+    await lounge.root.getByRole('button', { name: 'Find a station' }).click();
+    await expect(lounge.root.getByLabel('Name of a station')).toBeFocused();
+    await page.keyboard.type('far away');
+    await page.keyboard.press('Enter');
+    await tune(lounge, 'Far Away').click();
     await expect(status(lounge)).toHaveText('Playing now');
+    const heart = lounge.root.getByRole('button', { name: 'Favourite', exact: true });
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await lounge.root.getByRole('button', { name: 'Find a station' }).click();
+    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['Favourites', 'In Springfield', 'Nearby']);
+    const { token, id: me } = await signIn(ADMIN),
+      kept = async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.tuned.map((s) => s.Name).join();
+    await until('the favourite', async () => (await kept()) === 'Far Away FM');
+    await heart.click();
+    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['In Springfield', 'Nearby']);
+    await until('no favourite', async () => (await kept()) === '');
   });
 
   test('nothing moves when a station is chosen', async ({ page, lounge }) => {
@@ -214,11 +220,36 @@ test.describe('with a town', () => {
   });
 });
 
+test.describe('with a station from the library', () => {
+  test.use({ choices: { stations: 'library' } });
+
+  test('goes on with the next song of the library when one ends', async ({ page, lounge }) => {
+    const Now = Date.now(),
+      song = (Id, Name, Start) => ({ Id, Name, Artist: 'Ada', Album: '', Start, End: Start + 60000, Picture: null }),
+      On = [song('a', 'First', Now), song('b', 'Second', Now + 60000)];
+    await onAir(page, { mine: [{ Key: 'mix', Name: 'Lounge Mix', About: 'All', Dial: null, Songs: 9, On }] });
+    await page.route('**/Lounge/Radio/Library/Songs?*', (route) =>
+      route.fulfill({ json: { Now, Songs: [song('a', 'First', Now), song('b', 'Second', Now + 60000)] } }),
+    );
+    // The file of the first ends after two seconds.
+    await page.route('**/Audio/a/stream?*', (route) => route.fulfill({ ...sound, body: tone(2) }));
+    await page.route('**/Audio/b/stream?*', (route) => route.fulfill(sound));
+    await open(lounge);
+    await expect(tune(lounge, 'Lounge Mix')).toContainText('First \u00b7 Ada');
+    await expect(tune(lounge, 'Lounge Mix')).toContainText('Next: Second \u00b7 Ada');
+    await tune(lounge, 'Lounge Mix').click();
+    const now = lounge.root.locator('.l-tuner .l-song');
+    await expect(now).toContainText('First');
+    await expect(now).toContainText('Second');
+    await expect(status(lounge)).toHaveText('Playing now');
+  });
+});
+
 // With real music, and the answers of the real server.
 test.describe('the library', () => {
   test.describe.configure({ mode: 'default' });
   const FOLDER = '/Library/VirtualFolders?name=Music',
-    made = async (who) => must('/Lounge/Radio/Library', { token: (await signIn(who)).token });
+    made = async (who) => must('/Lounge/Radio/Library', { token: (await signIn(who)).token }).then((r) => r.Stations);
   let list;
   test.beforeAll(async () => {
     test.setTimeout(180000);
@@ -226,7 +257,7 @@ test.describe('the library', () => {
     inContainer(
       'sh',
       '-ec',
-      `ff="/usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -nostdin"
+      `ff="/usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -nostdin -y"
        $ff -f lavfi -i sine=frequency=300:duration=175 -ac 1 -c:a libmp3lame -b:a 32k /tmp/tone.mp3
        for kind in Rock:1984 Jazz:1996; do
          genre=\${kind%:*}
@@ -309,14 +340,25 @@ test.describe('the library', () => {
 
   test.describe('and the town', () => {
     test.use({ choices: { town: TOWN } });
-    test('are together, until one is chosen in the settings', async ({ page, lounge }) => {
+    test('have a page each, until one is chosen in the settings', async ({ page, lounge }) => {
       await page.route('**/Lounge/Radio/Stations?*', (route) => route.fulfill({ json: STATIONS }));
       await open(lounge);
       const heads = lounge.root.locator('.l-stations h2');
-      await expect(heads).toHaveText(['From your library', 'Playlists', 'In Springfield', 'Nearby']);
-      await lounge.openSettings();
-      await lounge.root.getByRole('group', { name: 'Radio Player' }).getByRole('button', { name: 'Public radio' }).click();
+      const which = lounge.root.getByRole('group', { name: 'Which radio' });
+      await expect(heads).toHaveText(['From your library', 'Playlists']);
+      await which.getByRole('button', { name: 'Internet radio' }).click();
+      await expect(heads).toHaveText(['In Springfield', 'Nearby']);
+      // It is remembered on this device.
+      await page.reload();
       await lounge.row('Radio Player').click();
+      await expect(heads).toHaveText(['In Springfield', 'Nearby']);
+      await which.getByRole('button', { name: 'Your stations' }).click();
+      await expect(heads).toHaveText(['From your library', 'Playlists']);
+      await expect(tune(lounge, 'Rock')).toContainText('Next:');
+      await lounge.openSettings();
+      await lounge.root.getByRole('group', { name: 'Radio Player' }).getByRole('button', { name: 'Internet radio' }).click();
+      await lounge.row('Radio Player').click();
+      await expect(which).toHaveCount(0);
       await expect(heads).toHaveText(['In Springfield', 'Nearby']);
     });
   });

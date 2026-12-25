@@ -40,6 +40,11 @@ class App extends Component {
       curator: false,
       guide: false, // whether the TV channels are open
       radio: false, // whether the Radio Player is open
+      music: null, // while the music is open: its pages, the last one on top
+      played: 0, // changes with the music that plays, so that the page and the menu follow it
+      airs: was.airs && typeof was.airs === 'object' ? was.airs : {}, // how the albums, artists and songs are sorted
+      tunes: null, // the music that a search found
+      band: was.band === 'web' ? 'web' : 'own', // which of its two pages is showing
       onAir: '', // what the radio does, so that the page and the menu follow it
       prefs: asked(),
       undone: null, // the changes to a theme that were just taken back
@@ -47,7 +52,7 @@ class App extends Component {
       colours: DEFAULT,
       toast: null,
       stamp: 0,
-      high: innerHeight,
+      high: this.tall(),
       wide: innerWidth,
       phone: handheld(),
       menu: false, // on a phone: whether the menu is open
@@ -74,6 +79,7 @@ class App extends Component {
     this.curating = {};
     this.zapping = {}; // where the program guide was left
     this.dialling = {}; // the stations that were found
+    this.tunes = new Map(); // the pages of music that were read
     this.guide = createRef();
     this.motionless = !tank; // known before the state is
     this.search = createRef();
@@ -91,7 +97,7 @@ class App extends Component {
       // The keyboard of a phone makes the window lower while something is typed. The page stays as it is behind it.
       if (phone && innerWidth === this.state.wide && innerHeight < this.state.high && document.activeElement.tagName === 'INPUT') return;
       if (phone !== this.state.phone && closeMenu) closeMenu();
-      this.setState((s) => ({ high: innerHeight, wide: innerWidth, phone, menu: phone && s.menu, seek: phone && s.seek }));
+      this.setState((s) => ({ high: this.tall(), wide: innerWidth, phone, menu: phone && s.menu, seek: phone && s.seek }));
     };
     this.onTwice = this.onTwice.bind(this);
     this.onKey = this.onKey.bind(this);
@@ -180,6 +186,7 @@ class App extends Component {
   componentWillUnmount() {
     this.gone = true;
     tuner.stop();
+    music.stop();
     PRESSES.forEach((name) => removeEventListener(name, this.onTwice, true));
     removeEventListener('resize', this.onResize);
     removeEventListener('keydown', this.onKey, true);
@@ -217,7 +224,12 @@ class App extends Component {
     if (s.guest && !s.prefs && !s.changing) this.become(null);
     if (prev.q !== s.q) {
       clearTimeout(this.peopleTimer);
-      if (s.q.trim()) this.peopleTimer = setTimeout(() => this.lookForPeople(), 250);
+      if (s.q.trim()) {
+        this.peopleTimer = setTimeout(() => {
+          this.lookForPeople();
+          this.lookForMusic();
+        }, 250);
+      }
     }
     if (s.prefs && (!prev.prefs || !s.wardrobe) && !this.browsing) {
       this.browsing = true;
@@ -225,6 +237,8 @@ class App extends Component {
         this.browsing = false;
       });
     }
+    // The bar of the player takes room from the pages.
+    if (!s.phone && s.high !== this.tall()) this.setState({ high: this.tall() });
     if (prev.busy && !s.busy) moves.light(!this.lively());
     const part = this.exhibit();
     if (part !== this.part) {
@@ -241,7 +255,7 @@ class App extends Component {
       tank.dim(
         s.back === 'art' || s.watching || !s.data
           ? 0
-          : Math.max(shade, s.open ? 0.25 : s.curator || s.guide || s.radio || s.prefs ? 0.3 : s.view === 'Flow' ? 0 : 0.55),
+          : Math.max(shade, s.open ? 0.25 : s.curator || s.guide || s.radio || s.music || s.prefs ? 0.3 : s.view === 'Flow' ? 0 : 0.55),
       );
     // Another kind of page closes the menu of a phone. Filtering keeps it open, so several filters can be chosen.
     if (s.menu && prev.menu && this.page(prev)[0] !== this.page(s)[0]) this.setState({ menu: false });
@@ -336,6 +350,7 @@ class App extends Component {
       });
     if (s.guide) return this.channels();
     if (s.radio) return this.radioPage();
+    if (s.music) return this.musicPage();
     if (this.inPlaylist(s)) return [this.bar(list, found, name), this.playlist(s)];
     const t = list.find((x) => x.id === s.sel) || list[0];
     const lettered = this.lettered(list);
@@ -349,35 +364,41 @@ class App extends Component {
       this.bar(list, found, name),
       found === 'people'
         ? this.people()
-        : !list.length
-          ? h(
-              'div',
-              { class: 'msg', key: 'none' },
-              nothing,
-              s.q.trim() &&
-                h(
-                  'div',
-                  { class: 'acts' },
+        : found === 'music'
+          ? this.musicFound()
+          : !list.length
+            ? h(
+                'div',
+                { class: 'msg', key: 'none' },
+                nothing,
+                s.q.trim() &&
                   h(
-                    'button',
-                    { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
-                    'Search episodes, people and music',
+                    'div',
+                    { class: 'acts' },
+                    h(
+                      'button',
+                      { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
+                      'Search episodes and more in Jellyfin',
+                    ),
                   ),
-                ),
-            )
-          : // Typing a search keeps the page in place; the pictures fade in one by one instead.
-            h(
-              Gate,
-              {
-                key: 'gate',
-                id: s.q ? 'search' + s.view : [s.view, s.kind, s.genre, s.picks, s.only && s.only.name].join('|'),
-                urls: this.first(list, t),
-                now: this.landing,
-                onShow: (real) => this.arrive(real),
-                ghost: this.ghosts(s.view),
-              },
-              s.view === 'Flow' ? this.flow(list, t) : s.view === 'Bookshelf' ? this.shelf(list, t) : this.scroll(list, s.view === 'Grid'),
-            ),
+              )
+            : // Typing a search keeps the page in place; the pictures fade in one by one instead.
+              h(
+                Gate,
+                {
+                  key: 'gate',
+                  id: s.q ? 'search' + s.view : [s.view, s.kind, s.genre, s.picks, s.only && s.only.name].join('|'),
+                  urls: this.first(list, t),
+                  now: this.landing,
+                  onShow: (real) => this.arrive(real),
+                  ghost: this.ghosts(s.view),
+                },
+                s.view === 'Flow'
+                  ? this.flow(list, t)
+                  : s.view === 'Bookshelf'
+                    ? this.shelf(list, t)
+                    : this.scroll(list, s.view === 'Grid'),
+              ),
       lettered &&
         h(Letters, { key: 'letters', ref: this.letters, list, flip: s.flip, at: () => this.here(), onJump: (at) => this.jump(at) }),
     ];
@@ -404,11 +425,14 @@ class App extends Component {
           ' back-' +
           behind +
           (still ? ' l-still' : '') +
-          (still && !s.watching && (s.open || s.curator || s.guide || s.radio || s.prefs || s.view !== 'Flow') ? ' l-dimmed' : '') +
+          (still && !s.watching && (s.open || s.curator || s.guide || s.radio || s.music || s.prefs || s.view !== 'Flow')
+            ? ' l-dimmed'
+            : '') +
           (s.busy ? ' busy' : '') +
           (this.lively() ? '' : ' calm') +
           (s.watching ? ' watching' : '') +
-          (s.fading ? ' l-fading' : ''),
+          (s.fading ? ' l-fading' : '') +
+          (this.decked() ? ' l-decked' : ''),
         'data-part': name,
         style: {
           ...look.vars,
@@ -442,13 +466,14 @@ class App extends Component {
       s.phone && this.handBar(),
       this.side(),
       s.phone && this.handTabs(),
+      this.deck(),
       h(
         'main',
         {
           ref: this.mainBox,
           class:
             'main' +
-            (s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.prefs && this.lettered(this.list())
+            (s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.music && !s.prefs && this.lettered(this.list())
               ? ' lettered' + (s.view === 'Flow' ? '' : ' barred')
               : '') +
             (s.phone && s.q.trim() && !s.open ? ' l-sought' : ''),

@@ -25,6 +25,9 @@ const KEPT = [
   'ultra',
   'town',
   'stations',
+  'tuned',
+  'band',
+  'airs',
 ];
 // The settings that a theme can start with, and what each may be.
 const DRESS = {
@@ -53,7 +56,7 @@ const fitting = (from) => Object.keys(DRESS).reduce((all, k) => (DRESS[k](from[k
 // The settings that belong to the person and not to a theme, so no theme sets them and none of them goes with a theme.
 // single: whether the second half of a double click is left out. wait: for how long after a click, in milliseconds.
 // ultra: whether Lounge is Ultra Simple. town: where the Radio Player looks for stations, or null before one is chosen. stations: where
-// the Radio Player gets its stations from: the internet, the library, or both.
+// the Radio Player gets its stations from: the internet, the library, or both. tuned: the favourite stations of internet radio.
 const WAIT = { least: 200, most: 1000, step: 100 };
 const STATIONS = ['mix', 'public', 'library'];
 const HABITS = {
@@ -62,6 +65,7 @@ const HABITS = {
   ultra: (v) => typeof v === 'boolean',
   town: (v) => !!v && typeof v.Name === 'string' && typeof v.Code === 'string' && Number.isFinite(v.Lat) && Number.isFinite(v.Lon),
   stations: (v) => STATIONS.includes(v),
+  tuned: (v) => Array.isArray(v) && v.every((s) => s && typeof s.Name === 'string' && Array.isArray(s.Feeds) && s.Feeds.length > 0),
 };
 const habits = (from) =>
   Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), {
@@ -70,6 +74,7 @@ const habits = (from) =>
     ultra: false,
     town: null,
     stations: 'mix',
+    tuned: [],
   });
 // Ultra Simple leaves out what narrows and sorts the library, and what is told about each title. What was chosen there is only
 // passed over, so it is back when Ultra Simple is turned off. One object, because lists compare what they were made with.

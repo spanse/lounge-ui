@@ -17,8 +17,8 @@ public sealed class RadioDirectoryTests
 
     private RadioDirectory Directory => new(new Web(_internet));
 
-    private static object Entry(string name, string state = "Illinois", double? lat = null, double? lon = null, string url = "http://radio.example/live", int hls = 0, int bitrate = 64, string code = "US", Guid? id = null)
-        => new { stationuuid = id ?? Guid.NewGuid(), name, state, countrycode = code, url, url_resolved = url, hls, bitrate, geo_lat = lat, geo_long = lon };
+    private static object Entry(string name, string state = "Illinois", double? lat = null, double? lon = null, string url = "http://radio.example/live", int hls = 0, int bitrate = 64, string code = "US", Guid? id = null, string? country = null)
+        => new { stationuuid = id ?? Guid.NewGuid(), name, state, countrycode = code, country, url, url_resolved = url, hls, bitrate, geo_lat = lat, geo_long = lon };
 
     private async Task<List<Station>> Stations(Place place, object[] named, params object[] around)
     {
@@ -62,6 +62,25 @@ public sealed class RadioDirectoryTests
     {
         var station = Assert.Single(await Stations(_springfield, [Entry(entry)]));
         Assert.Equal((name, about, dial, null), (station.Name, station.About, station.Dial, station.Away));
+    }
+
+    [Fact]
+    public async Task A_station_is_found_by_its_name_in_any_country()
+    {
+        _internet.On(All + "stations/search", (_, _) => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new[]
+            {
+                Entry("Sun FM 101.5 (MP3)", "Bavaria", code: "DE", country: "Germany", bitrate: 64),
+                Entry("Sun FM 101.5 -AAC", "Bavaria", code: "DE", country: "Germany", bitrate: 128),
+                Entry("Sun FM", string.Empty, code: "NZ", country: "New Zealand"),
+                Entry("Sun 1010", "Ontario", code: "CA", country: "Canada")
+            }))
+        });
+        var found = await Directory.Search("sun", CancellationToken.None);
+        Assert.Contains("name=sun", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
+        Assert.Equal([("Sun FM 101.5", "Bavaria, Germany", "101.5"), ("Sun FM", "New Zealand", null), ("Sun 1010", "Ontario, Canada", "1010")], found.Select(s => (s.Name, s.About, s.Dial)));
+        Assert.Equal(2, found[0].Feeds.Count);
     }
 
     [Fact]

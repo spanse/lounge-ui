@@ -87,6 +87,7 @@ test('reads every library, and each title once', async () => {
         { Id: 'more', Name: 'More films', CollectionType: 'movies' },
         { Id: 'empty', Name: 'Empty', CollectionType: 'tvshows' },
         { Id: 'music', Name: 'Music', CollectionType: 'music' },
+        { Id: 'books', Name: 'Books', CollectionType: 'books' },
         { Id: 'boxes', Name: 'Collections', CollectionType: 'boxsets' },
         { Id: 'lists', Name: 'Playlists', CollectionType: 'playlists' },
       ],
@@ -119,11 +120,12 @@ test('reads every library, and each title once', async () => {
   assert.equal(data.titles.get('s').seasons, 2, 'specials are not a season');
   assert.deepEqual(plain(data.libs.map((l) => l.Id)), ['films', 'more']);
   // An empty library and one that Lounge does not show are left to Jellyfin.
-  assert.deepEqual(plain(data.others.map((l) => l.Id)), ['empty', 'music']);
+  assert.deepEqual(plain(data.others.map((l) => l.Id)), ['empty', 'books']);
+  assert.deepEqual(plain(data.music), ['music']);
   assert.deepEqual([...data.sets.keys()], ['set']);
   assert.deepEqual([...data.playlists.keys()], ['later', 'songs']);
   assert.equal(facts(data.playlists.get('later')), '3 items  ·  1 h 35 min');
-  assert.deepEqual([...data.playlists.values()].map(playText), ['Play all', 'Open in Jellyfin'], 'music is left to Jellyfin');
+  assert.deepEqual([...data.playlists.values()].map(playText), ['Play all', 'Play all']);
   // Films in a collection are asked for one by one, whatever the server is set to.
   assert.ok(asked.filter((a) => a.query.IncludeItemTypes === 'Movie,Series').every((a) => a.query.CollapseBoxSetItems === false));
 });

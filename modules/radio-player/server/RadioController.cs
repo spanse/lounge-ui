@@ -40,6 +40,14 @@ public class RadioController(RadioService radio, MusicService music, Relay relay
         return await Try(() => radio.Stations(new Place(town, region, null, code.ToUpperInvariant(), lat, lon), stop), stop).ConfigureAwait(false);
     }
 
+    /// <summary>Stations with this in their name, in any country.</summary>
+    [HttpGet("Search")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status502BadGateway)]
+    public async Task<ActionResult<object>> Search([FromQuery] string? name, CancellationToken stop)
+        => name?.Trim() is { Length: >= 2 and <= 80 } words ? await Try(() => radio.Search(words, stop), stop).ConfigureAwait(false) : BadRequest();
+
     /// <summary>The stations that are made from the library, and the account's playlists with music.</summary>
     [HttpGet("Library")]
     [ProducesResponseType(StatusCodes.Status200OK)]

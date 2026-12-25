@@ -24,7 +24,16 @@ public sealed class MusicService(ILibraryManager library, ILogger<MusicService> 
 
     private readonly ConcurrentDictionary<Guid, (DateTime Made, Task<List<MusicStation>> Stations)> _known = new();
 
-    public async Task<IReadOnlyList<object>> Stations(User user) => [.. (await Of(user).ConfigureAwait(false)).Select(s => new { s.Key, s.Name, s.About, s.Dial, Songs = s.Songs.Count })];
+    /// <summary>The stations, each with what is on now and what comes after it.</summary>
+    public async Task<object> Stations(User user)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        return new
+        {
+            Now = now,
+            Stations = (await Of(user).ConfigureAwait(false)).Select(s => new { s.Key, s.Name, s.About, s.Dial, Songs = s.Songs.Count, On = On(user, s, now, 2) }).ToList()
+        };
+    }
 
     /// <summary>What is on a station at a time and after it, or null when there is no such station.</summary>
     /// <param name="user">The account.</param>
@@ -40,13 +49,12 @@ public sealed class MusicService(ILibraryManager library, ILogger<MusicService> 
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         // What is nearly over would end before it is heard. Skipping leads ahead of the time, but no further than a day.
         var from = after is { } end && end > now - 3_600_000 && end < now + 86_400_000 ? end : now + 5000;
-        var songs = station.From(from).Take(Next * 3).Select(a => (Airing: a, Item: library.GetItemById(a.Song.Id) as Audio)).Where(a => a.Item is not null && a.Item.IsVisibleStandalone(user)).Take(Next);
-        return new
-        {
-            Now = now,
-            Songs = songs.Select(a => new { a.Airing.Song.Id, a.Airing.Song.Name, a.Airing.Song.Artist, a.Airing.Song.Album, a.Airing.Start, a.Airing.End, Picture = Picture(a.Item!) }).ToList()
-        };
+        return new { Now = now, Songs = On(user, station, from, Next) };
     }
+
+    private List<object> On(User user, MusicStation station, long from, int most)
+        => [.. station.From(from).Take(most * 3).Select(a => (Airing: a, Item: library.GetItemById(a.Song.Id) as Audio)).Where(a => a.Item is not null && a.Item.IsVisibleStandalone(user)).Take(most)
+            .Select(a => new { a.Airing.Song.Id, a.Airing.Song.Name, a.Airing.Song.Artist, a.Airing.Song.Album, a.Airing.Start, a.Airing.End, Picture = Picture(a.Item!) })];
 
     private static Guid? Picture(Audio song) => song.HasImage(ImageType.Primary) ? song.Id : song.AlbumEntity is { } album && album.HasImage(ImageType.Primary) ? album.Id : null;
 

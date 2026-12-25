@@ -25,6 +25,9 @@ public sealed record MusicStation(string Key, string Name, string About, string?
 {
     private readonly long _length = Songs.Sum(s => s.Milliseconds);
 
+    // The last order that was worked out, as the same one is asked for over and over.
+    private Tuple<long, List<Song>>? _last;
+
     /// <summary>What is on at a time, and what follows it.</summary>
     public IEnumerable<Airing> From(long time)
     {
@@ -45,11 +48,18 @@ public sealed record MusicStation(string Key, string Name, string About, string?
     }
 
     // Every round has every song once. The first half of a round is always the same half of the songs, so nothing comes back right away.
-    private IEnumerable<Song> Order(long round)
+    private List<Song> Order(long round)
     {
+        if (_last is { } last && last.Item1 == round)
+        {
+            return last.Item2;
+        }
+
         var halves = Shuffled(Songs.OrderBy(s => s.Id), string.Empty);
         var middle = (halves.Count + 1) / 2;
-        return Spread(halves[..middle], round + " a").Concat(Spread(halves[middle..], round + " b"));
+        List<Song> order = [.. Spread(halves[..middle], round + " a"), .. Spread(halves[middle..], round + " b")];
+        _last = Tuple.Create(round, order);
+        return order;
     }
 
     // The songs of an artist are spread out evenly, each a little beside its place.

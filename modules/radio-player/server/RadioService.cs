@@ -18,21 +18,10 @@ public sealed class RadioService(IHttpClientFactory http)
     public Task<List<Place>> Places(string words, CancellationToken stop) => Remember("place " + words, () => _directory.Places(words, stop));
 
     public Task<List<Station>> Stations(Place place, CancellationToken stop)
-        => Remember(string.Create(CultureInfo.InvariantCulture, $"near {place.Name} {place.Code} {place.Lat:0.##} {place.Lon:0.##}"), async () =>
-        {
-            var found = await _directory.Stations(place, stop).ConfigureAwait(false);
-            if (_feeds.Count > 20000)
-            {
-                _feeds.Clear();
-            }
+        => Remember(string.Create(CultureInfo.InvariantCulture, $"near {place.Name} {place.Code} {place.Lat:0.##} {place.Lon:0.##}"), () => Known(_directory.Stations(place, stop)));
 
-            foreach (var feed in found.SelectMany(s => s.Feeds))
-            {
-                _feeds[feed.Id] = feed;
-            }
-
-            return found;
-        });
+    /// <summary>Stations by name, in any country.</summary>
+    public Task<List<Station>> Search(string words, CancellationToken stop) => Remember("name " + words, () => Known(_directory.Search(words, stop)));
 
     /// <summary>The address of a station, if it is one that this server may read. Pages only ever send an id, never an address.</summary>
     public async Task<string?> Address(Guid id, CancellationToken stop)
@@ -76,6 +65,23 @@ public sealed class RadioService(IHttpClientFactory http)
         }
 
         return address.GetAddressBytes() is not ([0 or 10 or 127 or >= 224, ..] or [100, >= 64 and <= 127, ..] or [169, 254, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..]);
+    }
+
+    // Remembers the addresses.
+    private async Task<List<Station>> Known(Task<List<Station>> search)
+    {
+        var found = await search.ConfigureAwait(false);
+        if (_feeds.Count > 20000)
+        {
+            _feeds.Clear();
+        }
+
+        foreach (var feed in found.SelectMany(s => s.Feeds))
+        {
+            _feeds[feed.Id] = feed;
+        }
+
+        return found;
     }
 
     private async Task<List<T>> Remember<T>(string key, Func<Task<List<T>>> ask)
