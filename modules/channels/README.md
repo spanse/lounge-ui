@@ -68,23 +68,23 @@ Two of these with almost the same titles are one channel, the first of them. Tag
 
 ### Dynamic: up to 70
 
-These are made from what a library has a lot of.
+These are made from what a library has a lot of. Each is a group of titles, listed in [server/Groups.cs](server/Groups.cs). None is about one series, one row of films that belong together, or one actor.
 
 | Numbers | Made from | What one needs |
 |---|---|---|
-| 100 and up | One long series, in order all day | 13 episodes, 10 hours |
-| 200 and up | Titles that belong together: collections, and names that begin the same | 3 titles, 8 hours |
-| 300 and up | An actor, by the first four in the cast of films | 5 films, 8 hours |
-| 350 and up | A director | 5 films, 8 hours |
-| 400 and up | A subject, such as Time Travel or Martial Arts, by tags | 6 titles, 10 hours |
+| 100 and up | A kind of show, such as Case of the Week or Retro TV | 4 series, 20 hours |
+| 200 and up | What films are like, such as Quick Watch or Sequel Season | 8 films, 14 hours |
+| 300 and up | Actors or directors who fit together, such as 80s Action Heroes | 6 films by 3 of them, 10 hours |
+| 400 and up | A subject, such as Time Travel or Martial Arts, by names and tags | 6 titles, 10 hours |
 | 500 and up | Two genres, such as Romantic Comedy | 8 titles, 14 hours |
 | 600 and up | A decade, or a genre in a decade | 8 titles, 14 hours |
-| 700 and up | A studio or network | 8 titles, 14 hours |
-| 800 and up | A country | 6 titles, 12 hours |
+| 700 and up | Studios or networks of the same kind, such as British Telly | 6 titles, 14 hours |
+| 800 and up | A part of the world, such as European Tour | 5 titles, 10 hours |
 
+- **Not too much of the same:** films that belong together are a third of a channel at most, and those with the same actor half. The ones that people like least are left out.
 - **The places are shared:** each kind gets one in turn, the best first, so that there are not 70 of one kind.
-- **No two are nearly the same.** One that shares 70% with another is left out, and so is an actor whose films are all in one collection.
-- **Not more than the library can carry:** without those of one series, there is one for every 4 titles at most.
+- **No two are nearly the same.** One that shares 70% with another is left out.
+- **Not more than the library can carry:** there is one for every 4 titles at most.
 - **They stay.** A channel keeps its number, and is only taken away when well below what it needs. They are looked at again once a day.
 
 ### What is on
@@ -110,6 +110,7 @@ These are made from what a library has a lot of.
 |---|---|
 | [server/Lineup.cs](server/Lineup.cs) | The themed channels, and what genres and ratings mean for them |
 | [server/Dynamic.cs](server/Dynamic.cs) | Makes channels from what a library has |
+| [server/Groups.cs](server/Groups.cs) | What those channels can be about |
 | [server/Planner.cs](server/Planner.cs) | Chooses what is on next |
 | [server/ChannelsService.cs](server/ChannelsService.cs) | Reads the library, keeps the schedule, and makes the guide for an account |
 | [server/Tracks.cs](server/Tracks.cs) | Chooses audio and subtitles |

@@ -71,7 +71,7 @@ public class DynamicTests
         Assert.True(tiny.Themed.Count + tiny.Made.Count <= 8);
         Assert.InRange(small.Made.Count, 3, 20);
         Assert.InRange(medium.Made.Count, 30, Dynamic.Most);
-        Assert.Equal(Dynamic.Most, large.Made.Count);
+        Assert.InRange(large.Made.Count, 50, Dynamic.Most);
         Assert.InRange(large.Themed.Count, 24, 30);
     }
 
@@ -97,33 +97,44 @@ public class DynamicTests
         Assert.Subset(after.Select(a => (a.Channel.Key, a.Channel.Number)).ToHashSet(), before.Select(b => (b.Channel.Key, b.Channel.Number)).ToHashSet());
     }
 
+    private static Title With(Title title, Func<Facts, Facts> what) => title with { Facts = what(title.Facts) };
+
     [Fact]
-    public void What_belongs_together_is_found_by_collections_and_by_names()
+    public void None_is_about_one_series_one_row_of_films_or_one_actor()
     {
         List<Title> library = [
-            .. Library(60, 10),
-            Series("Star Trek: Picard", 30, "Drama"), Series("Star Trek: Deep Space Nine", 170, "Drama"), Film("Star Trek Beyond"),
-            Film("Spider-Man: Homecoming"), Film("Spider-Man: Far From Home"), Film("Spider-Man: Into the Spider-Verse"), Film("Spider-Man: No Way Home"), Series("The Spectacular Spider-Man", 26, "Animation"),
-            .. Enumerable.Range(0, 6).Select(n => Film($"Agent {(char)('A' + n)}{n}") is var f ? f with { Facts = f.Facts with { Sets = ["James Bond Collection"] } } : f),
-            Film("Mission: Impossible"), Film("Mission: Impossible II"), Film("Mission: Impossible III"), Film("Mission: Impossible - Fallout"), Film("Mission: Impossible – Rogue Nation"),
-            Film("The Man"), Film("The Mask"), Film("The Majestic"), Film("The Machinist"), Film("The Maid")];
+            .. Library(120, 10),
+            Series("Endless", 900, "Drama"),
+            .. Enumerable.Range(0, 20).Select(n => With(Film($"Agent {(char)('A' + n)}{n}", 1965 + n, ["Action"], "london"), f => f with { Sets = ["James Bond Collection"], Stars = ["Sean Connery"] })),
+            .. Enumerable.Range(0, 20).Select(n => With(Film($"Dusty {(char)('A' + n)}{n}", 1965, ["Western"], "outlaw"), f => f with { Stars = ["Clint Eastwood"], Directors = ["Sergio Leone"] }))];
         var made = For(library).Made;
-        Assert.Equal(3, made.Single(m => m.Channel.Name == "Star Trek").Titles.Count);
-        Assert.Equal(5, made.Single(m => m.Channel.Name == "Spider-Man").Titles.Count);
-        Assert.Equal(6, made.Single(m => m.Channel.Name == "James Bond").Titles.Count);
-        Assert.Equal(5, made.Single(m => m.Channel.Name == "Mission: Impossible").Titles.Count);
-        Assert.DoesNotContain(made, m => m.Channel.Name == "Mission");
-        Assert.DoesNotContain(made, m => m.Channel.Name.StartsWith("The Ma", StringComparison.Ordinal));
+        Assert.NotEmpty(made);
+        Assert.DoesNotContain(made, m => m.Channel.Name.Contains("Bond", StringComparison.Ordinal) || m.Channel.Name.Contains("Eastwood", StringComparison.Ordinal) || m.Channel.Name.Contains("Endless", StringComparison.Ordinal));
+        Assert.All(made, m => Assert.True(m.Titles.Count >= 4));
+        Assert.All(made, m => Assert.InRange(m.Titles.Count(t => t.Facts.Sets.Contains("James Bond Collection")), 0, Math.Max(2, m.Titles.Count * 0.34)));
+        Assert.All(made, m => Assert.InRange(m.Titles.Count(t => t.Facts.Stars.Contains("Clint Eastwood")), 0, Math.Max(2, m.Titles.Count / 2.0)));
+    }
+
+    [Theory]
+    [InlineData(true, "Jim Carrey", "Robin Williams", "Bill Murray")]
+    [InlineData(false, "Jim Carrey", "Robin Williams")]
+    [InlineData(false, "Jim Carrey")]
+    public void Actors_are_only_there_as_a_group(bool there, params string[] who)
+    {
+        List<Title> library = [.. Library(80, 0), .. Enumerable.Range(0, 12).Select(n => With(Film($"Joke{n} Number{n}", 1995), f => f with { Stars = [who[n % who.Length]] }))];
+        Assert.Equal(there, For(library).Made.Exists(m => m.Channel.Name == "Comedy Legends"));
     }
 
     [Fact]
-    public void An_actor_who_is_only_in_one_set_has_no_channel_of_their_own()
+    public void Films_that_America_had_a_part_in_are_not_from_elsewhere()
     {
-        Title Of(string name, string star, bool set) => Film(name) is var f ? f with { Facts = f.Facts with { Stars = [star], Sets = set ? ["Spy Collection"] : [] } } : f;
-        List<Title> library = [.. Library(80, 0), .. Enumerable.Range(0, 9).Select(n => Of($"One{n} Two{n}", "Set Only", true)), .. Enumerable.Range(0, 30).Select(n => Of($"Three{n} Four{n}", "All Over", false))];
-        var made = For(library).Made;
-        Assert.Contains("All Over", made.Select(m => m.Channel.Name));
-        Assert.DoesNotContain("Set Only", made.Select(m => m.Channel.Name));
+        List<Title> library = [
+            .. Library(80, 0),
+            .. Enumerable.Range(0, 8).Select(n => With(Film($"Rue{n} Nord{n}"), f => f with { Places = [n % 2 == 0 ? "France" : "Germany"] })),
+            .. Enumerable.Range(0, 20).Select(n => With(Film($"Kaze{n} Umi{n}"), f => f with { Places = ["Japan"] })),
+            .. Enumerable.Range(0, 8).Select(n => With(Film($"Big{n} Studio{n}"), f => f with { Places = ["Germany", "United States of America"] }))];
+        var europe = For(library).Made.Single(m => m.Channel.Name == "European Tour").Titles;
+        Assert.DoesNotContain(europe, t => t.Facts.Places.Count > 1);
     }
 
     [Fact]
