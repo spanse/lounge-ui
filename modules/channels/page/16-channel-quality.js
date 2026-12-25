@@ -14,8 +14,9 @@ const grade = {
   tell() {
     const now = grade.now(),
       root = document.documentElement;
-    // The menu opens at the button, so that stays until then.
-    if (!root.classList.contains('lounge-grading')) root.classList.toggle('lounge-graded', now !== 'Auto');
+    // The button also stays for as long as its menu is open.
+    if (now !== 'Auto') root.classList.add('lounge-graded');
+    else if (!root.classList.contains('lounge-grading') && !document.querySelector('.actionSheet')) root.classList.remove('lounge-graded');
     // Jellyfin now loads the program again, and that must not open the player once the channel has been left.
     if (grade.was !== null && grade.was !== now) tuned.changed = { at: Date.now(), src: (channelVideo() || {}).src };
     grade.was = now;

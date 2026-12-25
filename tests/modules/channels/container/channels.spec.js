@@ -472,6 +472,12 @@ test('can lower the quality of a channel that keeps stopping, with Jellyfin’s 
     const look = () => {
       const entry = document.querySelector('.actionSheet [data-id="quality"]');
       if (entry && getComputedStyle(entry).visibility !== 'hidden') window.optionsSeen = true;
+      // The button stays for as long as its menu is open, also while the quality is still Auto.
+      const button = document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+      if (document.querySelector('.actionSheet.opened [data-id="0"]')) {
+        window.menuFrames = (window.menuFrames || 0) + 1;
+        if (!button.offsetWidth) window.buttonGone = true;
+      }
       requestAnimationFrame(look);
     };
     look();
@@ -489,6 +495,8 @@ test('can lower the quality of a channel that keeps stopping, with Jellyfin’s 
   await page.setViewportSize(size);
   await popup.getByRole('button', { name: 'Lower quality' }).click();
   await expect(entries.filter({ hasText: '420 kbps' })).toBeVisible();
+  await page.waitForFunction(() => window.menuFrames > 40);
+  expect(await page.evaluate(() => window.buttonGone)).toBe(undefined);
   // The menu is at the button, and not in a corner.
   expect((await page.locator('.actionSheet').boundingBox()).x).toBeGreaterThan(200);
   const asked = page.waitForRequest((r) => /PlaybackInfo/.test(r.url()) && r.method() === 'POST');
