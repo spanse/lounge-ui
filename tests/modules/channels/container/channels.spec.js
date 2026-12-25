@@ -504,10 +504,13 @@ test.describe('on a phone', () => {
     await root.locator('.l-program .play').click();
     await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
     const back = page.locator('.osdHeader .l-named-button:visible', { hasText: 'Return to Program Guide (Back)' });
-    // The controls show at first, and a tap brings them back.
-    if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
-    await expect(back).toBeVisible();
-    expect((await controls(page)).sort()).toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute']);
-    expect(await back.evaluate((el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The controls show at first, and a tap brings them back. They go again after a few seconds.
+    await expect(async () => {
+      if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
+      await expect(back).toBeVisible({ timeout: 1000 });
+      expect((await controls(page)).sort()).toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute']);
+      const fits = (el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth;
+      expect(await back.evaluate(fits, null, { timeout: 1000 })).toBe(true);
+    }).toPass(LONG);
   });
 });

@@ -88,9 +88,9 @@ jobs:
           set -- ${{ matrix.tests }}
           # Some tests take much longer than others. This is how many go in each part, so that all parts take about as long.
           case $1 in
-            light) export PWTEST_SHARD_WEIGHTS=23:22:26:28:55 ;;
-            heavy) export PWTEST_SHARD_WEIGHTS=21:13:9:16:8:3:7:11:10:9:6 ;;
-            speed) export PWTEST_SHARD_WEIGHTS=7:5:14:3 ;;
+            light) export PWTEST_SHARD_WEIGHTS=20:25:29:25:55 ;;
+            heavy) export PWTEST_SHARD_WEIGHTS=21:13:8:10:15:5:8:11:7:8:7 ;;
+            speed) export PWTEST_SHARD_WEIGHTS=7:5:8:9 ;;
           esac
           SHARD=$2 tests/run.sh $1
         env:
