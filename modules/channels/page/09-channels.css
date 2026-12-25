@@ -1,0 +1,312 @@
+/* TV Channels: the chosen program at the top, and the guide below it. */
+#lounge .l-channels {
+  position: absolute;
+  top: 88px;
+  left: 32px;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+#lounge .l-times button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lounge .l-times button + button {
+  margin-left: 4px;
+}
+#lounge .l-times button:first-child svg {
+  margin: 0 4px 0 -6px;
+}
+#lounge .l-times button:nth-child(3) svg {
+  margin: 0 -6px 0 4px;
+}
+#lounge .l-times button:disabled {
+  opacity: 0.45;
+}
+
+/* what is chosen: its height never changes, so the guide below it stays where it is */
+#lounge .l-program {
+  flex: none;
+  display: flex;
+  height: 262px;
+  margin: 14px 32px 16px 0;
+}
+#lounge .l-still-picture {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 440px;
+  height: 248px;
+  margin-right: 28px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(var(--shade), 0.74);
+  box-shadow: 0 14px 40px rgba(var(--shadow), 0.4);
+}
+#lounge .l-still-picture > svg {
+  opacity: 0.5;
+}
+#lounge .l-still-picture img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .l-program-words {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-program p,
+#lounge .l-program h2 {
+  text-shadow:
+    0 1px 2px rgba(var(--shadow), 0.7),
+    0 1px 14px rgba(var(--shadow), 0.8);
+}
+#lounge .l-when,
+#lounge .l-which,
+#lounge .l-program h2 {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lounge .l-when {
+  line-height: 26px;
+}
+#lounge .l-when b {
+  margin-right: 12px;
+  color: var(--acc);
+  font-weight: 700;
+}
+#lounge .l-program h2 {
+  font-family: var(--big);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 44px;
+}
+#lounge .l-which {
+  height: 26px;
+  line-height: 26px;
+  font-weight: 600;
+}
+#lounge .l-gone-by {
+  display: block;
+  height: 6px;
+  max-width: 560px;
+  margin: 8px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(var(--shade), 0.85);
+}
+#lounge .l-gone-by > i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+#lounge .l-plot {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: 50px;
+  max-width: 860px;
+  line-height: 25px;
+  overflow: hidden;
+}
+#lounge .l-program .acts {
+  flex-wrap: nowrap;
+  margin-top: 10px;
+}
+#lounge .l-program .acts button {
+  flex: none;
+  height: 56px;
+  border-radius: 28px;
+}
+#lounge .l-program .acts .play {
+  width: 250px;
+  padding: 0 14px;
+}
+#lounge .l-program .acts button:disabled {
+  opacity: 0.55;
+}
+
+/* the guide */
+#lounge .l-guide {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  padding: 0 8px 24px 0;
+}
+#lounge .l-hours,
+#lounge .l-channel {
+  display: flex;
+}
+#lounge .l-hours {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 40px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--deep);
+  font-weight: 600;
+  line-height: 40px;
+}
+#lounge .l-hours > b,
+#lounge .l-station {
+  flex: none;
+  width: 190px;
+  margin-right: 8px;
+}
+#lounge .l-hours > b {
+  padding-left: 16px;
+  font-weight: 700;
+}
+#lounge .l-hours > div,
+#lounge .l-lane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-hours span {
+  position: absolute;
+  top: 0;
+  padding-left: 12px;
+  white-space: nowrap;
+}
+#lounge .l-hours span::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+#lounge .l-now {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  margin: 0 0 -5px -7px;
+  background: var(--acc);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#lounge .l-channel {
+  height: 64px;
+  margin-bottom: 6px;
+}
+#lounge .l-station {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 0;
+  border-radius: 12px;
+  background: var(--sunk);
+  box-shadow: var(--sunk-edge);
+  font-weight: 600;
+  line-height: 1.2;
+}
+#lounge .l-station > b {
+  flex: none;
+  width: 48px;
+  color: var(--acc);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+#lounge .l-station > span {
+  min-width: 0;
+}
+#lounge .l-cell {
+  position: absolute;
+  top: 0;
+  height: 64px;
+  overflow: hidden;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.09)), rgba(var(--shade), 0.82);
+  box-shadow: var(--raised-edge);
+}
+#lounge .l-cell.l-on {
+  background: var(--raised);
+}
+#lounge .l-cell:hover:not(:disabled) {
+  background: var(--raised-more);
+}
+#lounge .l-cell:active:not(:disabled) {
+  box-shadow: var(--pressed-edge);
+}
+#lounge .l-cell.on,
+#lounge .l-card-row.on {
+  box-shadow:
+    inset 0 0 0 2.5px var(--acc),
+    inset 0 0 18px -4px var(--acc);
+}
+#lounge .l-cell:disabled {
+  opacity: 0.5;
+}
+/* Too narrow for words. */
+#lounge .l-thin {
+  padding: 0;
+}
+#lounge .l-thin > * {
+  visibility: hidden;
+}
+/* It began before what is shown, or goes on after it. */
+#lounge .l-begun {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+#lounge .l-goes {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.lounge-keys #lounge .l-cell:focus {
+  outline-offset: -4px;
+}
+#lounge .l-cell b,
+#lounge .l-cell span {
+  display: block;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  line-height: 1.35;
+}
+#lounge .l-cell b {
+  font-weight: 700;
+}
+#lounge .l-cell span {
+  font-size: 16px;
+}
+@media (max-width: 1300px) {
+  #lounge .app:not(.l-phone) .l-still-picture {
+    width: 300px;
+    height: 169px;
+  }
+  #lounge .app:not(.l-phone) .l-program .acts .play {
+    width: 220px;
+  }
+}
+/* On a low window the guide needs the room more than the description. */
+@media (max-height: 760px) {
+  #lounge .app:not(.l-phone) .l-program {
+    height: 206px;
+  }
+  #lounge .app:not(.l-phone) .l-plot {
+    display: none;
+  }
+  #lounge .app:not(.l-phone) .l-still-picture {
+    width: 338px;
+    height: 190px;
+  }
+}
+@media (max-width: 1020px) {
+  #lounge .app:not(.l-phone) .l-still-picture {
+    display: none;
+  }
+}

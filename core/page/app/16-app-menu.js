@@ -6,10 +6,10 @@ extend(
     // moves under the mouse. The menu counts every title, so keep the last drawing until something it shows has changed.
     side() {
       const s = this.chosen(),
-        now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.prefs, s.phone];
+        now = [s.data, s.stamp, s.marks, s.theme, s.kind, s.genre, s.picks, s.only, s.q, s.admin, s.curator, s.guide, s.prefs, s.phone];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
-      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.q || s.only);
+      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.guide || s.q || s.only);
       return h(
         'nav',
         {
@@ -37,7 +37,7 @@ extend(
       const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         all = every.filter((t) => this.inPicks(t, s.picks)),
-        quiet = s.q || s.curator || s.prefs || (s.only && !s.only.set);
+        quiet = s.q || s.curator || s.guide || s.prefs || (s.only && !s.only.set);
       const count = (kind) => all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0);
       const row = (kind, name, pic) => {
         const n = kind === 'sets' ? s.data.sets.size : count(kind);
@@ -89,6 +89,7 @@ extend(
             has(false) && row('series', 'Series', PARTS.series),
             row('saved', 'Favourites', PARTS.saved),
             s.data.sets.size > 0 && row('sets', 'Collections', PARTS.sets),
+            this.channelsRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
           libs.length > 1 && [
@@ -172,7 +173,7 @@ extend(
                 'aria-pressed': String(s.curator && !s.prefs),
                 onClick: () => {
                   this.curating.find = '';
-                  this.setState({ curator: true, prefs: false, open: null, q: '' });
+                  this.setState({ curator: true, guide: false, prefs: false, open: null, q: '' });
                 },
               },
               icon('curator'),

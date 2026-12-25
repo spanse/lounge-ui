@@ -29,7 +29,7 @@ extend(
       const s = this.chosen(),
         list = this.list(),
         found = s.data && this.finding(list),
-        listed = !!s.data && !s.open && !s.prefs && !s.curator,
+        listed = !!s.data && !s.open && !s.prefs && !s.curator && !s.guide,
         deep = this.deep(),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       const name = s.menu
@@ -42,7 +42,9 @@ extend(
             ? ''
             : s.curator
               ? 'Curator'
-              : this.heading();
+              : s.guide
+                ? 'TV Channels'
+                : this.heading();
       return h(
         'header',
         { class: 'l-top-bar' },
@@ -160,7 +162,7 @@ extend(
       const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         has = (film) => !s.data || every.some((t) => t.film === film),
-        quiet = s.menu || s.q || s.curator || s.prefs || (s.only && !s.only.set);
+        quiet = s.menu || s.q || s.curator || s.guide || s.prefs || (s.only && !s.only.set);
       const tabs = [
         ['all', 'All', 'Everything'],
         ['resume', 'Continue', 'Continue watching'],
@@ -191,7 +193,7 @@ extend(
           'button',
           {
             key: 'menu',
-            class: s.menu || inMenu || s.curator || s.prefs ? 'on' : '',
+            class: s.menu || inMenu || s.curator || s.guide || s.prefs ? 'on' : '',
             'aria-expanded': String(s.menu),
             onClick: () => this.setState({ menu: !s.menu }),
           },

@@ -10,6 +10,7 @@ extend(
       if (s.prefs) return ['prefs'];
       if (s.open) return ['title', s.open];
       if (s.curator) return ['curator'];
+      if (s.guide) return ['guide'];
       return ['list', [s.kind, s.genre, s.only && s.only.name, s.view].join('|')];
     }
     // How far down the menu a part of the library is. Collections and people opened from a list come after everything.
@@ -73,7 +74,7 @@ extend(
     // A search or a choice that finds nothing has a sound of its own, once the typing has stopped.
     hollow() {
       const s = this.state,
-        list = s.data && !s.open && !s.prefs && !s.curator && this.list(s),
+        list = s.data && !s.open && !s.prefs && !s.curator && !s.guide && this.list(s),
         now = list && !list.length && this.finding(list) !== 'people' ? [s.q.trim(), s.kind, s.genre].join('|') : null;
       if (now === this.hollowed) return;
       this.hollowed = now;
@@ -96,7 +97,7 @@ extend(
        entry in the history, which Back uses up. Jellyfin's router never hears of it. */
     deep() {
       const s = this.state;
-      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.q || s.only);
+      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.guide || s.q || s.only);
     }
     leaf() {
       if (window.jmpInfo || !this.visible() || this.unmarking) return;
@@ -134,6 +135,7 @@ extend(
       else if (s.prefs) this.setState({ prefs: false });
       else if (s.open) this.setState({ open: null });
       else if (s.curator) this.setState({ curator: false });
+      else if (s.guide) this.setState({ guide: false });
       else if (s.q) this.filter({ q: '' });
       else if (s.only) this.leave();
       else return false;
