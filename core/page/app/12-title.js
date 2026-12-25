@@ -235,7 +235,7 @@ class Title extends Component {
   }
   openedEpisode() {
     const { opened, eps } = this.state,
-      { userId, stamp } = this.props,
+      { userId, stamp, ultra } = this.props,
       e = opened && (eps || []).find((x) => x.Id === opened);
     return (
       e &&
@@ -244,6 +244,7 @@ class Title extends Component {
         e,
         userId,
         stamp,
+        ultra,
         pic: this.epPic(e, 800),
         small: this.epPic(e),
         onReady: () => this.showEpisode(),

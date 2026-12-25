@@ -39,6 +39,21 @@ test.describe('on a computer', () => {
     await lounge.root.locator('.tabs').getByRole('button', { name: 'More...' }).click();
     await expect(lounge.root.locator('.tabs .l-tab')).toHaveText(['Episodes', 'Cast', 'More like this']);
   });
+
+  test('leaves only Play in an opened episode that was stopped halfway', async ({ lounge }) => {
+    const { find } = await library();
+    await change(find('Slate S01E01'), { PlaybackPositionTicks: 2e7 });
+    await lounge.open();
+    await lounge.openTitle('Slate');
+    await lounge.root
+      .getByRole('button', { name: /^Open Slate/ })
+      .first()
+      .click();
+    const episode = lounge.root.locator('.l-episode');
+    // Whatever can be left out is known by the time the story is there.
+    await expect(episode.locator('.l-story')).toBeVisible();
+    await expect(buttons(lounge, '.l-episode .l-screen')).toHaveText([/^Resume/]);
+  });
 });
 
 test.describe('in the settings', () => {
