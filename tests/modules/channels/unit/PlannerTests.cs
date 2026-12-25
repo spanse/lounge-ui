@@ -210,6 +210,21 @@ public class PlannerTests
     [InlineData("TV-14", false)]
     public void Knows_what_is_rated_for_adults(string rating, bool adult) => Assert.Equal(adult, Ratings.Adult(rating));
 
+    // An A is for all ages in Spain, and for adults in India. Jellyfin knows which one it is.
+    [Theory]
+    [InlineData("A", 0, true, false)]
+    [InlineData("A", 18, false, true)]
+    [InlineData("FSK-16", 16, false, true)]
+    [InlineData("MA15+", 15, false, true)]
+    [InlineData("GB-15", 15, false, false)]
+    [InlineData("Livre", 0, true, false)]
+    public void Goes_by_the_age_that_Jellyfin_knows(string rating, int age, bool young, bool adult)
+    {
+        var film = Film(100, rating, 2000, "Family");
+        film = film with { Facts = film.Facts with { Age = age } };
+        Assert.Equal((young, adult), (film.Young, film.Adult));
+    }
+
     [Fact]
     public void Takes_Japanese_animation_for_anime()
     {

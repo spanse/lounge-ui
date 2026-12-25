@@ -15,12 +15,25 @@ const film = { Start: at - 30 * M, End: at + 60 * M, Item: 'a', Name: 'Amber', Y
   hidden = { Start: at + 180 * M, End: at + 240 * M },
   channel = { Programs: [film, episode, hidden] };
 
-test('gives each program the width of its time', () => {
-  const seen = plain(lane(channel, at, 120 * M)).map(({ p, ...place }) => place);
-  assert.deepEqual(seen, [
-    { left: 0, wide: 50, begun: true, goes: false },
-    { left: 50, wide: 50, begun: false, goes: true },
+test('gives each program the width of its time, and puts its words where they can be read', () => {
+  const places = (...a) => plain(lane(channel, ...a)).map(({ p, ...place }) => place);
+  assert.deepEqual(places(at, 120 * M), [
+    // It began half an hour ago: its words start a third along, and have the rest of it.
+    { left: -25, wide: 75, words: (1 / 3) * 100, room: (60 / 90) * 100 },
+    { left: 50, wide: 100, words: 0, room: 50 },
   ]);
+  // While the guide slides from there to half an hour later, everything that passes by is there. Nothing changes its width.
+  const later = at + 60 * M,
+    sliding = places(later, 120 * M, { from: at, until: later + 120 * M, was: at });
+  assert.deepEqual(
+    sliding.map((x) => x.wide),
+    [75, 100],
+  );
+  assert.deepEqual(
+    sliding.map((x) => Math.round(x.room)),
+    [67, 100],
+    'as much room as they had, or will have',
+  );
 });
 
 test('knows what is on, and what follows', () => {

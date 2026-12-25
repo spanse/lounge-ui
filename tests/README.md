@@ -126,10 +126,12 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 |---|---|
 | [unit/PlannerTests.cs](modules/channels/unit/PlannerTests.cs) | What airs when: no gaps, themes, episodes in order, ratings, repeats, and which titles fit a channel |
 | [unit/DynamicTests.cs](modules/channels/unit/DynamicTests.cs) | Which channels small, medium and large libraries get, and that they stay |
+| [unit/CollectionsTests.cs](modules/channels/unit/CollectionsTests.cs) | The channels of 11 very different collections, such as only anime, only old films or 10,000 titles. Genres in other languages, later years, and the lists of ideas |
+| [unit/ViewingsTests.cs](modules/channels/unit/ViewingsTests.cs) | Which reports from a player are about a channel, in whichever order they come |
 | [unit/PreviewTests.cs](modules/channels/unit/PreviewTests.cs) | What ffmpeg is told for the preview |
 | [unit/TracksTests.cs](modules/channels/unit/TracksTests.cs) | Which audio and subtitles a program starts with |
 | [unit/page.test.mjs](modules/channels/unit/page.test.mjs) | Where programs stand in the guide, and what is said about them |
-| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, its preview, joining a channel partway, its simple player, what is remembered of it, and phones |
+| [container/channels.spec.js](modules/channels/container/channels.spec.js) | The guide for each account, that it slides without changing sizes, its preview, joining a channel partway, its simple player, what is remembered of it, and phones |
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
 

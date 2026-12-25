@@ -53,7 +53,7 @@ public class DynamicTests
     private static (List<(Channel Channel, List<Title> Titles)> Themed, List<(Channel Channel, List<Title> Titles)> Made) For(List<Title> library, IReadOnlyList<Shown>? before = null)
     {
         var themed = Lineup.For(library, _june);
-        return (themed, Dynamic.For(library, themed, before ?? []));
+        return (themed, Dynamic.For(library, themed, before ?? [], _june.Year));
     }
 
     private static List<Shown> Kept(List<(Channel Channel, List<Title> Titles)> made) => [.. made.Select(m => new Shown(m.Channel.Key, m.Channel.Number, m.Channel.Name, m.Channel.About))];
