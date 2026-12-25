@@ -104,7 +104,7 @@ class Episode extends Component {
             this.facts().map(([n, v]) => h('div', { key: n }, h('dt', null, n), h('dd', null, v))),
           ),
           !missing && h('div', { class: 'choices' }, choices(info)),
-          h('p', { class: 'l-plot' }, info.Overview || e.Overview || 'No description.'),
+          h(About, { text: info.Overview || e.Overview }),
           h(
             'dl',
             { class: 'l-credits' },

@@ -1,7 +1,7 @@
 // A title's own page: what can be done with a film, a series and an episode.
 import { ADMIN, call, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
-import { change, data, library } from '../../support/library.js';
+import { change, data, library, longStory } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
 const more = (lounge) => lounge.root.getByRole('group', { name: 'More for this title' });
@@ -85,6 +85,36 @@ test('opens an episode under its row, and closes it', async ({ lounge }) => {
   await expect(opened).toHaveCount(0);
   await expect(go).toHaveAttribute('aria-expanded', 'false');
 });
+
+for (const [where, viewport] of [
+  ['a computer', { width: 1600, height: 900 }],
+  ['a low window', { width: 1280, height: 720 }],
+])
+  test('opens the rest of the description of an episode on ' + where, async ({ lounge, page }) => {
+    await page.setViewportSize(viewport);
+    const story = await longStory(page, (await library()).episodes[0]);
+    await lounge.open();
+    await lounge.openTitle('Slate');
+    await lounge.root.locator('.rail .ep .go').first().click();
+    const opened = lounge.root.locator('.l-episode'),
+      text = opened.getByText(story),
+      cut = () => text.evaluate((p) => p.scrollHeight > p.clientHeight + 2);
+    await expect(text).toBeVisible();
+    expect(await cut()).toBe(true);
+    await opened.getByRole('button', { name: 'Read more' }).click();
+    await expect(opened.getByRole('button', { name: 'Show less' })).toBeVisible();
+    expect(await cut()).toBe(false);
+    // What is below makes room for it.
+    await expect
+      .poll(async () => {
+        const [p, below] = [await text.boundingBox(), await opened.locator('.l-credits').boundingBox()];
+        return below.y - p.y - p.height;
+      })
+      .toBeGreaterThanOrEqual(0);
+    await opened.getByRole('button', { name: 'Show less' }).click();
+    await expect(opened.getByRole('button', { name: 'Read more' })).toBeVisible();
+    expect(await cut()).toBe(true);
+  });
 
 test('adds a film to a new playlist', async ({ lounge }) => {
   await lounge.open();
