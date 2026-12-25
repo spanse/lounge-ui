@@ -137,18 +137,19 @@ The container tests add a library of their own that is long enough for a channel
 
 - **Every worker has a demo server of its own**, so a test can change whatever it likes there. `WORKERS` is how many there are. Without it there is one for each core, and at most four. The speed tests have half of that.
 - A file whose tests share something that takes a while to make, such as the channels, stays on one worker: `test.describe.configure({ mode: 'default' })`.
-- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/9 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
+- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/5 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
 - **The moving background is off**, because without a graphics card the processor draws it and everything else waits. A test that is about it, or about what is in front of it, asks for it with `test.use({ moving: true })`.
 - **Files that need much of the processor are named in [playwright.config.js](playwright.config.js)**, and only two of their tests run at once. `tests/run.sh heavy` runs those, and `tests/run.sh light` the others.
 
 ## The demo server
 
-`support/demo.sh start` makes a new Jellyfin with short films of plain colour, and `demo.sh stop` removes it. It never touches another server. The test themes are in [modules/themes/container/fixtures](modules/themes/container/fixtures).
+`support/demo.sh start` makes a new Jellyfin with short films of plain colour. [support/setup.js](support/setup.js) gives it accounts and a library, keeps that in `tests/.server`, and makes a copy of it with Lounge for each worker. `demo.sh stop` removes them. It never touches another server. The test themes are in [modules/themes/container/fixtures](modules/themes/container/fixtures).
 
 | To | Use |
 |---|---|
 | Keep the server after the tests | `KEEP=1 tests/run.sh container`, then open `http://localhost:8199`. The account and its password are in `support/server.js` |
 | Run some of the tests again | `cd tests && npx playwright test --project=light -g "phone"` |
+| Use the accounts and library of the last time | `KEPT=1 tests/run.sh container`, with the same version of Jellyfin. Saves about 15 seconds. GitHub does this too |
 | Test another version of Jellyfin | `JELLYFIN=12.0 tests/run.sh container` |
 
 ## Adding a test

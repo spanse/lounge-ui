@@ -110,7 +110,7 @@ test('shows only the background, with its credit and the arrow keys', async ({ l
     first = await name.textContent();
   await page.keyboard.press('ArrowRight');
   await expect(name).not.toHaveText(first);
-  await placard.getByRole('button', { name: 'Previous' }).click();
+  await page.keyboard.press('ArrowLeft');
   await expect(name).toHaveText(first);
   await page.keyboard.press('Escape');
   await expect(placard).toHaveCount(0);
