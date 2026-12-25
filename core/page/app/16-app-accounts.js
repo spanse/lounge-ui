@@ -104,8 +104,8 @@ extend(
         account.take(userId, now);
         const kept = saved.read(userId);
         if (
-          JSON.stringify(packed({ ...USUAL, ...fitting({ ...kept, themes: kept.subjects }), theme: kept.theme })) !==
-          JSON.stringify(packed({ ...fitting(this.state), theme: this.state.theme }))
+          JSON.stringify(packed({ ...USUAL, ...fitting({ ...kept, themes: kept.subjects }), ...habits(kept), theme: kept.theme })) !==
+          JSON.stringify(packed({ ...fitting(this.state), ...habits(this.state), theme: this.state.theme }))
         )
           this.dress(kept.theme || account.first, kept, {});
       } catch (e) {
@@ -156,6 +156,7 @@ extend(
         if (this.gone) return;
       }
       const { now, looks } = kept ? resumed(next, kept) : changed(look, next, id, this.state);
+      if (kept) Object.assign(now, habits(kept));
       wear(next);
       this.heed(now);
       this.reading = !!kept;

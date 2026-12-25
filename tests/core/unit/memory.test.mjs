@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ROOT, everything, run } from '../../support/scripts.mjs';
 
-const { SHARED, DRESS, USUAL, KEPT, fitting, packed, local } = run(
+const { SHARED, DRESS, USUAL, KEPT, fitting, habits, packed, local } = run(
   ['core/page/sounds.js', ...everything()],
-  'SHARED DRESS USUAL KEPT fitting packed local',
+  'SHARED DRESS USUAL KEPT fitting habits packed local',
 );
 // The same with a server that answers, and what the browser has kept.
 const memory = (server, kept = {}) =>
@@ -20,6 +20,14 @@ test('takes only values that Lounge knows', () => {
     {},
   );
   assert.deepEqual(Object.keys(plain(fitting(USUAL))).sort(), Object.keys(DRESS).sort(), 'every setting has a usual value that fits');
+});
+
+test('leaves out double clicks until told otherwise, and ignores a time out of bounds', () => {
+  assert.deepEqual(plain(habits({})), { single: true, wait: 200 });
+  assert.deepEqual(plain(habits({ single: false, wait: 1000 })), { single: false, wait: 1000 });
+  assert.deepEqual(plain(habits({ single: 0, wait: 60000 })), { single: true, wait: 200 });
+  assert.deepEqual(plain(habits({ wait: 100 })), { single: true, wait: 200 });
+  for (const k of ['single', 'wait']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
 });
 
 test('gives the subjects the name they have on the server', () => {
@@ -89,6 +97,14 @@ test('takes over what the server has, and keeps what belongs to the device', () 
   assert.deepEqual(plain(saved.read('ada')), { sort: 'Year', view: 'List', theme: 'default', subjects: ['space'] });
   kept['lounge-ada'] = '{ damaged';
   assert.deepEqual(plain(saved.read('ada')), {});
+});
+
+test('does not take a habit for chosen when the server does not have it', () => {
+  const { account, saved } = memory({}, { 'lounge-ada': JSON.stringify({ sort: 'Year', single: false, wait: 500 }) });
+  account.take('ada', { Stamp: 1, Settings: { theme: 'default' } });
+  assert.deepEqual(plain(saved.read('ada')), { sort: 'Year', theme: 'default' });
+  account.take('ada', { Stamp: 2, Settings: { theme: 'default', single: false } });
+  assert.deepEqual(plain(saved.read('ada')), { sort: 'Year', theme: 'default', single: false });
 });
 
 test('gives the server its first copy from the device', () => {
