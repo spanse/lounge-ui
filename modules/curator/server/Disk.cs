@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -22,6 +23,9 @@ public partial class Disk
 
     [GeneratedRegex(@"(^|[ ._-])sample([ ._-]|$)", RegexOptions.IgnoreCase)]
     private static partial Regex Sample();
+
+    // Files that were found to be complete, with their size and date, so that none is read twice.
+    private static readonly ConcurrentDictionary<(string Path, long Bytes, DateTime Written), bool> _whole = new();
 
     /// <summary>Gets a value for every file seen, by full path.</summary>
     public HashSet<string> Files { get; } = new(StringComparer.Ordinal);
@@ -88,6 +92,12 @@ public partial class Disk
             else if (_video.Contains(f.Extension))
             {
                 hasVideo |= known.Contains(f.FullName);
+                if (HasHoles(f))
+                {
+                    Unfinished.Add((root, top, f.FullName, Size(f)));
+                    continue;
+                }
+
                 // A file from the last hour may still be on its way in.
                 if (!known.Contains(f.FullName) && !ExtraName().IsMatch(name) && !(Sample().IsMatch(name) && Size(f) < 500_000_000) && DateTime.UtcNow - f.LastWriteTimeUtc > TimeSpan.FromHours(1))
                 {
@@ -121,6 +131,53 @@ public partial class Disk
                 Files.Add(d.FullName);
                 Walk(d, root, top.Length > 0 ? top : d.FullName, known, inDisc || known.Contains(folder.FullName), stop);
             }
+        }
+    }
+
+    /// <summary>
+    /// Whether a video is still being downloaded. Many programs give a file its full size and its own name at the start, and
+    /// fill it in no fixed order, so what has not arrived is empty. Only large files from the last days are looked at, in a few places.
+    /// </summary>
+    private static bool HasHoles(FileInfo f)
+    {
+        const int Places = 32, Small = 4096, Large = 65536;
+        try
+        {
+            // Discs have empty stretches of their own.
+            if (f.Length < 50_000_000 || f.Extension.Equals(".iso", StringComparison.OrdinalIgnoreCase) || DateTime.UtcNow - f.LastWriteTimeUtc > TimeSpan.FromDays(3))
+            {
+                return false;
+            }
+
+            var key = (f.FullName, f.Length, f.LastWriteTimeUtc);
+            if (_whole.ContainsKey(key))
+            {
+                return false;
+            }
+
+            using var file = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1);
+            var bytes = new byte[Large];
+            bool Empty(long at, int count)
+            {
+                file.Position = at;
+                return file.ReadAtLeast(bytes.AsSpan(0, count), count, false) == count && !bytes.AsSpan(0, count).ContainsAnyExcept((byte)0);
+            }
+
+            for (var i = 0; i < Places; i++)
+            {
+                var at = (f.Length - Large) / (Places - 1) * i;
+                if (Empty(at, Small) && Empty(at, Large))
+                {
+                    return true;
+                }
+            }
+
+            _whole[key] = true;
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

@@ -9,11 +9,11 @@ Curator lists what is missing or wrong in the library. It is a page for administ
 | Missing episodes, films and specials | What a source lists and the library does not have |
 | Coming soon | Announced episodes in the next 90 days, and films in the next 12 months |
 | On Disk & Not In Library | Archives that were not extracted, videos that Jellyfin skipped, and discs |
-| Unidentified & Misidentified | Titles with no match, or with a match that does not fit the file's name, length or numbers |
-| Missing details, Missing artwork | No description, episode number or poster |
+| Unidentified & Misidentified | Titles with no match, or with a match that does not fit the file's name, year, length or numbers. Episodes under the wrong season |
+| Missing details, Missing artwork | No description, episode number or poster, or a file name shown as the title |
 | No English audio, No English subtitles | Also files whose label is missing or looks wrong |
 | Low resolution, Duplicates | Below 720p, and more than one file for the same title |
-| Other problems | Unreadable files, unfinished downloads, files that are gone |
+| Other problems | Unreadable files, unfinished downloads (also those that already have their full size), files that are gone |
 | Could Not Check | Titles that a check had to skip, and why |
 
 - **Unconfirmed** marks a finding from a rule that can be wrong.
@@ -53,6 +53,8 @@ After each library scan, once a day when the page is opened, or with **Check aga
 ## Limits
 
 It cannot tell whether a dub or subtitle exists anywhere, whether a poster shows the right film, or what language an unlabelled track is in.
+
+Unfinished downloads are found by reading a little of each large video from the last 3 days, once. One that is nearly complete can be missed.
 
 ## Folders in Docker
 

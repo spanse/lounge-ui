@@ -25,11 +25,13 @@
   "match-numbers",
   "match-misread",
   "match-seasons",
+  "match-filed",
   "match-clash",
   "match-shift",
   "match-titles",
   "details-about",
   "details-number",
+  "details-filename",
   "artwork-none",
   "artwork-frame",
   "artwork-seasons",
@@ -53,5 +55,6 @@
   "unchecked-shows",
   "unchecked-films",
   "unchecked-numbers",
-  "unchecked-misread"
+  "unchecked-misread",
+  "unchecked-unnumbered"
 ]

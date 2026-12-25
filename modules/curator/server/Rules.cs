@@ -23,6 +23,10 @@ public static partial class Rules
     [GeneratedRegex(@"(?<!\d)(19[1-9]\d|20[0-4]\d)(?!\d|[pi]\b)")]
     private static partial Regex Year();
 
+    // A collection sorted by year, such as "1970 - The Aristocats".
+    [GeneratedRegex(@"^(19[1-9]\d|20[0-4]\d) *- *(?=[\p{L}\p{N}])")]
+    private static partial Regex LeadingYear();
+
     [GeneratedRegex(@"(?<![\p{L}\p{N}])s(\d{1,2})[ ._-]*e(\d{1,4})", RegexOptions.IgnoreCase)]
     private static partial Regex Code();
 
@@ -98,7 +102,7 @@ public static partial class Rules
     /// <summary>The part of a file or folder name that is the title: everything before the year or the release details.</summary>
     public static string CleanName(string name)
     {
-        var spaced = name.Replace('.', ' ').Replace('_', ' ');
+        var spaced = YearFirst(name)?.Title ?? name.Replace('.', ' ').Replace('_', ' ');
         var end = spaced.Length;
         foreach (var m in new[] { Release().Match(spaced), Year().Match(spaced) })
         {
@@ -110,6 +114,19 @@ public static partial class Rules
         }
 
         return spaced[..end].Trim(' ', '-');
+    }
+
+    /// <summary>The year a name starts with and what follows it, as in "1970 - The Aristocats". Not for "1917 - 1080p" or "1917 - Extras (2019)".</summary>
+    public static (int Year, string Title)? YearFirst(string name)
+    {
+        var spaced = name.Replace('.', ' ').Replace('_', ' ');
+        if (LeadingYear().Match(spaced) is not { Success: true } m || Years(name).Length > 1)
+        {
+            return null;
+        }
+
+        var rest = spaced[m.Length..];
+        return Release().Match(rest) is { Success: true, Index: 0 } ? null : (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), rest);
     }
 
     public static int[] Years(string name) => Year().Matches(name).Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
@@ -175,6 +192,33 @@ public static partial class Rules
         var title = (tag.Success ? spaced[..tag.Index] : spaced).Trim(' ', '-');
         return Squash(title).Length >= 4 && title.Any(char.IsLetter) && !_notTitles.Contains(Squash(title)) ? title : null;
     }
+
+    /// <summary>
+    /// The episode title in a name that has only a number after the show, such as "Show.01.The.Title.1080p". Without the
+    /// show's name in front, a number could be anything.
+    /// </summary>
+    public static string? TitleAfterShow(string file, string show)
+    {
+        var words = Words(CleanName(Path.GetFileNameWithoutExtension(file)));
+        var name = Words(show);
+        return words.Count > name.Count + 1 && name.Count > 0 && words.Take(name.Count).SequenceEqual(name) && words[name.Count] is { Length: < 4 } n && n.All(char.IsDigit)
+            ? string.Join(' ', words.Skip(name.Count + 1)) : null;
+    }
+
+    /// <summary>The show a file says it is from: what stands before its episode code. Null if there is no code, or nothing before it.</summary>
+    public static string? ShowInFile(string file)
+    {
+        var name = Path.GetFileName(file);
+        return Code().Match(name) is { Success: true, Index: > 0 } m && CleanName(name[..m.Index]) is { Length: > 2 } show ? show : null;
+    }
+
+    /// <summary>The years in the name of a show's file or folder. A year after the episode code belongs to the episode's title.</summary>
+    public static int[] ShowYears(string name, string show)
+        => Years(Code().Match(name) is { Success: true } m ? name[..m.Index] : name).Where(y => !Words(show).Contains(y.ToString(CultureInfo.InvariantCulture))).ToArray();
+
+    /// <summary>Whether a title is only the file's name, or the name of another release of it.</summary>
+    public static bool IsFileName(string? title, string file)
+        => !string.IsNullOrEmpty(title) && (CodeInFile(title) is not null || (Release().IsMatch(title) && Squash(title) == Squash(Path.GetFileNameWithoutExtension(file))));
 
     /// <summary>The number counted from the first season, in a name like "Show - S02E01 - 021 - Title".</summary>
     public static int? AbsoluteInFile(string file) => Absolute().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
@@ -285,10 +329,16 @@ public static partial class Rules
     /// <summary>Judges a match by the year and words in its own file and folder names. Null if it looks right.</summary>
     public static Mismatch? FilmMismatch(string title, string? original, int? year, string file, string? folder)
     {
+        // A folder named after a year or a decade says nothing about the film.
+        if (folder is not null && LeadingYearOnly(folder))
+        {
+            folder = null;
+        }
+
         // The file name decides. The folder only helps out, as it can hold several films.
         foreach (var name in new[] { file, folder })
         {
-            var years = name is null ? [] : Years(name).Where(y => !Words(title).Contains(y.ToString(CultureInfo.InvariantCulture))).ToArray();
+            var years = name is null ? [] : YearFirst(name) is { } first ? [first.Year] : Years(name).Where(y => !Words(title).Contains(y.ToString(CultureInfo.InvariantCulture))).ToArray();
             if (years.Length == 0 || year is null)
             {
                 continue;
@@ -314,10 +364,12 @@ public static partial class Rules
         }
 
         // A short name buried inside a much longer title, such as a wrestling video that mentions the film's name.
-        var first = CleanName(names[0]);
-        List<string> have = Words(first), shown = Words(title);
-        return have.Count > 1 && shown.Count >= have.Count + 4 && !Squash(title).StartsWith(Squash(first), StringComparison.Ordinal) ? new Mismatch(Titled(names[0]), false) : null;
+        var clean = CleanName(names[0]);
+        List<string> have = Words(clean), shown = Words(title);
+        return have.Count > 1 && shown.Count >= have.Count + 4 && !Squash(title).StartsWith(Squash(clean), StringComparison.Ordinal) ? new Mismatch(Titled(names[0]), false) : null;
     }
+
+    private static bool LeadingYearOnly(string name) => Year().Match(name) is { Success: true, Index: 0 } m && name[m.Length..].Trim('s', ' ').Length == 0;
 
     /// <summary>A file name as a title and year, without the release details.</summary>
     public static string Titled(string name)

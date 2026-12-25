@@ -25,6 +25,8 @@
 - The plugin's settings can no longer be saved when they could not be loaded. That would have taken Lounge away from everyone.
 - **Curator** finds archives that are not extracted when their parts are numbered from `part01`. It missed them before.
 - **Curator** no longer takes files with the same number for copies when the titles in their names are different.
+- **Curator finds more wrong matches.** It tells shows with the same name apart by the year in the folders and files below, understands names that start with the year such as `1970 - The Aristocats`, and says what to call a film that has no match. It no longer lists every episode as missing when the show itself is wrong or its files have no numbers.
+- **Curator** also finds episodes under the wrong season, file names shown as titles, and downloads that are not finished although they have their full size and name.
 - **Sorting, and switching between categories, libraries, genres and collections, is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
 - **Buttons no longer look like information.** Buttons are light and raised, and panels with information are dark and flat.
 - **Sliders have a handle to hold.** It lights up, grows while it is held, and makes a sound at every step.

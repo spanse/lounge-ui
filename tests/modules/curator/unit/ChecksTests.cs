@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Jellyfin.Plugin.Lounge.Curator;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Entities;
 using Xunit;
 
@@ -121,6 +122,16 @@ public sealed class ChecksTests : IDisposable
                 l.Episode(show, 2, n, folder: "Season 03");
             }
         },
+        ["match-filed"] = l =>
+        {
+            // The season folders are in the folder of the download, which was taken for season 1.
+            var show = l.Show("Slate", 2, 2);
+            l.Fill(show);
+            foreach (var e in l.Episodes(show).Where(e => e.ParentIndexNumber == 2))
+            {
+                e.SeasonId = l.Seasons(show).First(s => s.IndexNumber == 1).Id;
+            }
+        },
         ["match-clash"] = l =>
         {
             var show = l.Show("Slate", 4);
@@ -148,6 +159,12 @@ public sealed class ChecksTests : IDisposable
             var show = l.Show("Slate", 2);
             l.Fill(show);
             l.Episode(show, 1, null, "Slate Interview.mkv");
+        },
+        ["details-filename"] = l =>
+        {
+            var show = l.Show("Slate", 2);
+            l.Fill(show, (1, 2));
+            l.Episode(show, 1, 2, "Slate.S01E02.1080p.WEB.mkv", "Slate.S01E02.1080p.WEB");
         },
         ["artwork-none"] = l => l.Film("Cobalt", 2021).ImageInfos = [],
         ["artwork-frame"] = l => l.Film("Cobalt", 2021).ImageInfos[0].Width = 900,
@@ -216,6 +233,14 @@ public sealed class ChecksTests : IDisposable
                 l.Episode(show, 1, n, $"Slate S01E{n:00} Another Story Entirely.mkv", "Another Story Entirely");
                 l.Episode(show, 1, n, $"Slate S01E{n:00} Some Different Tale.mkv", "Some Different Tale");
             }
+        },
+        ["unchecked-unnumbered"] = l =>
+        {
+            var show = l.Show("Slate", 3);
+            foreach (var name in new[] { "First", "Second", "Third" })
+            {
+                l.Episode(show, 1, null, $"Slate {name}.mkv");
+            }
         }
     };
 
@@ -228,6 +253,7 @@ public sealed class ChecksTests : IDisposable
         ["subtitles-stranded"] = ["audio-none"],
         ["subtitles-partial"] = ["audio-none"],
         ["unchecked-misread"] = ["match-clash"],
+        ["unchecked-unnumbered"] = ["details-number"],
         ["duplicates-differ"] = ["match-name"]
     };
 
@@ -361,6 +387,120 @@ public sealed class ChecksTests : IDisposable
         _library.Tmdb.Others["tt0001"] = Library.Id(film);
         film.ProviderIds = new() { ["Imdb"] = "tt0001" };
         Assert.Empty((await _library.Check()).Findings);
+    }
+
+    /* the wrong title */
+    // A show without a year in its own folder, and the year in the folder of the download, as most downloads have it.
+    private Series Undated(int year, Func<int, string> file, int seasons = 1)
+    {
+        var show = _library.Show("Slate", Enumerable.Repeat(4, seasons).ToArray());
+        show.Path = _library.Full("Shows/Slate");
+        foreach (var n in Enumerable.Range(1, 4))
+        {
+            _library.Episode(show, seasons, null, file(n), folder: $"Slate.{year}.S0{seasons}.1080p.WEB");
+        }
+
+        return show;
+    }
+
+    [Fact]
+    public async Task Tells_shows_with_the_same_name_apart_by_the_year_in_a_folder_below()
+    {
+        string[] titles = ["Blood and Duty", "The Silent City", "Trail of Blood", "Awakenings"];
+        Undated(2021, n => $"Slate.0{n}.{titles[n - 1].Replace(' ', '.')}.1080p.WEB.mkv");
+        var findings = (await _library.Check()).Findings;
+        var f = Assert.Single(findings, f => f.Kind == Kind.Match);
+        Assert.Equal([new Part("Shown as", "Slate (2015)"), new Part("File name", "Slate (2021)")], f.Parts);
+        Assert.False(f.Unsure);
+        Assert.Equal(4, f.Count);
+        // Nothing is missing from a show that these files are not from.
+        Assert.DoesNotContain(findings, f => f.Kind is Kind.Episodes or Kind.Specials);
+        Assert.Contains(findings, f => Name(f) == "unchecked-numbers");
+    }
+
+    [Fact]
+    public async Task Is_not_sure_when_only_the_year_differs()
+    {
+        Undated(2021, n => $"Slate.0{n}.1080p.WEB.mkv");
+        Assert.True((await Only(Kind.Match)).Unsure);
+    }
+
+    [Fact]
+    public async Task Accepts_the_year_of_a_later_season()
+    {
+        Undated(2019, n => $"Slate.0{n}.1080p.WEB.mkv", 5);
+        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Match);
+    }
+
+    [Fact]
+    public async Task Accepts_the_year_of_a_release_when_the_titles_fit()
+    {
+        Undated(2023, n => $"Slate.0{n}.{Library.Title(1, n)}.1080p.WEB.mkv");
+        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Match);
+    }
+
+    [Fact]
+    public async Task Doubts_a_film_that_was_named_after_the_year_in_front_of_its_title()
+    {
+        _library.Film("1970", 2021, "Films/Collection/1970/1970 - The Quiet Harbour.avi");
+        var f = await Only(Kind.Match);
+        Assert.Equal([new Part("Shown as", "1970 (2021)"), new Part("File name", "The Quiet Harbour (1970)")], f.Parts);
+        Assert.False(f.Unsure);
+    }
+
+    [Fact]
+    public async Task Says_what_to_call_a_film_without_a_match_and_nothing_that_follows_from_it()
+    {
+        var film = _library.Film("Quiet Harbour", 1995, "Films/Collection/1995 - Quiet Harbour.avi");
+        film.ProviderIds.Clear();
+        film.ImageInfos = [];
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal([new Part("File", "1995 - Quiet Harbour.avi"), new Part("Rename to", "Quiet Harbour (1995)")], f.Parts);
+        Assert.EndsWith("Quiet%20Harbour", Assert.Single(f.Links).Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Says_what_the_files_call_a_show_without_a_match()
+    {
+        var show = _library.Show("Slate", 3);
+        show.ProviderIds.Clear();
+        foreach (var n in Enumerable.Range(1, 3))
+        {
+            _library.Episode(show, 1, n, $"The.Slate.Diaries.S01E0{n}.mkv");
+        }
+
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Contains(new Part("File name", "The Slate Diaries"), f.Parts);
+    }
+
+    [Fact]
+    public async Task Finds_episodes_in_a_season_without_a_number()
+    {
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        var season = _library.Seasons(show).Single();
+        (season.Name, season.IndexNumber, season.ImageInfos) = ("Slate 1080p", null, []);
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal("match-filed", Name(f));
+        Assert.Equal([new Part("Season 1", "under Slate 1080p, 2 files")], f.Parts);
+    }
+
+    [Fact]
+    public async Task Leaves_specials_with_the_season_they_are_kept_in()
+    {
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        _library.Episode(show, 1, 1, "Slate S00E01.mkv").ParentIndexNumber = 0;
+        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Match);
+    }
+
+    [Fact]
+    public async Task Calls_a_film_that_is_still_coming_in_unfinished_and_not_unreadable()
+    {
+        var film = _library.Film("Cobalt", 2021);
+        _library.Touch("Films/Cobalt (2021)/Cobalt (2021).mkv", 80_000_000);
+        _library.Streams(film).RemoveAt(0);
+        Assert.Equal(["other-parts"], (await _library.Check()).Findings.Select(Name));
     }
 
     /* sources */

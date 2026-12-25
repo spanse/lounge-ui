@@ -37,7 +37,7 @@ public sealed class DiskTests : IDisposable
     public void Lists_a_video_that_the_library_does_not_have()
     {
         var known = File("Amber/Amber.mkv");
-        File("Cobalt/Cobalt.mkv", 2_500_000_000);
+        File("Cobalt/Cobalt.mkv", 2_500_000_000, 24 * 7);
         File("Cobalt/Cobalt.nfo");
         var found = Assert.Single(Read(known).Unlisted);
         Assert.Equal((Path.Combine(_root, "Cobalt"), Path.Combine(_root, "Cobalt/Cobalt.mkv")), (found.Top, found.Path));
@@ -92,6 +92,24 @@ public sealed class DiskTests : IDisposable
         File("Amber/Amber.mkv.part");
         File("Cobalt/Cobalt.mkv.!qB");
         Assert.Equal(2, Read().Unfinished.Count);
+    }
+
+    // A download that has its full size and own name from the start, with a part of it still empty.
+    [Theory]
+    [InlineData(0.0, false)]
+    [InlineData(0.2, true)]
+    [InlineData(0.9, true)]
+    public void Finds_a_video_with_parts_that_have_not_arrived(double empty, bool unfinished)
+    {
+        var path = File("Amber/Amber.mkv", 60_000_000);
+        var bytes = new byte[60_000_000];
+        new Random(1).NextBytes(bytes);
+        bytes.AsSpan(10_000_000, (int)(empty * 50_000_000)).Clear();
+        System.IO.File.WriteAllBytes(path, bytes);
+        System.IO.File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-2));
+        var disk = Read();
+        Assert.Equal(unfinished ? 1 : 0, disk.Unfinished.Count);
+        Assert.Equal(unfinished ? 0 : 1, disk.Unlisted.Count);
     }
 
     [Fact]

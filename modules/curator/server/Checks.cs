@@ -25,6 +25,11 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     // How many numbers of a show are claimed by files that hold different episodes.
     private readonly Dictionary<Show, int> _misread = [];
     private readonly HashSet<Guid> _mismatched = [];
+    // Matched to a show from another year.
+    private readonly HashSet<Guid> _otherYear = [];
+
+    // Downloads that are still coming in, by path.
+    private HashSet<string> _arriving = [];
 
     // The share of a show's episodes whose title differs from the file name.
     private readonly Dictionary<Show, double> _retitled = [];
@@ -55,6 +60,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         progress("Reading the library", 0, 0);
         ReadLibrary();
         var disk = ReadDisk();
+        _arriving = disk.Unfinished.Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
         await LookUp().ConfigureAwait(false);
 
         progress("Comparing", 0, 0);
@@ -62,7 +68,12 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         foreach (var show in _shows)
         {
             stop.ThrowIfCancellationRequested();
-            await CheckListings(show).ConfigureAwait(false);
+            // Compared with another show, everything would seem to be missing.
+            if (!CheckYears(show))
+            {
+                await CheckListings(show).ConfigureAwait(false);
+            }
+
             CheckShowDetails(show);
             CheckQuality(show);
         }
@@ -323,6 +334,17 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             return false;
         }
 
+        // Files without any number may be all of these episodes, or none.
+        if (have.Count == 0 && held.Count == 0 && real.Count(e => e.IndexNumber is null) > 2)
+        {
+            if (main is null)
+            {
+                Add(Kind.Unchecked, show, "unnumbered", real.Count, new Finding { Source = listing.Source, Links = links });
+            }
+
+            return false;
+        }
+
         var gone = absent.Where(Extra).Where(e => !held.Contains((e.Season, e.Number))).ToList();
         var missing = gone.Where(e => !show.Packed.Contains((e.Season, e.Number))).ToList();
         var packed = gone.Count - missing.Count;
@@ -570,15 +592,93 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     }
 
     /* ----------------------------------------------------- matches and details */
+    // Shows with the same name are told apart by year. The show's own folder often has none, but the folders and files in it do.
+    // True if they are from another show than the match.
+    private bool CheckYears(Show show)
+    {
+        var main = show.Main;
+        if (!HasMatch(main) || main.ProductionYear is not { } shown || Years(Path.GetFileName(main.Path)).Length > 0)
+        {
+            return false;
+        }
+
+        // A later season has a later year.
+        var fits = (show.Guide?.Episodes ?? []).Select(e => e.Aired?.Year).OfType<int>().Append(shown).ToHashSet();
+        var dated = new List<(string Name, int Year)>();
+        var other = new List<(string Name, int Year)>();
+        foreach (var e in show.Episodes)
+        {
+            var names = Path.GetRelativePath(main.Path, e.Path).Split('/', '\\').Where(n => n != "..").ToList();
+            var years = names.SelectMany(n => ShowYears(n, main.Name).Select(y => (Name: n, Year: y))).ToList();
+            if (years.Count > 0)
+            {
+                dated.Add(years[0]);
+                if (!years.Any(y => fits.Any(f => Math.Abs(f - y.Year) <= 1)))
+                {
+                    other.Add(years[0]);
+                }
+            }
+        }
+
+        // Without a listing, a later year may be that of a later season.
+        if (other.Count < 2 || other.Count < show.Episodes.Count * 0.6 || (show.Guide is null && other.Min(o => o.Year) > shown))
+        {
+            return false;
+        }
+
+        // The year could be that of a release. Episode titles that are all unknown settle it.
+        var listed = Keys(show);
+        var titles = show.Episodes.Select(e => TitleInFile(e.Path) ?? TitleAfterShow(e.Path, main.Name)).OfType<string>().Select(TitleKey).Where(t => t.Length > 3).ToList();
+        var known = titles.Count(t => listed.Any(l => l.Key == t));
+        if (listed.Count > 0 && known > titles.Count * 0.3)
+        {
+            return false;
+        }
+
+        _mismatched.Add(main.Id);
+        _otherYear.Add(main.Id);
+        var year = other.GroupBy(o => o.Year).OrderByDescending(g => g.Count()).First().Key;
+        var files = Titled(ShownInFiles(show) ?? CleanName(Path.GetFileName(main.Path)), year);
+        Add(Kind.Match, main, "name", show.Episodes, new Finding { Unsure = titles.Count < 3 || listed.Count < 3, Parts = [new Part("Shown as", Titled(main.Name, shown)), new Part("File name", files)], Links = Matched(main, files) });
+        Add(Kind.Unchecked, show, "numbers", 1, new Finding { Detail = "The files are from another year" });
+        return true;
+    }
+
+    // What most of the files call the show.
+    private static string? ShownInFiles(Show show)
+        => show.Episodes.Select(e => ShowInFile(e.Path)).OfType<string>().GroupBy(Squash).OrderByDescending(g => g.Count()).FirstOrDefault() is { } g && g.Count() * 2 > show.Episodes.Count ? g.First() : null;
+
+    // Jellyfin takes the season from the nearest folder below the show, so one more folder in between puts every episode in the same season.
+    private List<Season> CheckSeasons(Show show)
+    {
+        var homes = show.Seasons.ToDictionary(s => s.Id);
+        var filed = show.Episodes.Where(e => !IsCredits(e.Path, e.RunTimeTicks) && homes.TryGetValue(e.SeasonId, out var s)
+            // Specials are often kept with the season they belong to.
+            && (s.IndexNumber is null ? e.IndexNumber is not null : e.ParentIndexNumber is > 0 and var n && n != s.IndexNumber)).ToList();
+        if (filed.Count > 0)
+        {
+            var f = Of(show, filed);
+            f.Parts = filed.GroupBy(e => (Season: e.ParentIndexNumber, e.SeasonId)).OrderBy(g => g.Key.Season).Select(g => new Part(g.Key.Season is { } n ? SeasonName(n) : "No season", $"under {homes[g.Key.SeasonId].Name}, {Plural(g.Count(), "file")}")).ToList();
+            Add(Kind.Match, show, "filed", filed.Count, f);
+        }
+
+        return filed.Select(e => homes[e.SeasonId]).Distinct().ToList();
+    }
+
     private void CheckShowDetails(Show show)
     {
         foreach (var s in show.Parts)
         {
             if (!HasMatch(s))
             {
-                Add(Kind.Match, s, "none", show.Episodes, new Finding { Parts = [new Part("Folder", Path.GetFileName(s.Path))], Links = [Search(CleanName(Path.GetFileName(s.Path)))] });
+                var folder = Path.GetFileName(s.Path);
+                var name = ShownInFiles(show) ?? CleanName(folder);
+                Add(Kind.Match, s, "none", show.Episodes, new Finding { Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
+                // A match brings the poster too.
+                continue;
             }
-            else if (FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null) is { } other)
+
+            if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null) is { } other)
             {
                 // Shows are often stored under another name, so this is only a hint.
                 Add(Kind.Match, s, "name", [], new Finding { Unsure = true, Parts = [new Part("Shown as", Titled(s.Name, s.ProductionYear)), new Part("Folder", other.Name)], Links = Matched(s) });
@@ -591,9 +691,15 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         }
 
         var blank = show.Episodes.Where(e => string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
-        if (blank.Count > 0 && HasMatch(show.Main))
+        if (blank.Count > 0 && HasMatch(show.Main) && !_otherYear.Contains(show.Main.Id))
         {
             Add(Kind.Details, show, "about", blank);
+        }
+
+        var unnamed = show.Episodes.Where(e => e.IndexNumber is not null && IsFileName(e.Name, e.Path)).ToList();
+        if (unnamed.Count > 0 && HasMatch(show.Main))
+        {
+            Add(Kind.Details, show, "filename", unnamed);
         }
 
         var credits = show.Episodes.Where(e => IsCredits(e.Path, e.RunTimeTicks)).ToList();
@@ -621,7 +727,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             Add(Kind.Match, show, "seasons", moved.Count, new Finding { Parts = moved.Select(s => (s, Folder: SeasonInFolder(Path.GetFileName(s.Path))!.Value)).OrderBy(x => x.Folder).Select(x => new Part(SeasonName(x.Folder), $"shown as {x.s.IndexNumber}")).ToList(), Entries = moved.Select(s => new Entry(Path.GetFileName(s.Path), paths.Outside(s.Path))).ToList() });
         }
 
-        var bare = show.Seasons.Except(moved).Where(s => !s.HasImage(ImageType.Primary) && show.Episodes.Any(e => e.SeasonId == s.Id)).ToList();
+        var bare = show.Seasons.Except(moved).Except(CheckSeasons(show)).Where(s => !s.HasImage(ImageType.Primary) && show.Episodes.Any(e => e.SeasonId == s.Id)).ToList();
         if (bare.Count > 0)
         {
             Add(Kind.Artwork, show, "seasons", bare.Count, new Finding { Parts = bare.OrderBy(s => s.IndexNumber).Select(s => s.Name).Distinct().Select(n => new Part(n)).ToList(), Entries = bare.Select(s => new Entry(s.Name, s.Path is null ? null : paths.Outside(s.Path))).ToList() });
@@ -728,7 +834,9 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         var file = Path.GetFileName(film.Path);
         if (!HasMatch(film))
         {
-            Add(Kind.Match, film, "none", [film], new Finding { Parts = [new Part("File", file)], Links = [Search(CleanName(Path.GetFileNameWithoutExtension(file)))] });
+            var bare = film.VideoType is VideoType.VideoFile or VideoType.Iso ? Path.GetFileNameWithoutExtension(file) : file;
+            var better = Titled(bare);
+            Add(Kind.Match, film, "none", [film], new Finding { Parts = Years(bare).Length == 0 || better == bare ? [new Part("File", file)] : [new Part("File", file), new Part("Rename to", better)], Links = [Search(CleanName(bare))] });
         }
         else
         {
@@ -765,7 +873,8 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             }
         }
 
-        if (Artwork(film) is { } art)
+        // A match brings the poster too.
+        if (HasMatch(film) && Artwork(film) is { } art)
         {
             Add(Kind.Artwork, film, string.Empty, [film], new Finding { Group = art });
         }
@@ -775,7 +884,11 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             Add(Kind.Quality, film, "small", [film], new Finding { Detail = Sizes([film]) });
         }
 
-        if (_streams[film.Id].All(s => s.Type != MediaStreamType.Video))
+        if (_arriving.Contains(film.Path))
+        {
+            // Listed as an unfinished download. Its length and tracks are not known yet.
+        }
+        else if (_streams[film.Id].All(s => s.Type != MediaStreamType.Video))
         {
             Add(Kind.Other, film, "unreadable", [film]);
         }
@@ -993,12 +1106,13 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             return;
         }
 
-        foreach (var show in _shows.Where(s => sources.Shows.Length > 0 && s.Guide is null))
+        // Titles without a match are listed as that already.
+        foreach (var show in _shows.Where(s => sources.Shows.Length > 0 && s.Guide is null && HasMatch(s.Main)))
         {
             Add(Kind.Unchecked, show, "shows", 1, new Finding());
         }
 
-        foreach (var film in _films.Where(f => sources.Films.Contains(SourceChoice.Tmdb) && !_filmGuide.ContainsKey(f.Id)))
+        foreach (var film in _films.Where(f => HasMatch(f) && sources.Films.Contains(SourceChoice.Tmdb) && !_filmGuide.ContainsKey(f.Id)))
         {
             Add(Kind.Unchecked, film, "films", [film]);
         }
@@ -1059,9 +1173,9 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     private static Link Search(string name) => new("Search TMDb", "https://www.themoviedb.org/search?query=" + Uri.EscapeDataString(name));
 
     // The page of what Jellyfin took this for, and a search for what the file says.
-    private static List<Link> Matched(BaseItem item)
+    private static List<Link> Matched(BaseItem item, string? name = null)
     {
-        var search = Search(CleanName(item is Series ? Path.GetFileName(item.Path) : Path.GetFileNameWithoutExtension(item.Path)));
+        var search = Search(CleanName(name ?? (item is Series ? Path.GetFileName(item.Path) : Path.GetFileNameWithoutExtension(item.Path))));
         return Id(item, "Tmdb") is { } id ? [new Link("Current match", $"https://www.themoviedb.org/{(item is Series ? "tv" : "movie")}/{Uri.EscapeDataString(id)}"), search] : [search];
     }
 
