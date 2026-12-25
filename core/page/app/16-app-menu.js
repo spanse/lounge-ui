@@ -162,17 +162,18 @@ extend(
                   ),
                 ),
             ],
-          others.length > 0 && [
-            h('h2', null, 'More in Jellyfin'),
-            others.map((v) =>
-              h(
-                'button',
-                { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
-                icon('folder', 20),
-                h('span', { class: 't' }, v.Name),
+          !s.ultra &&
+            others.length > 0 && [
+              h('h2', null, 'More in Jellyfin'),
+              others.map((v) =>
+                h(
+                  'button',
+                  { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
+                  icon('folder', 20),
+                  h('span', { class: 't' }, v.Name),
+                ),
               ),
-            ),
-          ],
+            ],
         ),
         h(
           'div',
