@@ -42,7 +42,7 @@ case "${1:-}" in
       gh label list --limit 200 --json name --jq '.[].name' | grep -xF "$l" >/dev/null || gh label create "$l" --color 00a4dc
     done
     open 'Jellyfin server' jellyfin/jellyfin "$untested"
-    since=2025-12-01 open 'Jellyfin Desktop' jellyfin/jellyfin-desktop
+    open 'Jellyfin Desktop' jellyfin/jellyfin-desktop
     ;;
   untested)
     gh issue list --label "$untested" --state open --limit 100 --json body --jq '
