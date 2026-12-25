@@ -106,8 +106,8 @@ public sealed class PageTests
         Assert.DoesNotContain(-1, found);
         Assert.Equal(found.Order(), found);
         var styles = Encoding.UTF8.GetString(Get("lounge.css")!.FileContents);
-        Assert.StartsWith("/* Fonts", styles, StringComparison.Ordinal);
-        Assert.Contains("/* The themes to choose from", styles, StringComparison.Ordinal);
+        Assert.StartsWith("\n@font-face {", styles, StringComparison.Ordinal);
+        Assert.Contains("#lounge .l-themes {", styles, StringComparison.Ordinal);
     }
 
     private sealed class Services : IServiceProvider
