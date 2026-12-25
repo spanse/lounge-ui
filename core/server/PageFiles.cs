@@ -1,14 +1,16 @@
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Jellyfin.Plugin.Lounge;
 
 /// <summary>
 /// The interface's files, built into the plugin. core/page/app and core/page/styles hold one script and one stylesheet in
 /// parts, and a module adds the ones in its page folder. They are joined here in the order of their names. The browser then has
-/// two files to fetch, and no build tool is needed.
+/// two files to fetch, and no build tool is needed. Comments stay behind, which makes the download a tenth smaller.
 /// </summary>
-internal static class PageFiles
+public static partial class PageFiles
 {
     private const string Prefix = "page/";
 
@@ -40,7 +42,15 @@ internal static class PageFiles
             foreach (var part in file)
             {
                 using var stream = assembly.GetManifestResourceStream(part)!;
-                stream.CopyTo(whole);
+                if (script || file.Key == "lounge.css")
+                {
+                    using var text = new StreamReader(stream);
+                    whole.Write(Encoding.UTF8.GetBytes(Bare(text.ReadToEnd(), script)));
+                }
+                else
+                {
+                    stream.CopyTo(whole);
+                }
             }
 
             if (script)
@@ -53,6 +63,16 @@ internal static class PageFiles
 
         return files;
     }
+
+    /// <summary>Takes out the comments that have lines of their own. The lines stay, so the ones in an error message are still right.</summary>
+    public static string Bare(string text, bool script)
+        => script ? Remark().Replace(text, string.Empty) : Note().Replace(text, m => new string('\n', m.Value.Count(c => c == '\n')));
+
+    [GeneratedRegex(@"^[ \t]*//.*$", RegexOptions.Multiline)]
+    private static partial Regex Remark();
+
+    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
+    private static partial Regex Note();
 
     private static string Hash()
     {

@@ -161,6 +161,7 @@ class Playlist extends Component {
     }
   }
   picture(i) {
+    if (i.MediaType === 'Audio') return songPicture(i, 160);
     const { titles } = this.props,
       t = titles.get(i.Id),
       size = { fillWidth: 320, fillHeight: 180 };
@@ -169,19 +170,31 @@ class Playlist extends Component {
     return tag ? image(i.Id, 'Primary', tag, size) : null;
   }
   item(i, place) {
-    const { queue, titles, onPlay, onOpen } = this.props,
+    const { queue, titles, onPlay, onOpen, onAlbum } = this.props,
       u = i.UserData || {},
       at = u.PlaybackPositionTicks || 0,
       pic = this.picture(i),
       owner = titles.get(i.SeriesId || i.Id),
-      name = i.Type === 'Episode' ? joined([i.SeriesName, epCode(i)]) : joined([i.Type === 'Movie' && 'Film', i.ProductionYear]),
-      time = at && i.RunTimeTicks ? length(i.RunTimeTicks - at) + ' left' : u.Played ? 'Watched' : length(i.RunTimeTicks);
+      song = i.MediaType === 'Audio',
+      name = song
+        ? joined([singers(i), i.Album])
+        : i.Type === 'Episode'
+          ? joined([i.SeriesName, epCode(i)])
+          : joined([i.Type === 'Movie' && 'Film', i.ProductionYear]),
+      lasts =
+        at && i.RunTimeTicks
+          ? length(i.RunTimeTicks - at) + ' left'
+          : song
+            ? time(i.RunTimeTicks)
+            : u.Played
+              ? 'Watched'
+              : length(i.RunTimeTicks);
     const said = [
       h('span', { key: 'n', class: 'l-place' }, i.removed ? '\u2013' : place),
       h(
         'span',
-        { key: 'p', class: 'l-pic' },
-        pic ? h(Pic, { src: pic, lazy: true }) : icon(i.Type === 'Episode' ? 'series' : 'film', 28),
+        { key: 'p', class: 'l-pic' + (song ? ' l-disc' : '') },
+        pic ? h(Pic, { src: pic, lazy: true }) : icon(song ? 'note' : i.Type === 'Episode' ? 'series' : 'film', 28),
         at > 0 && i.RunTimeTicks && h('span', { class: 'track' }, h('i', { style: { width: (at / i.RunTimeTicks) * 100 + '%' } })),
       ),
       h(
@@ -189,7 +202,7 @@ class Playlist extends Component {
         { key: 'w', class: 'l-item-words' },
         h('span', { class: 't' }, i.Name),
         h('span', { class: 's' }, name),
-        h('span', { class: 's' }, i.removed ? 'Removed' : time),
+        h('span', { class: 's' }, i.removed ? 'Removed' : lasts),
       ),
     ];
     if (queue.editing) {
@@ -228,11 +241,11 @@ class Playlist extends Component {
           'button',
           {
             class: 'second hv',
-            'aria-label': 'Open ' + (i.SeriesName || i.Name),
-            disabled: !owner,
-            onClick: () => onOpen(owner.id),
+            'aria-label': song ? 'Open the album ' + (i.Album || '') : 'Open ' + (i.SeriesName || i.Name),
+            disabled: song ? !i.AlbumId : !owner,
+            onClick: () => (song ? onAlbum(i.AlbumId) : onOpen(owner.id)),
           },
-          'Open',
+          song ? 'Album' : 'Open',
         ),
       ),
     );
@@ -308,7 +321,7 @@ class Playlist extends Component {
           ];
         if (asking === 'delete')
           return [
-            h('p', { key: 'q' }, 'Delete the playlist "' + queue.list.t + '"? The films and episodes in it stay in your library.'),
+            h('p', { key: 'q' }, 'Delete the playlist "' + queue.list.t + '"? What is in it stays in your library.'),
             h('button', { key: 'k', class: 'hv', onClick: () => this.setState({ asking: null }) }, 'Keep it'),
             h(
               'button',
@@ -397,7 +410,7 @@ class Playlist extends Component {
               { class: 'l-items', ref: this.rows },
               last.map((i) => this.item(i, i.removed ? 0 : ++place)),
             )
-          : h('p', { class: 'l-nothing' }, 'Nothing in it yet. Open a title and choose Add to playlist.'),
+          : h('p', { class: 'l-nothing' }, 'Nothing in it yet. Open a title, or some music, and choose Add to playlist.'),
       ),
     );
   }

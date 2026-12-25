@@ -30,6 +30,8 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | Curator | For details on the Curator feature: [Curator Documentation](modules/curator/README.md) |
 | Picture of the day | For its sources and what the server keeps: [Picture of the Day Documentation](modules/picture-of-the-day/README.md) |
 | TV Channels | For the channels, their themes and how the schedule is made: [TV Channels Documentation](modules/channels/README.md) |
+| Music | For what can be done with it and how it is played: [Music Documentation](modules/music/README.md) |
+| Radio Player | For where stations come from and how they are played: [Radio Player Documentation](modules/radio-player/README.md) |
 | Core | For how the rest of the code is organized: [Core Documentation](core/README.md) |
 
 Also: [How it works](docs/how-it-works.md) · [How TV Channels are made](docs/tv-channels.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
@@ -98,10 +100,11 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 
 ## Privacy
 
-Lounge has no tracking and no server of its own. Your Jellyfin server contacts other sites for two things only:
+Lounge has no tracking and no server of its own. Your Jellyfin server contacts other sites for three things only:
 
 - **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off.
 - **[Picture of the day](modules/picture-of-the-day/README.md#sources)** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
+- **[Radio Player](modules/radio-player/README.md#on-the-server)** looks up towns with Open-Meteo and stations with Radio Browser, once someone enters a town. Stations from your own library need no other site. A station that plays directly is contacted by your own device.
 
 Keys you enter stay in the plugin's settings on your server.
 

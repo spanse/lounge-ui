@@ -57,6 +57,11 @@ html.lounge-on,
 .lounge-on .nowPlayingBar {
   z-index: 4;
 }
+/* Lounge has a bar of its own for the music that this app plays. */
+.lounge-on.lounge-tune .appfooter,
+.lounge-on.lounge-tune .nowPlayingBar {
+  visibility: hidden !important;
+}
 .lounge-on.lounge-bar #lounge {
   height: calc(100% - 5.2em);
 }

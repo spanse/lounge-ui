@@ -105,7 +105,7 @@ extend(
     bar(list, found, name) {
       const s = this.chosen(),
         total = s.soon ? s.soon.total : list.length,
-        people = (found === 'people' && !s.open) || this.inPlaylist(s),
+        people = ((found === 'people' || found === 'music') && !s.open) || this.inPlaylist(s),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, total));
       return h(

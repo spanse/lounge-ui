@@ -25,6 +25,7 @@ I check every change to Lounge against this page.
 - **The handle of a slider is a button that is held.** It lights up under the pointer and grows while it is held. It makes a sound when it is taken, at every step and when it is let go.
 - **Opening a title does not reload the page.** What is no longer needed slides or fades out, the poster travels to its new place, and the title's details slide or fade in.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
+- **The menu lists what the server has.** Films, Series, Collections, Playlists, TV Channels, Music and Radio Player are left out when there is nothing they could ever show there, so no button leads nowhere. What fills up with use, such as Continue watching and Favourites, is always there, and dimmed while it is empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it.
 - **Back also stops a film that is still loading**, and leads to the page it was started from.
@@ -33,6 +34,7 @@ I check every change to Lounge against this page.
 - **Settings asks before leaving the library**, and leads to Lounge's settings or Jellyfin's. Everyone can see it, and there is nothing to watch there. Curator and Dashboard do not ask, because only administrators see them.
 - **Lounge's settings are one page in one column, in two panels.** Accessibility comes first: what makes Lounge easier to see, to follow and to press. Look & Feel is everything that is a matter of taste. **Accessible Defaults** sets all of the first and nothing in the second, and can be undone. What needs explaining says so on its own button, so no text comes or goes when another choice is made. What only some backgrounds need is at the end of the page, where it moves nothing. What cannot be used now is dimmed.
 - **In a playlist, the buttons for changing it stay in one place**, and are about the row that is chosen. So Up can be pressed again and again without following the row. What is removed keeps its place, and can be put back until Done is pressed.
+- **The bar of the player is there only while something plays**, and takes its room from the bottom of every page at once. Nothing in it moves from one song to the next.
 - **What is selected now is highlighted**, in the menu and among the episodes.
 - **In Bookshelf, the chosen case has a place beside the shelves.** Its gap on the shelf stays empty until it goes back.
 

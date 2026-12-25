@@ -7,21 +7,20 @@ extend(
       return h(
         'div',
         { class: 'seg glass', role: 'group', 'aria-label': 'Search in' },
-        [
-          ['titles', 'Titles', n],
-          ['people', 'People', people],
-        ].map(([k, name, c]) =>
-          h(
-            'button',
-            {
-              key: k,
-              class: found === k ? 'on' : '',
-              'aria-pressed': String(found === k),
-              onClick: () => this.setState({ find: k }),
-            },
-            name + ' ' + c,
+        [['titles', 'Titles', n], ['people', 'People', people], this.state.data.music.length > 0 && ['music', 'Music', this.countMusic()]]
+          .filter(Boolean)
+          .map(([k, name, c]) =>
+            h(
+              'button',
+              {
+                key: k,
+                class: found === k ? 'on' : '',
+                'aria-pressed': String(found === k),
+                onClick: () => this.setState({ find: k }),
+              },
+              name + ' ' + c,
+            ),
           ),
-        ),
       );
     }
     people() {
@@ -58,7 +57,10 @@ extend(
           Math.max(140, Math.min(wide * 0.93, 620, room - (room < 500 ? 230 : 341) - (info.length ? (room < 500 ? 64 : 92) : 0))),
         );
       }
-      return Math.max(230, Math.round(Math.min(620, high - (info.length ? 576 : 502)) * (1 - 0.04 * (ROOM - clutter))));
+      return Math.max(
+        this.decked() ? 170 : 230,
+        Math.round(Math.min(620, high - (info.length ? 576 : 502)) * (1 - 0.04 * (ROOM - clutter))),
+      );
     }
     flow(list, t) {
       const s = bare(this.state),

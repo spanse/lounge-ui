@@ -3,11 +3,9 @@ let host = null,
   app = null,
   forUser = null;
 const barWatch = () => {
-  const bar = document.querySelector('.nowPlayingBar');
-  document.documentElement.classList.toggle(
-    'lounge-bar',
-    !!bar && !bar.classList.contains('hide') && !bar.classList.contains('nowPlayingBar-hidden'),
-  );
+  music.look();
+  // Lounge has a bar of its own for what this app plays. Jellyfin's is shown when it controls another device.
+  document.documentElement.classList.toggle('lounge-bar', !music.live() && music.barred() && !music.sound());
 };
 let barTimer = null;
 let dressing = null; // the theme being fetched, and for whom
@@ -69,6 +67,7 @@ window.Lounge = {
     if (on === player.on) return;
     // How far a film was watched can still be on its way to the server when it closes.
     if (on && app) app.aged = true;
+    if (on) tuner.stop();
     if (on) player.show(app ? app.exhibit() : 'everything', channelled.watching);
     else {
       player.hide();

@@ -138,7 +138,7 @@ test.describe('on a computer', () => {
     await expect(heading(lounge)).toHaveText('Tonight');
     await button(lounge, 'More for this playlist').click();
     await menu.getByRole('button', { name: 'Delete' }).click();
-    await expect(menu).toContainText('stay in your library');
+    await expect(menu).toContainText('stays in your library');
     await menu.getByRole('button', { name: 'Delete the playlist' }).click();
     // It was the only one.
     await expect(heading(lounge)).toHaveText('Everything');

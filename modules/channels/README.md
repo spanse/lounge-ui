@@ -1,6 +1,6 @@
 # TV Channels
 
-A program guide, as on cable TV, for when nobody knows what to watch. The channels are made from the library: there is no tuner, and nothing to set up. **TV Channels** is in the menu, below Collections.
+A program guide, as on cable TV, for when nobody knows what to watch. The channels are made from the library: there is no tuner, and nothing to set up. **TV Channels** is in the menu when there are films or series.
 
 ## Watching
 
