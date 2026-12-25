@@ -5,7 +5,7 @@ import { everything, run } from '../../../support/scripts.mjs';
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const make = (kept) =>
-  run(['core/page/sounds.js', ...everything()], 'waysTo tuner habits', {}, { accessToken: () => 'key', ajax: async () => ({}) }, kept);
+  run(['core/page/sounds.js', ...everything()], 'waysTo tuner habits distance', {}, { accessToken: () => 'key', ajax: async () => ({}) }, kept);
 const { waysTo } = make();
 const feed = (Id, more) => ({ Id, Url: 'http://radio/' + Id, Hls: false, ...more });
 
@@ -28,6 +28,13 @@ test('leaves lists of files to the server, unless the browser can play them', ()
   assert.deepEqual(plain(waysTo(station, false, true)), [{ url: 'http://radio/a' }, { through: 'a' }]);
 });
 
+test('says how far away a station is as people there do', () => {
+  const { distance } = make();
+  assert.equal(distance(90, 'en-US'), '56 mi');
+  assert.equal(distance(90, 'en-CA'), '90 km');
+  assert.equal(distance(90, 'de'), '90 km');
+});
+
 test('does not go on for ever', () => {
   assert.equal(waysTo({ Feeds: ['a', 'b', 'c', 'd', 'e'].map((id) => feed(id)) }, false, false).length, 6);
 });
@@ -46,8 +53,8 @@ test('keeps the volume within its bounds', () => {
 
 test('remembers a town only when it can be looked up again', () => {
   const { habits } = make(),
-    town = { Name: 'Saskatoon', Region: 'Saskatchewan', Country: 'Canada', Code: 'CA', Lat: 52.1, Lon: -106.7 };
+    town = { Name: 'Springfield', Region: 'Illinois', Country: 'United States', Code: 'US', Lat: 39.8, Lon: -89.6 };
   assert.deepEqual(plain(habits({ town })).town, town);
-  for (const odd of [null, 'Saskatoon', {}, { ...town, Lat: '52' }, { ...town, Code: null }])
+  for (const odd of [null, 'Springfield', {}, { ...town, Lat: '52' }, { ...town, Code: null }])
     assert.equal(habits({ town: odd }).town, null);
 });

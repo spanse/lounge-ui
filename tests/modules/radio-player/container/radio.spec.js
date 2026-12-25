@@ -3,7 +3,7 @@
 import { ADMIN, VIEWER, call, signIn, until } from '../../../support/server.js';
 import { expect, test } from '../../../support/page.js';
 
-const TOWN = { Name: 'Saskatoon', Region: 'Saskatchewan', Country: 'Canada', Code: 'CA', Lat: 52.13, Lon: -106.67 };
+const TOWN = { Name: 'Springfield', Region: 'Illinois', Country: 'United States', Code: 'US', Lat: 39.8, Lon: -89.64 };
 const id = (n) => `00000000-0000-0000-0000-00000000000${n}`;
 const station = (n, Name, more) => ({
   Name,
@@ -14,8 +14,8 @@ const station = (n, Name, more) => ({
   ...more,
 });
 const STATIONS = [
-  station(1, 'C95', { About: 'CFMC 95.1', Dial: '95.1' }),
-  station(2, '96.3 Cruz FM', { About: 'CFWD 96.3', Dial: '96.3' }),
+  station(1, 'Sun 95', { About: 'WXYZ 95.1', Dial: '95.1' }),
+  station(2, '96.3 Wave FM', { About: 'WXYW 96.3', Dial: '96.3' }),
   station(3, 'Bolt FM', { Dial: '107.5', Away: 90 }),
 ];
 // A minute of a quiet tone, as a WAV file.
@@ -59,7 +59,7 @@ const button = (lounge, name) => lounge.root.locator('.l-tuner .play', { hasText
 
 test('answers only those who are signed in, and only sensible questions', async () => {
   const { token } = await signIn(VIEWER);
-  for (const path of ['Places?name=saskatoon', 'Stations?name=a&code=CA&lat=1&lon=1', id(1) + '/Listen'])
+  for (const path of ['Places?name=springfield', 'Stations?name=a&code=CA&lat=1&lon=1', id(1) + '/Listen'])
     expect((await call('/Lounge/Radio/' + path)).status, path).toBe(401);
   for (const path of [
     'Places',
@@ -77,14 +77,14 @@ test.describe('without a town', () => {
     await onAir(page);
     await open(lounge);
     await expect(lounge.root.getByLabel('Town or city')).toBeFocused();
-    await page.keyboard.type('saskatoon');
+    await page.keyboard.type('springfield');
     await page.keyboard.press('Enter');
-    await lounge.root.getByRole('button', { name: 'Saskatoon Saskatchewan, Canada' }).click();
-    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['In Saskatoon', 'Nearby']);
-    await expect(lounge.root.locator('.l-stations .l-tune b')).toHaveText(['C95', '96.3 Cruz FM', 'Bolt FM']);
-    await expect(tune(lounge, 'Bolt FM')).toContainText('90 km');
+    await lounge.root.getByRole('button', { name: 'Springfield Illinois, United States' }).click();
+    await expect(lounge.root.locator('.l-stations h2')).toHaveText(['In Springfield', 'Nearby']);
+    await expect(lounge.root.locator('.l-stations .l-tune b')).toHaveText(['Sun 95', '96.3 Wave FM', 'Bolt FM']);
+    await expect(tune(lounge, 'Bolt FM')).toContainText('56 mi');
     const { token, id: me } = await signIn(ADMIN);
-    await until('the town', async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.town.Name === 'Saskatoon');
+    await until('the town', async () => (await call('/Lounge/Settings/' + me, { token })).data.Settings.town.Name === 'Springfield');
   });
 
   test('says when there is no such town', async ({ page, lounge }) => {
@@ -102,10 +102,10 @@ test.describe('with a town', () => {
   test('plays a station directly, and stops it', async ({ page, lounge }) => {
     const asked = await onAir(page);
     await open(lounge);
-    await tune(lounge, 'Cruz').click();
+    await tune(lounge, 'Wave').click();
     await expect(status(lounge)).toHaveText('Playing now');
-    await expect(lounge.root.locator('.l-tuner h2')).toHaveText('96.3 Cruz FM');
-    await expect(tune(lounge, 'Cruz')).toHaveAttribute('aria-pressed', 'true');
+    await expect(lounge.root.locator('.l-tuner h2')).toHaveText('96.3 Wave FM');
+    await expect(tune(lounge, 'Wave')).toHaveAttribute('aria-pressed', 'true');
     await expect(lounge.row('RadioPlayer')).toContainText('Playing');
     await expect.poll(() => asked).toContain('played');
     expect(asked).not.toContain('relayed');
@@ -117,7 +117,7 @@ test.describe('with a town', () => {
   test('plays through the server what the app cannot', async ({ page, lounge }) => {
     const asked = await onAir(page, { direct: false });
     await open(lounge);
-    await tune(lounge, 'C95').click();
+    await tune(lounge, 'Sun 95').click();
     await expect(status(lounge)).toHaveText('Playing now');
     expect(asked).toContain('relayed');
   });
@@ -125,7 +125,7 @@ test.describe('with a town', () => {
   test('says when a station cannot be played, and tries it again', async ({ page, lounge }) => {
     await onAir(page, { direct: false, relayed: false });
     await open(lounge);
-    await tune(lounge, 'C95').click();
+    await tune(lounge, 'Sun 95').click();
     await expect(status(lounge)).toHaveText('This station cannot be played right now');
     await onAir(page);
     await button(lounge, 'Try again').click();
@@ -135,7 +135,7 @@ test.describe('with a town', () => {
   test('goes on while the library is looked at, and makes way for a film', async ({ page, lounge }) => {
     await onAir(page);
     await open(lounge);
-    await tune(lounge, 'C95').click();
+    await tune(lounge, 'Sun 95').click();
     await expect(status(lounge)).toHaveText('Playing now');
     await lounge.row('Films').click();
     await expect(lounge.titles().first()).toBeVisible();
@@ -149,11 +149,11 @@ test.describe('with a town', () => {
   test('changes the town, or keeps it, and Back leaves', async ({ page, lounge }) => {
     await onAir(page);
     await open(lounge);
-    await expect(tune(lounge, 'C95')).toBeVisible();
+    await expect(tune(lounge, 'Sun 95')).toBeVisible();
     await lounge.root.getByRole('button', { name: 'Change town' }).click();
     await expect(lounge.root.locator('.l-town')).toBeVisible();
-    await lounge.root.getByRole('button', { name: 'Keep Saskatoon' }).click();
-    await expect(tune(lounge, 'C95')).toBeVisible();
+    await lounge.root.getByRole('button', { name: 'Keep Springfield' }).click();
+    await expect(tune(lounge, 'Sun 95')).toBeVisible();
     await lounge.root.locator('.l-back').click();
     await expect(lounge.root.locator('.l-radio')).toHaveCount(0);
   });
@@ -165,7 +165,7 @@ test.describe('with a town', () => {
       lounge.root
         .locator('.l-tuner .play, .l-tuner h2, .l-tune')
         .evaluateAll((all) => all.map((el) => [el.offsetTop, el.offsetLeft, el.offsetWidth]));
-    await expect(tune(lounge, 'C95')).toBeVisible();
+    await expect(tune(lounge, 'Sun 95')).toBeVisible();
     const before = await places();
     await tune(lounge, 'Bolt FM').click();
     await expect(status(lounge)).toHaveText('Playing now');
@@ -185,7 +185,7 @@ test.describe('with a town', () => {
       await lounge.root.locator('.l-tabbar button', { hasText: 'Menu' }).click();
       await lounge.row('RadioPlayer').click();
       await expect(lounge.root.locator('.l-top-bar h1')).toHaveText('RadioPlayer');
-      await tune(lounge, 'Cruz').click();
+      await tune(lounge, 'Wave').click();
       await expect(status(lounge)).toHaveText('Playing now');
       const wide = await lounge.root
         .locator('.l-radio, .l-radio *')

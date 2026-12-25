@@ -123,6 +123,8 @@ const tuner = {
 
 const placeMore = (p) => [p.Region, p.Country].filter(Boolean).join(', ');
 const sameStation = (a, b) => !!a && !!b && a.Feeds[0].Id === b.Feeds[0].Id;
+// The United States and the United Kingdom measure in miles.
+const distance = (km, language) => (/^en-(US|GB)$/i.test(language) ? Math.round(km / 1.609) + ' mi' : km + ' km');
 const SAID = { off: 'Not playing', wait: 'Connecting', on: 'Playing now', bad: 'This station cannot be played right now' };
 
 class Radio extends Component {
@@ -198,7 +200,7 @@ class Radio extends Component {
           icon('search', 20),
           h('input', {
             'aria-label': 'Town or city',
-            placeholder: 'Town or city, such as Saskatoon',
+            placeholder: 'Town or city',
             value: words,
             maxlength: 80,
             autocomplete: 'off',
@@ -285,7 +287,7 @@ class Radio extends Component {
   }
   station(s) {
     const chosen = sameStation(s, tuner.station),
-      about = joined([s.About, s.Away && s.Away + ' km']);
+      about = joined([s.About, s.Away && distance(s.Away, navigator.language)]);
     return h(
       'button',
       {

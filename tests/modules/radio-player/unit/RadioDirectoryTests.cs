@@ -11,13 +11,13 @@ public sealed class RadioDirectoryTests
 {
     private const string Geo = "https://geocoding-api.open-meteo.com/v1/search", All = "https://all.api.radio-browser.info/json/";
 
-    private static readonly Place _saskatoon = new("Saskatoon", "Saskatchewan", "Canada", "CA", 52.13238, -106.66892);
+    private static readonly Place _springfield = new("Springfield", "Illinois", "United States", "US", 39.80172, -89.64371);
 
     private readonly FakeInternet _internet = new();
 
     private RadioDirectory Directory => new(new Web(_internet));
 
-    private static object Entry(string name, string state = "Saskatchewan", double? lat = null, double? lon = null, string url = "http://radio.example/live", int hls = 0, int bitrate = 64, string code = "CA", Guid? id = null)
+    private static object Entry(string name, string state = "Illinois", double? lat = null, double? lon = null, string url = "http://radio.example/live", int hls = 0, int bitrate = 64, string code = "US", Guid? id = null)
         => new { stationuuid = id ?? Guid.NewGuid(), name, state, countrycode = code, url, url_resolved = url, hls, bitrate, geo_lat = lat, geo_long = lon };
 
     private async Task<List<Station>> Stations(Place place, object[] named, params object[] around)
@@ -34,11 +34,11 @@ public sealed class RadioDirectoryTests
     {
         _internet.On(Geo, """
             {"results":[
-            {"name":"Saskatoon","latitude":52.13238,"longitude":-106.66892,"feature_code":"PPL","country_code":"CA","country":"Canada","admin1":"Saskatchewan"},
-            {"name":"Saskatoon Mountain","latitude":49.66672,"longitude":-114.50201,"feature_code":"MT","country_code":"CA","country":"Canada","admin1":"Alberta"}]}
+            {"name":"Springfield","latitude":39.80172,"longitude":-89.64371,"feature_code":"PPLA","country_code":"US","country":"United States","admin1":"Illinois"},
+            {"name":"Springfield Mountain","latitude":45.1,"longitude":-110.5,"feature_code":"MT","country_code":"US","country":"United States","admin1":"Montana"}]}
             """);
-        Assert.Equal(_saskatoon, Assert.Single(await Directory.Places("saskatoon", CancellationToken.None)));
-        Assert.Contains("name=saskatoon", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
+        Assert.Equal(_springfield, Assert.Single(await Directory.Places("springfield", CancellationToken.None)));
+        Assert.Contains("name=springfield", Assert.Single(_internet.Asked).Url, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -49,18 +49,18 @@ public sealed class RadioDirectoryTests
     }
 
     [Theory]
-    [InlineData("CFWD 96.3 \"CRUZ FM\" Saskatoon, SK", "96.3 Cruz FM", "CFWD 96.3", "96.3")]
-    [InlineData("CFMC 95.1 \"C95\" Saskatoon, SK -MP3", "C95", "CFMC 95.1", "95.1")]
-    [InlineData("CJWW \"Country 600\" Saskatoon, SK", "Country 600", "CJWW", "600")]
-    [InlineData("CKOM News/Talk 650 (Saskatoon, SK)", "CKOM News/Talk 650", null, "650")]
-    [InlineData("CBC Radio One - Saskatoon, SK (MP3 stream)", "CBC Radio One", null, null)]
-    [InlineData("CBC Radio One Saskatoon", "CBC Radio One", null, null)]
-    [InlineData("Radio Saskatoon", "Radio Saskatoon", null, null)]
-    [InlineData("CFCR Saskatoon Community Radio", "CFCR Saskatoon Community Radio", null, null)]
-    [InlineData("Saskatoon", "Saskatoon", null, null)]
+    [InlineData("WXYW 96.3 \"WAVE FM\" Springfield, IL", "96.3 Wave FM", "WXYW 96.3", "96.3")]
+    [InlineData("WXYZ 95.1 \"Sun 95\" Springfield, IL -MP3", "Sun 95", "WXYZ 95.1", "95.1")]
+    [InlineData("WXYC \"Country 600\" Springfield, IL", "Country 600", "WXYC", "600")]
+    [InlineData("WXYT News/Talk 650 (Springfield, IL)", "WXYT News/Talk 650", null, "650")]
+    [InlineData("Classic Rock - Springfield, IL (MP3 stream)", "Classic Rock", null, null)]
+    [InlineData("Classic Rock Springfield", "Classic Rock", null, null)]
+    [InlineData("Radio Springfield", "Radio Springfield", null, null)]
+    [InlineData("WXYR Springfield Community Radio", "WXYR Springfield Community Radio", null, null)]
+    [InlineData("Springfield", "Springfield", null, null)]
     public async Task Stations_get_the_name_that_people_know(string entry, string name, string? about, string? dial)
     {
-        var station = Assert.Single(await Stations(_saskatoon, [Entry(entry)]));
+        var station = Assert.Single(await Stations(_springfield, [Entry(entry)]));
         Assert.Equal((name, about, dial, null), (station.Name, station.About, station.Dial, station.Away));
     }
 
@@ -68,16 +68,16 @@ public sealed class RadioDirectoryTests
     public async Task One_station_with_several_entries_is_listed_once_with_the_best_first()
     {
         var found = await Stations(
-            _saskatoon,
+            _springfield,
             [
-                Entry("CFMC 95.1 \"C95\" Saskatoon, SK  -AAC", url: "http://a.example/aac", bitrate: 32),
-                Entry("CFMC 95.1 \"C95\" Saskatoon, SK -MP3", url: "http://a.example/mp3", bitrate: 48),
-                Entry("CBC Radio One Saskatoon", lat: 52.127, lon: -106.6606, url: "https://b.example/list.m3u8", bitrate: 192),
-                Entry("CBC Radio One - Saskatoon, SK (MP3 stream)", lat: 52.129, lon: -106.663, url: "https://b.example/mp3", bitrate: 128),
-                Entry("CKRM 620 Saskatoon"),
-                Entry("620 CKRM The Source Saskatoon")
+                Entry("WXYZ 95.1 \"Sun 95\" Springfield, IL  -AAC", url: "http://a.example/aac", bitrate: 32),
+                Entry("WXYZ 95.1 \"Sun 95\" Springfield, IL -MP3", url: "http://a.example/mp3", bitrate: 48),
+                Entry("Classic Rock Springfield", lat: 39.80, lon: -89.64, url: "https://b.example/list.m3u8", bitrate: 192),
+                Entry("Classic Rock - Springfield, IL (MP3 stream)", lat: 39.81, lon: -89.65, url: "https://b.example/mp3", bitrate: 128),
+                Entry("WXYK 620 Springfield"),
+                Entry("620 WXYK The Source Springfield")
             ]);
-        Assert.Equal(["C95", "CBC Radio One", "CKRM 620"], found.Select(s => s.Name));
+        Assert.Equal(["Sun 95", "Classic Rock", "WXYK 620"], found.Select(s => s.Name));
         Assert.Equal(["http://a.example/mp3", "http://a.example/aac"], found[0].Feeds.Select(f => f.Url));
         Assert.Equal([false, true], found[1].Feeds.Select(f => f.Hls));
         Assert.Equal(2, found[2].Feeds.Count);
@@ -86,7 +86,7 @@ public sealed class RadioDirectoryTests
     [Fact]
     public async Task Those_nearby_come_after_the_towns_own_and_say_how_far_away_they_are()
     {
-        var found = await Stations(_saskatoon, [Entry("CJMK 98.3 \"98 Cool FM\" Saskatoon, SK")], Entry("Far", lat: 51.4, lon: -106.67), Entry("Middle", lat: 51.7, lon: -106.67), Entry("Suburb", lat: 52.2, lon: -106.6), Entry("Nowhere", lat: 40, lon: -100));
+        var found = await Stations(_springfield, [Entry("WXYJ 98.3 \"98 Cool FM\" Springfield, IL")], Entry("Far", lat: 39.07, lon: -89.64), Entry("Middle", lat: 39.37, lon: -89.64), Entry("Suburb", lat: 39.87, lon: -89.6), Entry("Nowhere", lat: 40, lon: -110));
         Assert.Equal([("98 Cool FM", null), ("Suburb", null), ("Middle", 48), ("Far", 81)], found.Select(s => (s.Name, s.Away)));
         Assert.Contains(_internet.Asked, a => a.Url.Contains("geo_distance=300000", StringComparison.Ordinal));
     }
@@ -94,9 +94,8 @@ public sealed class RadioDirectoryTests
     [Fact]
     public async Task Towns_of_the_same_name_are_told_apart()
     {
-        var springfield = new Place("Springfield", "Illinois", "United States", "US", 39.8, -89.64);
         var found = await Stations(
-            springfield,
+            _springfield,
             [
                 Entry("WAAA Springfield", "Illinois", code: "US"),
                 Entry("WBBB Springfield", "IL", code: "US"),
@@ -112,16 +111,50 @@ public sealed class RadioDirectoryTests
     [Fact]
     public async Task Accents_make_no_difference()
     {
-        var found = await Stations(new Place("Montréal", "Quebec", "Canada", "CA", 45.5, -73.6), [Entry("Jazz Montreal", "Québec"), Entry("Rock Montréal", "Quebec")]);
+        var found = await Stations(new Place("Montréal", "Quebec", "Canada", "CA", 45.5, -73.6), [Entry("Jazz Montreal", "Québec", code: "CA"), Entry("Rock Montréal", "Quebec", code: "CA")]);
         Assert.Equal(2, found.Count);
         Assert.Contains(_internet.Asked, a => a.Url.Contains("name=Montreal", StringComparison.Ordinal));
     }
 
     [Theory]
+    [InlineData("Rome", "IT", 41.9, 12.5, "Roma", "it", "Classica Roma", "Classica Roma")]
+    [InlineData("Munich", "DE", 48.1, 11.6, "München", "de", "Radio Beispiel München", "Radio Beispiel")]
+    [InlineData("Beijing", "CN", 39.9, 116.4, "北京", "zh", "北京音乐广播", "北京音乐广播")]
+    public async Task Towns_are_also_looked_for_by_the_name_their_people_use(string english, string code, double lat, double lon, string local, string language, string entries, string expected)
+    {
+        _internet.On(Geo, (request, _) => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { results = new[] { new { name = "Elsewhere", latitude = 1.0, longitude = 1.0 }, new { name = request.RequestUri!.Query.Contains($"language={language}&", StringComparison.Ordinal) ? local : english, latitude = lat, longitude = lon } } }))
+        });
+        var found = await Stations(new Place(english, null, null, code, lat, lon), [.. entries.Split('|').Select(e => Entry(e, string.Empty, code: code))]);
+        Assert.Equal([expected], found.Select(s => s.Name));
+        Assert.Contains(_internet.Asked, a => a.Url.Contains("&name=" + Uri.EscapeDataString(local), StringComparison.Ordinal) && a.Url.Contains("countrycode", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(-89.6, "Radio 610", "610")]
+    [InlineData(-89.6, "Radio 612", null)]
+    [InlineData(151.2, "Radio 612", "612")]
+    [InlineData(151.2, "Radio 702kHz", "702")]
+    [InlineData(13.4, "Radio 1000", null)]
+    [InlineData(139.7, "Radio 80.0", "80.0")]
+    public async Task Frequencies_are_those_of_that_part_of_the_world(double lon, string entry, string? dial)
+        => Assert.Equal(dial, Assert.Single(await Stations(new Place("Town", null, null, "ZZ", 10, lon), [], Entry(entry, lat: 10, lon: lon))).Dial);
+
+    [Theory]
+    [InlineData("MX", "La Buena 101.9 - XHAB-FM", "XHAB 101.9 FM", 1)]
+    [InlineData("US", "WAVE 95.1 The Hits", "95.1 WAVE", 1)]
+    [InlineData("US", "WAVE Jazz", "WAVE Rock", 2)]
+    [InlineData("US", "WAVE 95.1", "WAVE 95.1 HD2 Rock", 2)]
+    [InlineData("DE", "WAVE 95.1 Pop", "WAVE 95.1 Rock", 2)]
+    public async Task Call_signs_tell_that_entries_are_one_station(string code, string one, string other, int stations)
+        => Assert.Equal(stations, (await Stations(new Place("Town", null, null, code, 20, -100), [], Entry(one, lat: 20, lon: -100, code: code), Entry(other, lat: 20, lon: -100, code: code))).Count);
+
+    [Theory]
     [InlineData("file:///etc/passwd")]
     [InlineData("rtsp://radio.example/live")]
     [InlineData("not an address")]
-    public async Task Only_addresses_on_the_web_are_taken(string url) => Assert.Empty(await Stations(_saskatoon, [Entry("Radio Saskatoon", url: url)]));
+    public async Task Only_addresses_on_the_web_are_taken(string url) => Assert.Empty(await Stations(_springfield, [Entry("Radio Springfield", url: url)]));
 
     [Fact]
     public async Task Another_server_is_asked_when_one_does_not_answer()
@@ -139,8 +172,8 @@ public sealed class RadioDirectoryTests
     {
         _internet.On(Geo, """{"results":[]}""");
         var radio = new RadioService(_internet);
-        await radio.Places("saskatoon", CancellationToken.None);
-        await radio.Places("Saskatoon", CancellationToken.None);
+        await radio.Places("springfield", CancellationToken.None);
+        await radio.Places("Springfield", CancellationToken.None);
         Assert.Single(_internet.Asked);
     }
 }

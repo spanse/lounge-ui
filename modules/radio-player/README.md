@@ -1,6 +1,6 @@
 # RadioPlayer
 
-The radio stations of a town, played in Lounge. Enter a town, such as Saskatoon, and its stations are listed with those nearby. **RadioPlayer** is in the menu, below TV Channels.
+The radio stations of a town, played in Lounge. Enter a town, anywhere in the world, and its stations are listed with those nearby. **RadioPlayer** is in the menu, below TV Channels.
 
 ## Listening
 
@@ -19,10 +19,11 @@ The radio stations of a town, played in Lounge. Enter a town, such as Saskatoon,
 
 | Source | What it is used for | Needs |
 |---|---|---|
-| [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) | Towns with that name, and where they are. Its places come from [GeoNames](https://www.geonames.org) | Nothing |
+| [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) | Towns with that name, where they are, and what they are called in their own country. Its places come from [GeoNames](https://www.geonames.org) | Nothing |
 | [Radio Browser](https://www.radio-browser.info) | Stations and their addresses. A public directory that anyone can add to | Nothing |
 
 - A station belongs to a town when its name says so or when it is within 25 km. Those up to 100 km away are listed as nearby, or up to 300 km when there are fewer than five in all.
+- Stations are looked for with the English name of the town and with its own: Rome and Roma.
 - Many stations are in the directory several times. They are listed once, with the best address first, and the others are used when that one does not work.
 - Stations that the directory could not reach at its last check are left out.
 - **A station that is missing** can be added at [radio-browser.info](https://www.radio-browser.info/add), with the town in its name or its place on the map. It then appears in Lounge too.
