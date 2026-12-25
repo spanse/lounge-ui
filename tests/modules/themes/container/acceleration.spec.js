@@ -79,6 +79,26 @@ test.describe('without a background', () => {
   });
 });
 
+test.describe('where finding out holds up the page', () => {
+  test.use({ choices: { back: 'none' }, gpu: true });
+  test('the settings stay open', async ({ lounge, page }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+        const until = performance.now() + (kind === 'webgl2' ? 1500 : 0);
+        while (performance.now() < until) Math.random();
+        return getContext.call(this, kind, ...options);
+      };
+    });
+    await lounge.openSettings();
+    await expect(lounge.root.locator('.bar h1')).toHaveText('Lounge settings');
+    // Back still leaves them.
+    await page.goBack();
+    await expect(lounge.root.locator('.l-card')).toHaveCount(0);
+    await expect(page.locator('html.lounge-on')).toBeAttached();
+  });
+});
+
 test('an administrator sees what the last connected device of someone else has', async ({ browser, lounge }) => {
   const context = await browser.newContext({ storageState: signedIn(VIEWER) }),
     page = await context.newPage();

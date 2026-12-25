@@ -97,7 +97,7 @@ class App extends Component {
     this.mainBox = createRef();
     this.wings = createRef();
     this.tops = {};
-    this.came = performance.now(); // when Lounge last came into view
+    this.arrive();
     this.way = 1;
     this.onPress = (e) => {
       document.documentElement.classList.remove('lounge-keys');
@@ -186,6 +186,7 @@ class App extends Component {
     removeEventListener('wheel', this.onStir);
     removeEventListener('touchmove', this.onTouch);
     clearInterval(this.idleTimer);
+    clearTimeout(this.arrivalTimer);
     this.daily.stop();
     clearTimeout(this.toastTimer);
     clearTimeout(this.playTimer);

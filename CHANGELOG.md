@@ -17,6 +17,7 @@
 - **Double Click Protection** is a new setting for people who click everything twice. The second click is ignored, for a time that a slider sets from 0.2 to 1 second. It also covers the buttons over a film. It is on at 0.2 seconds, and everyone can change it or turn it off.
 - **Ultra Simple** is a new setting that leaves only what is needed to find something and play it. The menu has no Libraries, Genres or More in Jellyfin, everything is sorted from A to Z, and the buttons for Info, sorting, **More...** beside Play, and Details are gone. An opened episode has no Download or Play from the start. What was chosen there comes back when it is turned off.
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
+- Lounge's settings no longer close by themselves right after they open from Jellyfin's Settings page on a slow computer.
 - **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
 - The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.
 - **The plugin's settings are grouped and reworded**, and Save is always in sight. They also list what is wrong with a theme, which was in Lounge's settings before.

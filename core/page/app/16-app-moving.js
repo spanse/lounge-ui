@@ -109,13 +109,20 @@ extend(
         history.back();
       }
     }
+    // Called when Lounge comes into view. A timer, not the clock: when the page is held up, what waits comes before the timer.
+    arrive() {
+      this.came = performance.now();
+      this.arriving = true;
+      clearTimeout(this.arrivalTimer);
+      this.arrivalTimer = setTimeout(() => (this.arriving = false), 400);
+    }
     onPop(e) {
       const marked = !!(e.state && e.state.lounge),
         mine = this.unmarking;
       this.unmarking = false;
       if (window.jmpInfo || !this.visible() || !/^#\/home/.test(location.hash)) return;
       // The step that brought the page here is not a step back, even when it opens the settings straight away.
-      if (performance.now() - this.came < 400) {
+      if (this.arriving) {
         this.leaf();
         return;
       }
