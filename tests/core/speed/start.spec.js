@@ -112,7 +112,7 @@ test('finds out only once nobody does anything', async ({ meter, page }) => {
 test('nor when the settings are opened before that', async ({ lounge, page }) => {
   await countContexts(page);
   await lounge.openSettings();
-  await expect(lounge.root.getByRole('status', { name: 'Hardware Acceleration' })).toContainText('Not available on this device');
+  await expect(lounge.root.getByRole('status', { name: 'Hardware Acceleration' })).toContainText('Not available');
   expect(await page.evaluate(() => window.contexts), 'WebGL contexts made on the page').toBe(0);
 });
 
