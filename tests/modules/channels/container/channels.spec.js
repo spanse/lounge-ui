@@ -154,9 +154,9 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await expect(root.locator('.l-hours span').first()).not.toHaveText(before);
   await earlier.click();
   await expect(root.locator('.l-hours span').first()).toHaveText(before);
-  await expect(root.locator('.l-program .acts button')).toHaveCount(1);
+  await expect(root.locator('.l-program .acts button')).toHaveCount(2); // and the reminder
   // The name of a channel leads to what is on there now, also from another time.
-  expect(await root.locator('.l-line').count()).toBe(await root.locator('.l-channel').count());
+  await expect(root.locator('.l-line')).toHaveCount(await root.locator('.l-channel').count());
   await later.click();
   await later.click();
   await expect(root.locator('.l-line')).toHaveCount(0);
@@ -315,6 +315,67 @@ test('has only audio, subtitles, the volume and the way back over a channel, and
   await page.mouse.move(460, 340);
   await back.click();
   await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('says when a channel keeps stopping, and can pause it for a moment', async ({ lounge }) => {
+  test.slow();
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    popup = page.locator('.l-tv-note'),
+    paused = () => video(page).evaluate((v) => v.paused);
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  await expect(popup).toHaveCount(0);
+  // As if nothing more came in.
+  await video(page).evaluate((v) => (v.playbackRate = 0));
+  await expect(popup).toContainText('This channel keeps stopping', LONG);
+  await expect(popup.getByRole('button')).toHaveText(['Pause for 30 seconds to smooth out playback', 'Close']);
+  await popup.getByRole('button', { name: 'Pause for 30 seconds' }).click();
+  await expect(popup).toContainText('Paused for');
+  await expect.poll(paused).toBe(true);
+  // It goes on by itself.
+  await expect(popup).toHaveCount(0, { timeout: 40000 });
+  await expect.poll(paused).toBe(false);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('tells someone 5 minutes before a program starts, on the page and on the desktop', async ({ lounge }) => {
+  const { root, page } = lounge,
+    note = page.locator('.l-tv-note');
+  await page.addInitScript(() => {
+    window.told = [];
+    window.Notification = class {
+      constructor(title) {
+        window.told.push(title);
+      }
+    };
+    window.Notification.permission = 'granted';
+  });
+  await openGuide(lounge);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const remind = root.locator('.l-remind');
+  await expect(remind).toHaveText('Notify me 5 minutes before');
+  await remind.click();
+  await expect(remind).toHaveText('You will be notified');
+  await remind.click();
+  await expect(remind).toHaveText('Notify me 5 minutes before');
+  await remind.click();
+  await expect(note).toHaveCount(0);
+  // As if it was 4 minutes before it starts.
+  const name = await root.locator('.l-program h2').textContent();
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('lounge-reminders-')),
+      [one] = JSON.parse(localStorage.getItem(key)),
+      real = Date.now;
+    const gap = one.start - 4 * 60000 - real();
+    Date.now = () => real() + gap;
+  });
+  await expect(note).toContainText(name + ' starts in 4 minutes', LONG);
+  expect(await page.evaluate(() => window.told)).toEqual([name + ' starts in 4 minutes']);
+  await note.getByRole('button', { name: 'Close' }).click();
+  await expect(note).toHaveCount(0);
 });
 
 test('starts every program in English, or with English subtitles when it is not spoken', async ({ lounge }) => {
