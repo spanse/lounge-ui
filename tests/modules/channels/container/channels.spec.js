@@ -129,6 +129,16 @@ test('needs an account', async () => {
   expect((await call('/Lounge/Channels/films/Join', { method: 'POST' })).status).toBe(401);
 });
 
+test('is left out of the menu when there is nothing to make channels of', async ({ page, lounge }) => {
+  await page.route(/\/Items\?.*IncludeItemTypes=Movie(,|%2C)Series(&|$)/i, (route) =>
+    route.fulfill({ json: { Items: [], TotalRecordCount: 0 } }),
+  );
+  await lounge.open();
+  await expect(lounge.row('Radio Player')).toBeVisible();
+  await expect(lounge.row('TV Channels')).toHaveCount(0);
+  await expect(lounge.root.locator('.side .row.big', { hasText: 'Films' })).toHaveCount(0);
+});
+
 test('shows what is on, and what comes later', async ({ lounge }) => {
   await openGuide(lounge);
   const { root, page } = lounge,

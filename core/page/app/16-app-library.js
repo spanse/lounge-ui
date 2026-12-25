@@ -199,12 +199,15 @@ extend(
           ...(!stay && s.soon ? { ...s.soon.to, soon: null } : {}),
           curator: stay ? s.curator : false,
           guide: stay ? s.guide : false,
+          radio: stay ? s.radio : false,
+          music: stay ? s.music : null,
           prefs: stay ? s.prefs : false,
           only: stay ? s.only : null,
           ...change,
           open: stay ? s.open : null,
           shown: stay ? s.shown : PAGE,
           find: change.q === '' ? null : s.find,
+          ...(s.music && change.q ? { find: 'music' } : {}),
           ...(change.find ? { find: change.find } : {}),
         },
         l = this.list(next);
@@ -345,7 +348,6 @@ extend(
     }
     route(v) {
       const end = '&serverId=' + api().serverId();
-      if (v.CollectionType === 'music') return '#/music?topParentId=' + v.Id + '&collectionType=music' + end;
       if (v.CollectionType === 'livetv') return '#/livetv?collectionType=livetv' + end;
       return '#/list?parentId=' + v.Id + end;
     }
@@ -370,10 +372,6 @@ extend(
       }
     }
     async openPlaylist(list) {
-      if (list.music) {
-        go('#/details?id=' + list.id + '&serverId=' + api().serverId());
-        return;
-      }
       const turn = (this.opening = {});
       try {
         const queue = new Queue(list, this.props.userId);
@@ -386,7 +384,12 @@ extend(
           genre: null,
           q: '',
           sel: ids[0] || list.id,
-          only: { name: list.t, ids, set: list, back: { kind: 'lists', sel: list.id } },
+          only: {
+            name: list.t,
+            ids,
+            set: list,
+            back: { kind: 'lists', sel: list.id, ...(this.state.music ? { music: this.state.music } : {}) },
+          },
         });
       } catch (e) {
         this.say('Could not open that playlist.', e);
@@ -432,15 +435,19 @@ extend(
         console.warn('Lounge could not search for people.', e);
       }
     }
-    // Shows people when People is selected, or when there are no matching titles.
+    // Shows people or music when that is selected, or when there are no matching titles.
     finding(list) {
       const s = this.state;
-      return s.q.trim() && (s.find || (!list.length && s.people && s.people.list.length ? 'people' : 'titles'));
+      return (
+        s.q.trim() &&
+        (s.find || (list.length ? 'titles' : s.people && s.people.list.length ? 'people' : this.countMusic() ? 'music' : 'titles'))
+      );
     }
     // name: what the screen says while it loads, when that is not the title that is chosen.
     async start(getItem, name) {
       if (this.starting) return;
       const turn = (this.starting = {});
+      tuner.stop();
       this.setState({ busy: true });
       const t = this.current(),
         el = document.activeElement,
@@ -528,7 +535,10 @@ extend(
     // picked: gives what was picked for the film or episode with that id.
     playTitle(t, picked = () => ({})) {
       if (t.music) {
-        this.openPlaylist(t);
+        playlistItems(this.props.userId, t.id).then(
+          (items) => music.start(items),
+          (e) => this.say('Could not start the music.', e),
+        );
         return;
       }
       this.start(async () => {

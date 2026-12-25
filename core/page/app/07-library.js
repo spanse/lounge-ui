@@ -95,14 +95,15 @@ async function loadLibrary(userId) {
     sets,
     playlists,
     libs,
-    others: views.filter((v) => !libs.includes(v) && !['boxsets', 'playlists'].includes(v.CollectionType)),
+    music: views.filter((v) => v.CollectionType === 'music').map((v) => v.Id),
+    others: views.filter((v) => !libs.includes(v) && !['boxsets', 'playlists', 'music'].includes(v.CollectionType)),
   };
 }
 
 // A playlist is listed like a collection, but can hold single episodes, and in an order of its own. Its page is in 13-playlist.js.
 function playlist(i) {
   const t = { ...entry(i), film: false, set: true, playlist: true, seasons: 0, count: i.ChildCount || 0, members: null };
-  // One with music is left to Jellyfin, like the music itself.
+  // One with music is played as music is, and its page shows covers.
   t.music = i.MediaType === 'Audio';
   // Jellyfin makes a square picture for a playlist. Posters stand in for it, as on a collection.
   if (!t.music && Math.abs((i.PrimaryImageAspectRatio || 0) - 1) < 0.1) t.poster = null;
@@ -259,7 +260,6 @@ function progress(t) {
   return at && all ? { pct: Math.min(100, (at / all) * 100), left: length(all - at) + ' left' } : null;
 }
 const playText = (t) => {
-  if (t.music) return 'Open in Jellyfin';
   if (t.set) return 'Play all';
   const p = progress(t);
   return p ? 'Resume, ' + p.left : t.next ? 'Play ' + epCode(t.next) : 'Play';

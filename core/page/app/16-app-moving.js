@@ -11,6 +11,11 @@ extend(
       if (s.open) return ['title', s.open];
       if (s.curator) return ['curator'];
       if (s.guide) return ['guide'];
+      if (s.radio) return ['radio'];
+      if (s.music) {
+        const place = s.music[s.music.length - 1];
+        return ['music', MUSIC_TABS[place.k] ? 'tabs' : placeKey(place), s.music.length];
+      }
       return ['list', [s.kind, s.genre, s.only && (s.only.set ? s.only.set.id : s.only.name), s.view].join('|')];
     }
     // How far down the menu a part of the library is. Collections and people opened from a list come after everything.
@@ -46,7 +51,7 @@ extend(
         main = this.mainBox.current,
         to = now[0],
         from = was[0],
-        deeper = to !== 'list' && (from === 'list' || to === 'title');
+        deeper = to !== 'list' && (from === 'list' || to === 'title' || (from === 'music' && to === 'music' && now[2] >= was[2]));
       // A list that is gone back to is where it was left.
       const at = to === 'list' && (from !== 'list' || this.leaving) && this.tops[now[1]],
         put = () => {
@@ -74,7 +79,7 @@ extend(
     // A search or a choice that finds nothing has a sound of its own, once the typing has stopped.
     hollow() {
       const s = this.state,
-        list = s.data && !s.open && !s.prefs && !s.curator && !s.guide && this.list(s),
+        list = s.data && !s.open && !s.prefs && !s.curator && !s.guide && !s.radio && !s.music && this.list(s),
         now = list && !list.length && this.finding(list) !== 'people' ? [s.q.trim(), s.kind, s.genre].join('|') : null;
       if (now === this.hollowed) return;
       this.hollowed = now;
@@ -97,7 +102,7 @@ extend(
        entry in the history, which Back uses up. Jellyfin's router never hears of it. */
     deep() {
       const s = this.state;
-      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.guide || s.q || s.only);
+      return !!(s.busy || s.menu || s.seek || s.asking || s.prefs || s.open || s.curator || s.guide || s.radio || s.music || s.q || s.only);
     }
     leaf() {
       if (window.jmpInfo || !this.visible() || this.unmarking) return;
@@ -143,13 +148,21 @@ extend(
       else if (s.open) this.setState({ open: null });
       else if (s.curator) this.setState({ curator: false });
       else if (s.guide) this.setState({ guide: false });
+      else if (s.radio) this.setState({ radio: false });
+      else if (s.music) this.setState({ music: s.music.length > 1 ? s.music.slice(0, -1) : null });
       else if (s.q) this.filter({ q: '' });
       else if (s.only) this.leave();
       else return false;
       return true;
     }
     leave() {
-      const { open, ...back } = this.state.only.back;
+      const { open, music: pages, ...back } = this.state.only.back;
+      // It was opened from the music.
+      if (pages) {
+        this.settle({ genre: null, ...back });
+        this.setState({ music: pages });
+        return;
+      }
       if (!open) {
         this.filter({ genre: null, ...back }, false, true);
         return;

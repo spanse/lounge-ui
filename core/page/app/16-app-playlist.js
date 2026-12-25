@@ -15,18 +15,23 @@ extend(
         onError: (m, e) => this.say(m, e),
         onOpen: (id) => this.setState({ sel: id, open: id }),
         // n: the row to start with. What follows it is played after it.
+        onAlbum: (id) => this.goMusic({ k: 'album', id }),
         onPlay: (n, name) =>
-          this.start(async () => {
-            // In case it was changed elsewhere since, or here just now.
-            await queue.work;
-            return playFrom(queue.live(), n);
-          }, name || queue.list.t),
+          queue.list.music
+            ? queue.work.then(() => music.start(queue.live(), queue.live().indexOf(queue.items[n])))
+            : this.start(async () => {
+                // In case it was changed elsewhere since, or here just now.
+                await queue.work;
+                return playFrom(queue.live(), n);
+              }, name || queue.list.t),
         onShuffle: () =>
-          this.start(async () => {
-            await queue.work;
-            const { id } = playFrom(mixed(queue.live()), 0);
-            return { id, at: 0 };
-          }, queue.list.t),
+          queue.list.music
+            ? queue.work.then(() => music.start(queue.live(), 0, true))
+            : this.start(async () => {
+                await queue.work;
+                const { id } = playFrom(mixed(queue.live()), 0);
+                return { id, at: 0 };
+              }, queue.list.t),
         onChange: () => {
           this.counts(queue);
           this.touch();

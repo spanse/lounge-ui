@@ -19,13 +19,18 @@ extend(
           s.admin,
           s.curator,
           s.guide,
+          s.radio,
+          s.music,
+          s.played,
+          s.onAir,
+          s.stations,
           s.prefs,
           s.phone,
           s.ultra,
         ];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
-      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.guide || s.q || s.only);
+      const deep = !!(s.busy || s.prefs || s.open || s.curator || s.guide || s.radio || s.music || s.q || s.only);
       return h(
         'nav',
         {
@@ -53,7 +58,7 @@ extend(
       const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         all = every.filter((t) => this.inPicks(t, s.picks)),
-        quiet = s.q || s.curator || s.guide || s.prefs || (s.only && !s.only.set);
+        quiet = s.q || s.curator || s.guide || s.radio || s.music || s.prefs || (s.only && !s.only.set);
       const count = (kind) => all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0);
       const row = (kind, name, pic) => {
         const n = kind === 'sets' ? s.data.sets.size : kind === 'lists' ? s.data.playlists.size : count(kind);
@@ -107,7 +112,10 @@ extend(
             row('saved', 'Favourites', PARTS.saved),
             s.data.sets.size > 0 && row('sets', 'Collections', PARTS.sets),
             s.data.playlists.size > 0 && row('lists', 'Playlists', PARTS.lists),
-            this.channelsRow(s),
+            this.musicRow(s),
+            // What the server has nothing for is left out. Internet radio needs nothing.
+            every.length > 0 && this.channelsRow(s),
+            (s.stations !== 'library' || s.data.music.length > 0) && this.radioRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
           !s.ultra &&
@@ -198,7 +206,7 @@ extend(
                 'aria-pressed': String(s.curator && !s.prefs),
                 onClick: () => {
                   this.curating.find = '';
-                  this.setState({ curator: true, guide: false, prefs: false, open: null, q: '' });
+                  this.setState({ curator: true, guide: false, radio: false, music: null, prefs: false, open: null, q: '' });
                 },
               },
               icon('curator'),

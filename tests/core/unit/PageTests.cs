@@ -36,6 +36,11 @@ public sealed class PageTests
     }
 
     [Theory]
+    [InlineData("a();\n  // One.\n// Two.\nb('http://c'); // Three.\n", true, "a();\n\n\nb('http://c'); // Three.\n")]
+    [InlineData("/* One,\n   two. */\na {\n  b: c; /* three */\n}\n", false, "\n\na {\n  b: c; \n}\n")]
+    public void Sends_no_comments_and_keeps_the_lines(string file, bool script, string sent) => Assert.Equal(sent, PageFiles.Bare(file, script));
+
+    [Theory]
     [InlineData("/web/")]
     [InlineData("/web/index.html")]
     [InlineData("/jellyfin/web/index.html")]
@@ -101,8 +106,8 @@ public sealed class PageTests
         Assert.DoesNotContain(-1, found);
         Assert.Equal(found.Order(), found);
         var styles = Encoding.UTF8.GetString(Get("lounge.css")!.FileContents);
-        Assert.StartsWith("/* Fonts", styles, StringComparison.Ordinal);
-        Assert.Contains("/* The themes to choose from", styles, StringComparison.Ordinal);
+        Assert.StartsWith("\n@font-face {", styles, StringComparison.Ordinal);
+        Assert.Contains("#lounge .l-themes {", styles, StringComparison.Ordinal);
     }
 
     private sealed class Services : IServiceProvider

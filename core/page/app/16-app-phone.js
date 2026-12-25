@@ -29,7 +29,7 @@ extend(
       const s = this.chosen(),
         list = this.list(),
         found = s.data && this.finding(list),
-        listed = !!s.data && !s.open && !s.prefs && !s.curator && !s.guide,
+        listed = !!s.data && !s.open && !s.prefs && !s.curator && !s.guide && !s.radio && !s.music,
         deep = this.deep(),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       const name = s.menu
@@ -44,7 +44,13 @@ extend(
               ? 'Curator'
               : s.guide
                 ? 'TV Channels'
-                : this.heading();
+                : s.radio
+                  ? 'Radio Player'
+                  : s.music
+                    ? s.music[s.music.length - 1].k === 'now'
+                      ? 'Now playing'
+                      : 'Music'
+                    : this.heading();
       return h(
         'header',
         { class: 'l-top-bar' },
@@ -53,7 +59,7 @@ extend(
           { class: 'l-back' + (deep ? ' on' : ''), disabled: !deep, 'aria-label': 'Back', onClick: () => this.back() },
           icon('left', 28),
         ),
-        s.seek && !s.open && !s.menu
+        s.seek && !s.open && !s.menu && !s.music
           ? h(
               'label',
               { class: 'find' },
@@ -68,7 +74,7 @@ extend(
                 type: 'text',
                 enterkeyhint: 'search',
                 'aria-label': 'Search',
-                placeholder: 'Titles and people',
+                placeholder: 'Titles, people and music',
                 value: s.q,
                 autocomplete: 'off',
                 spellcheck: false,
@@ -95,16 +101,17 @@ extend(
                 'button',
                 {
                   key: 'seek',
-                  class: 'l-tool' + (listed && !s.menu ? '' : ' l-gone'),
+                  class: 'l-tool' + ((listed || (s.music && !s.open && !s.prefs)) && !s.menu ? '' : ' l-gone'),
                   'aria-label': 'Search',
-                  onClick: () => this.setState({ seek: true }),
+                  // From the music, it looks for music first.
+                  onClick: () => this.setState(s.music ? { seek: true, music: null, find: 'music' } : { seek: true }),
                 },
                 icon('search', 26),
               ),
             ],
         h(
           'div',
-          { class: 'l-ways' + (listed && !s.menu && found !== 'people' && !this.inPlaylist(s) ? '' : ' l-gone') },
+          { class: 'l-ways' + (listed && !s.menu && found !== 'people' && found !== 'music' && !this.inPlaylist(s) ? '' : ' l-gone') },
           h(Menu, { name: 'Options', cls: 'l-tool', label: icon('tune', 26) }, (shut) => this.handOptions(ordered, shut)),
         ),
       );
@@ -166,7 +173,7 @@ extend(
       const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
         has = (film) => !s.data || every.some((t) => t.film === film),
-        quiet = s.menu || s.q || s.curator || s.guide || s.prefs || (s.only && !s.only.set);
+        quiet = s.menu || s.q || s.curator || s.guide || s.radio || s.music || s.prefs || (s.only && !s.only.set);
       const tabs = [
         ['all', 'All', 'Everything'],
         ['resume', 'Continue', 'Continue watching'],
@@ -197,7 +204,7 @@ extend(
           'button',
           {
             key: 'menu',
-            class: s.menu || inMenu || s.curator || s.guide || s.prefs ? 'on' : '',
+            class: s.menu || inMenu || s.curator || s.guide || s.radio || s.music || s.prefs ? 'on' : '',
             'aria-expanded': String(s.menu),
             onClick: () => this.setState({ menu: !s.menu }),
           },

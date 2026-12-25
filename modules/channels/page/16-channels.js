@@ -32,7 +32,7 @@ const SLIDE = 520, // how long it takes, in ms
 const eased = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const programName = (p) => (p.Item ? p.Series || p.Name : 'Not available to you');
 const programMore = (p) =>
-  !p.Item ? '' : p.Series ? joined([epCode({ ParentIndexNumber: p.Season, IndexNumber: p.Number }), p.Name]) : p.Year || '';
+  !p.Item ? '' : p.Series ? joined([epCode({ ParentIndexNumber: p.Season, IndexNumber: p.Number }), p.Name]) : p.Year || p.Artist || '';
 const between = (p) => clock(p.Start) + ' to ' + clock(p.End);
 const dayName = (time, now) => {
   const day = (t) => new Date(t).toDateString();
@@ -207,6 +207,11 @@ class Channels extends Component {
       top: 0,
       ...props.was,
     };
+    // kind: a class for its looks. The others: how far apart the times above the guide are, how far Earlier and Later go, and how far ahead the guide reaches.
+    this.kind = '';
+    this.apart = HALF;
+    this.hop = HOUR;
+    this.reach = 24 * HOUR;
     this.known = new Map();
     this.rows = createRef();
     this.far = new Map();
@@ -256,7 +261,7 @@ class Channels extends Component {
   // Everything that changes along with the time that the guide starts at. While it slides there, all that passes by is drawn.
   goTo(from, change = {}, done) {
     const now = change.now || this.state.now,
-      to = from === null ? startOfHalf(now) : from,
+      to = from === null ? this.starts(now) : from,
       // It may be on its way there already.
       was = this.sliding && this.sliding.to === to ? to : this.shows(),
       still = calm || this.props.phone || !this.rows.current || was === to;
@@ -314,10 +319,16 @@ class Channels extends Component {
   time() {
     return Date.now() + (this.state.data ? this.state.data.ahead : 0);
   }
+  read() {
+    return get('Lounge/Channels', { offset: -new Date().getTimezoneOffset() });
+  }
+  starts(time) {
+    return startOfHalf(time);
+  }
   async load() {
     this.asked = Date.now();
     try {
-      const data = await get('Lounge/Channels', { offset: -new Date().getTimezoneOffset() });
+      const data = await this.read();
       if (this.gone) return;
       data.ahead = data.Now - Date.now();
       this.setState({ data, error: false }, () => this.tick());
@@ -349,7 +360,7 @@ class Channels extends Component {
       change.channel = on.Key;
       change.start = next.Start;
     }
-    this.goTo(from !== null && from <= startOfHalf(now) ? null : from, change, () => this.tell());
+    this.goTo(from !== null && from <= this.starts(now) ? null : from, change, () => this.tell());
     if (Date.now() - this.asked > HALF) this.load();
   }
   // The description and the picture of what is chosen, once the choice has rested for a moment.
@@ -378,19 +389,22 @@ class Channels extends Component {
   choose(c, p) {
     this.setState({ channel: c.Key, start: p.Start }, () => this.tell());
   }
+  pick(c, p) {
+    this.choose(c, p);
+  }
   span() {
     return this.props.phone ? HALF : spanFor(this.props.wide - 256);
   }
   from() {
     const { from, now } = this.state;
-    return from === null ? (this.props.phone ? now : startOfHalf(now)) : from;
+    return from === null ? (this.props.phone ? now : this.starts(now)) : from;
   }
   last() {
-    return startOfHalf(this.state.now) + 24 * HOUR - Math.max(this.span(), HOUR);
+    return this.starts(this.state.now) + this.reach - Math.max(this.span(), this.hop);
   }
   move(by) {
-    const first = startOfHalf(this.state.now),
-      to = Math.min(this.last(), startOfHalf(this.from()) + by);
+    const first = this.starts(this.state.now),
+      to = Math.min(this.last(), this.starts(this.from()) + by);
     this.goTo(to <= first ? null : to);
   }
   // The arrow keys: to the program before or after, or to what is on at that time on the channel above or below.
@@ -413,8 +427,8 @@ class Channels extends Component {
     const from = this.from(),
       span = this.span();
     if (next.Start >= from + span || next.End <= from) {
-      const half = startOfHalf(Math.min(next.Start, this.last()));
-      this.goTo(half <= startOfHalf(now) ? null : half);
+      const half = this.starts(Math.min(next.Start, this.last()));
+      this.goTo(half <= this.starts(now) ? null : half);
     }
     const row = this.rows.current && this.rows.current.querySelector('[data-key="' + to.Key + '"]');
     if (row) row.scrollIntoView({ block: 'nearest' });
@@ -516,9 +530,9 @@ class Channels extends Component {
     return h(
       'div',
       { class: 'seg glass l-times', role: 'group', 'aria-label': 'Time' },
-      h('button', { disabled: live, onClick: () => this.move(-HOUR) }, icon('left', 20), h('span', null, 'Earlier')),
+      h('button', { disabled: live, onClick: () => this.move(-this.hop) }, icon('left', 20), h('span', null, 'Earlier')),
       h('button', { class: live ? 'on' : '', 'aria-pressed': String(live), onClick: () => this.goTo(null) }, 'Now'),
-      h('button', { disabled: from >= this.last(), onClick: () => this.move(HOUR) }, h('span', null, 'Later'), icon('right', 20)),
+      h('button', { disabled: from >= this.last(), onClick: () => this.move(this.hop) }, h('span', null, 'Later'), icon('right', 20)),
       this.props.phone && h('p', null, clock(from)),
     );
   }
@@ -582,7 +596,7 @@ class Channels extends Component {
       drawn = slide || { from, until: from + span },
       along = (time) => ((time - from) / span) * 100 + '%',
       seen = now >= drawn.from && now < drawn.until,
-      first = startOfHalf(drawn.from);
+      first = this.starts(drawn.from);
     return h(
       'div',
       { class: 'l-guide', ref: this.rows, onScroll: (e) => this.onScroll(e) },
@@ -596,7 +610,7 @@ class Channels extends Component {
           h(
             'div',
             { class: 'l-track' },
-            several((drawn.until - first) / HALF + 1, (i) => first + i * HALF)
+            several((drawn.until - first) / this.apart + 1, (i) => first + i * this.apart)
               .filter((t) => t >= drawn.from && t < drawn.until)
               .map((t) => h('span', { key: t, style: { left: along(t) } }, clock(t))),
             seen && h('i', { class: 'l-now', key: 'now', style: { left: along(now) } }),
@@ -648,7 +662,7 @@ class Channels extends Component {
             'data-key': c.Key,
             disabled: !p.Item,
             'aria-pressed': String(chosen),
-            onClick: () => this.choose(c, p),
+            onClick: () => this.pick(c, p),
           },
           h('span', { class: 'l-station' }, h('b', null, c.Number), h('span', null, c.Name)),
           h(
@@ -662,31 +676,37 @@ class Channels extends Component {
       }),
     );
   }
+  // What there is to say while there is no guide.
+  says({ data, error }) {
+    return error && !data
+      ? 'Could not read the program guide.'
+      : data && data.Scanning
+        ? 'Jellyfin is still reading your library. The program guide appears here when it is done.'
+        : data
+          ? 'There is not enough in your library for a channel yet. A channel needs at least three titles and eight hours to show.'
+          : 'Making the program guide. The first time can take a moment.';
+  }
+  bar(some) {
+    const { phone } = this.props;
+    return h(
+      'header',
+      { class: phone ? 'l-strip' : 'bar', key: 'bar' },
+      !phone && h('h1', null, 'TV Channels'),
+      !phone && h('span', { class: 'n' }, some ? plural(this.state.data.Channels.length, 'channel') : ''),
+      some && this.times(),
+    );
+  }
   render({ phone }, { data, error }) {
-    const some = data && data.Channels.length > 0;
+    const some = !!data && data.Channels.length > 0;
     return [
-      h(
-        'header',
-        { class: phone ? 'l-strip' : 'bar', key: 'bar' },
-        !phone && h('h1', null, 'TV Channels'),
-        !phone && h('span', { class: 'n' }, some ? plural(data.Channels.length, 'channel') : ''),
-        some && this.times(),
-      ),
+      this.bar(some),
       some
-        ? h('div', { class: 'l-channels', key: 'guide' }, this.about(), phone ? this.cards() : this.grid())
+        ? h('div', { class: 'l-channels' + this.kind, key: 'guide' }, this.about(), phone ? this.cards() : this.grid())
         : h(
             'div',
             { class: 'msg', key: 'none', role: 'status' },
-            error && !data
-              ? [
-                  'Could not read the program guide.',
-                  h('div', { class: 'acts' }, h('button', { class: 'play', onClick: () => this.load() }, 'Try again')),
-                ]
-              : data && data.Scanning
-                ? 'Jellyfin is still reading your library. The program guide appears here when it is done.'
-                : data
-                  ? 'There is not enough in your library for a channel yet. A channel needs at least three titles and eight hours to show.'
-                  : 'Making the program guide. The first time can take a moment.',
+            this.says(this.state),
+            error && !data && h('div', { class: 'acts' }, h('button', { class: 'play', onClick: () => this.load() }, 'Try again')),
           ),
     ];
   }
@@ -722,6 +742,8 @@ extend(
               ...(x.soon ? x.soon.to : {}),
               soon: null,
               guide: true,
+              radio: false,
+              music: null,
               curator: false,
               prefs: false,
               open: null,
