@@ -20,7 +20,10 @@ public sealed class RadioService(IHttpClientFactory http)
     public Task<List<Station>> Stations(Place place, CancellationToken stop)
         => Remember(string.Create(CultureInfo.InvariantCulture, $"near {place.Name} {place.Code} {place.Lat:0.##} {place.Lon:0.##}"), () => Known(_directory.Stations(place, stop)));
 
-    /// <summary>The address of a station, if it is one that this server may read. Pages only ever send an id, never an address.</summary>
+    /// <summary>
+    /// The address of a station, if it is one that this server may read. Pages only ever send an id, never an address. Where it leads from there
+    /// is checked by <see cref="Gate"/>.
+    /// </summary>
     public async Task<string?> Address(Guid id, CancellationToken stop)
     {
         var feed = _feeds.GetValueOrDefault(id) ?? await _directory.Find(id, stop).ConfigureAwait(false);
@@ -30,15 +33,7 @@ public sealed class RadioService(IHttpClientFactory http)
         }
 
         _feeds[id] = feed;
-        try
-        {
-            var all = await Dns.GetHostAddressesAsync(new Uri(feed.Url).DnsSafeHost, stop).ConfigureAwait(false);
-            return all.Length > 0 && all.All(Public) ? feed.Url : null;
-        }
-        catch (SocketException)
-        {
-            return null;
-        }
+        return (await Gate.Find(new Uri(feed.Url).DnsSafeHost, Public, stop).ConfigureAwait(false)).Length > 0 ? feed.Url : null;
     }
 
     public Task Played(Guid id, CancellationToken stop) => _directory.Played(id, stop);
@@ -58,10 +53,18 @@ public sealed class RadioService(IHttpClientFactory http)
 
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            return !(address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast || address.Equals(IPAddress.IPv6Any));
+            // Some networks reach the older addresses through newer ones that have them inside.
+            return address.GetAddressBytes() switch
+            {
+                [0, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0, .. var old] => Public(new IPAddress(old)),
+                [0, 0x64, 0xff, 0x9b, ..] => false,
+                [0x20, 0x02, var a, var b, var c, var d, ..] => Public(new IPAddress([a, b, c, d])),
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ..] => false,
+                _ => !(address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast || address.Equals(IPAddress.IPv6Any))
+            };
         }
 
-        return address.GetAddressBytes() is not ([0 or 10 or 127 or >= 224, ..] or [100, >= 64 and <= 127, ..] or [169, 254, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..]);
+        return address.GetAddressBytes() is not ([0 or 10 or 127 or >= 224, ..] or [100, >= 64 and <= 127, ..] or [169, 254, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..] or [192, 0, 0, _] or [198, 18 or 19, ..]);
     }
 
     // Remembers the addresses.

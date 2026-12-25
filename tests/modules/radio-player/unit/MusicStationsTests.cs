@@ -29,6 +29,11 @@ public sealed class MusicStationsTests
         Assert.Equal(["Lounge Mix"], Names(Songs(100, "Rock", 1990, 1)));
         var rock = MusicStations.For([.. Songs(100, "Rock", 1990, 1), .. Songs(30, "Punk", 1990), .. Songs(200, "Jazz")], _summer).Single(s => s.Name == "Rock");
         Assert.Equal(15, rock.Songs.Count(s => s.Artist == "Rock artist 0"));
+
+        // Two with a lot, and several with a little: what is left out of the second also counts for the first.
+        List<Song> own = [.. Songs(100, "Hard Rock", artists: 1), .. Songs(90, "Punk Rock", artists: 1), .. Songs(30, "Indie Rock", artists: 6)];
+        var uneven = MusicStations.For(own, _summer).Single(s => s.Name == "Rock").Songs;
+        Assert.All(uneven.GroupBy(s => s.Artist), a => Assert.InRange(a.Count() * 3, 1, uneven.Count));
     }
 
     [Theory]

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { everything, run } from '../../../support/scripts.mjs';
 
-const { lane, programAt, programAfter, programName, programMore, startOfHalf, spanFor, lagOf, reminders } = run(
+const { lane, programAt, programAfter, programName, programMore, startOfHalf, spanFor, lagOf, reminders, App } = run(
   ['core/page/sounds.js', ...everything().filter((p) => !p.includes('17-start'))],
-  'lane programAt programAfter programName programMore startOfHalf spanFor lagOf reminders',
+  'lane programAt programAfter programName programMore startOfHalf spanFor lagOf reminders App',
 );
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const M = 60000,
@@ -71,4 +71,18 @@ test('reminds 5 minutes before the start by the clock of the server, and forgets
   const { due, kept } = plain(reminders.sort([one(6), one(5), one(-30), one(-61), one(7, 2 * M)], at));
   assert.deepEqual(due, plain([one(5), one(-30), one(7, 2 * M)]));
   assert.deepEqual(kept, plain([one(6)]));
+});
+
+test('arrow keys move through the guide, but not while a slider has them', () => {
+  for (const state of [{ guide: true }, { radio: true }]) {
+    const moves = [],
+      guide = { current: { key: (k) => moves.push(k) } },
+      page = Object.assign(Object.create(App.prototype), { state, visible: () => true, guide, dial: guide });
+    let held = 0;
+    const press = (target) => page.onKey({ key: 'ArrowRight', target, preventDefault: () => held++, stopPropagation: () => {} });
+    press({ tagName: 'INPUT', type: 'range', closest: () => null });
+    assert.deepEqual([moves.length, held], [0, 0]);
+    press({ tagName: 'BUTTON', closest: () => null });
+    assert.deepEqual([moves.length, held], [1, 1]);
+  }
 });

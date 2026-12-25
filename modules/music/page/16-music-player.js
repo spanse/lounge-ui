@@ -2,6 +2,20 @@
 // keyboard, a headset or a locked phone work. Lounge keeps the queue, tells that player what to do and follows what it does.
 const ATONCE = 200; // songs that Jellyfin's player is given at once. It asks for them in one address, which has a limit
 const BEFORE = 20; // how many of those are the ones before the song that was chosen
+// Where that part of a list begins, for the song at n.
+const within = (n, length) => (length <= ATONCE ? 0 : Math.max(0, n - BEFORE));
+// The songs around the one at n that Jellyfin's player can be given. It leaves out a song that it was given before, and would then start with the
+// wrong one, so they go no further than to where a song comes again.
+const given = (list, n) => {
+  const from = within(n, list.length),
+    ids = list.slice(from, from + ATONCE).map((i) => i.Id),
+    had = new Set([ids[n - from]]);
+  let first = n - from,
+    end = first + 1;
+  while (end < ids.length && !had.has(ids[end])) had.add(ids[end++]);
+  while (first > 0 && !had.has(ids[first - 1])) had.add(ids[--first]);
+  return { ids: ids.slice(first, end), at: n - from - first };
+};
 const TURNS = ['RepeatNone', 'RepeatAll', 'RepeatOne'];
 let copies = 0;
 // A song can be in the queue twice, so each place in it has a key of its own.
@@ -32,6 +46,7 @@ const music = {
   order: null, // while shuffled: the queue in its own order
   theirs: { ids: [], at: -1 }, // what Jellyfin's player was given
   goal: null, // the song that was asked for and is not heard yet. Until then, what is heard is the one before it
+  copy: null, // which entry of the player's own queue plays, when the server tells
   heard: { at: 0, since: 0 }, // for a player that is not on the page: where it was, and when
   changes: 0,
   now: () => music.list[music.at] || null,
@@ -86,17 +101,18 @@ const music = {
   async jump(n) {
     const song = music.list[n];
     if (!song) return;
-    const from = music.list.length <= ATONCE ? 0 : Math.max(0, n - BEFORE),
-      ids = music.list.slice(from, from + ATONCE).map((i) => i.Id);
+    const { ids, at } = given(music.list, n),
+      again = music.live() && (music.now() || {}).Id === song.Id;
     music.at = n;
-    music.theirs = { ids, at: n - from };
-    music.expect(song);
-    await music.press('Play', { ItemIds: ids, PlayCommand: 'PlayNow', StartIndex: n - from, StartPositionTicks: 0 });
+    music.theirs = { ids, at };
+    music.expect(song, again);
+    await music.press('Play', { ItemIds: ids, PlayCommand: 'PlayNow', StartIndex: at, StartPositionTicks: 0 });
     // Jellyfin's player starts without it every time.
     if (music.repeat !== TURNS[0]) music.press('GeneralCommand', { Name: 'SetRepeatMode', Arguments: { RepeatMode: music.repeat } });
   },
-  expect(song) {
-    const goal = (music.goal = { id: song.Id });
+  // again: the song before it was the same one.
+  expect(song, again) {
+    const goal = (music.goal = { id: song.Id, again });
     music.heard = { at: 0, since: 0 };
     clearTimeout(music.timer);
     music.timer = setTimeout(() => {
@@ -203,9 +219,11 @@ const music = {
 
   /* Where it is, and how loud */
   position() {
+    return music.status === 'wait' ? 0 : music.reached();
+  },
+  reached() {
     const a = music.sound(),
       { at, since } = music.heard;
-    if (music.status === 'wait') return 0;
     if (a && a.getAttribute('src')) return a.currentTime * TICKS;
     return at + (since ? (Date.now() - since) * (TICKS / 1000) : 0);
   },
@@ -234,16 +252,29 @@ const music = {
         (e) => {
           if (!e.target.classList || !e.target.classList.contains('mediaPlayerAudio')) return;
           if (name !== 'ended') music.look();
-          // The queue was changed: what Jellyfin's player has next is not what comes next, so it is not told that this one ended.
-          else if (music.live() && !music.goal && music.repeat !== TURNS[2] && !music.agreed()) {
-            e.stopImmediatePropagation();
-            const n = music.follower();
-            if (n < 0) music.stop();
-            else music.jump(n);
-          }
+          else if (music.live() && !music.goal && music.repeat !== TURNS[2]) music.ended(e);
         },
         true,
       );
+  },
+  ended(e) {
+    const n = music.follower();
+    if (music.agreed()) music.again();
+    else {
+      // The queue was changed: what Jellyfin's player has next is not what comes next, so it is not told that this one ended.
+      e.stopImmediatePropagation();
+      if (n < 0) music.stop();
+      else music.jump(n);
+    }
+  },
+  // The same song can come twice in a row. The player then goes on with a song that looks like the one before it.
+  again() {
+    const n = music.follower(),
+      { ids, at } = music.theirs;
+    if (n < 0 || music.list[n].Id !== music.now().Id || !music.agreed()) return;
+    music.at = n;
+    music.theirs.at = at + 1 < ids.length ? at + 1 : 0;
+    music.say();
   },
   // Jellyfin shows its own bar for as long as its player has a song, also when that is on another device.
   barred() {
@@ -268,7 +299,7 @@ const music = {
   async ask() {
     music.asked = Date.now();
     try {
-      const { NowPlayingItem: item, PlayState: state } = (await ownSession()) || {},
+      const { NowPlayingItem: item, PlayState: state, PlaylistItemId } = (await ownSession()) || {},
         a = music.sound(),
         mine = item && item.MediaType === 'Audio';
       // Without a song of its own, the bar belongs to another device that is controlled from here.
@@ -279,19 +310,27 @@ const music = {
       const paused = a && a.getAttribute('src') ? a.paused : state.IsPaused;
       music.loud = state.VolumeLevel;
       music.heard = { at: state.PositionTicks || 0, since: paused ? 0 : Date.now() };
-      music.found(item.Id, paused ? 'paused' : 'on');
+      // A player on the page says itself when a song ends.
+      music.found(item.Id, paused ? 'paused' : 'on', a && a.getAttribute('src') ? null : PlaylistItemId);
     } catch (e) {
       console.warn('Lounge could not ask what is playing.', e);
     }
   },
-  found(id, status) {
-    if (music.goal) {
+  // copy: which entry of the player's queue it is, if that is known.
+  found(id, status, copy = null) {
+    const other = copy && music.copy && copy !== music.copy;
+    const asked = !!music.goal;
+    if (asked) {
       if (music.goal.id !== id || status === 'wait') return;
+      // What is heard is still the end of the copy before it.
+      if (music.goal.again && (status !== 'on' || music.reached() > 15 * TICKS)) return;
       music.goal = null;
       clearTimeout(music.timer);
     }
+    music.copy = copy;
     const now = music.now();
     if (now && now.Id === id) {
+      if (other && !asked && music.repeat !== TURNS[2]) music.again();
       if (status !== music.status) music.say(status);
       return;
     }
@@ -319,9 +358,12 @@ const music = {
     if (music.adopting === id) return;
     music.adopting = id;
     try {
-      const { NowPlayingQueue = [], NowPlayingItem, PlayState = {} } = (await ownSession()) || {},
+      const { NowPlayingQueue = [], NowPlayingItem, PlaylistItemId, PlayState = {} } = (await ownSession()) || {},
         ids = NowPlayingQueue.map((q) => q.Id),
-        want = ids.includes(id) ? ids.slice(0, ATONCE) : [id],
+        exact = NowPlayingQueue.findIndex((q) => q.Id === id && q.PlaylistItemId && q.PlaylistItemId === PlaylistItemId),
+        place = exact < 0 ? ids.indexOf(id) : exact,
+        from = within(place, ids.length),
+        want = place < 0 ? [id] : ids.slice(from, from + ATONCE),
         { Items } = await get('Items', { userId: api().getCurrentUserId(), Ids: want.join(','), EnableTotalRecordCount: false }),
         known = new Map(Items.map((i) => [i.Id, i])),
         list = want.map((i) => known.get(i)).filter(Boolean);
@@ -330,10 +372,8 @@ const music = {
       music.listen();
       music.order = null;
       music.list = queued(list);
-      music.at = Math.max(
-        0,
-        list.findIndex((i) => i.Id === id),
-      );
+      // Songs that the server no longer has are left out.
+      music.at = known.has(id) ? want.slice(0, Math.max(0, place - from)).filter((i) => known.has(i)).length : 0;
       music.theirs = { ids: list.map((i) => i.Id), at: music.at };
       if (TURNS.includes(PlayState.RepeatMode)) music.repeat = PlayState.RepeatMode;
       music.say(status);

@@ -246,6 +246,8 @@ class Heart extends Component {
           if (!on) sounds.say('favourite');
           try {
             await api().updateFavoriteStatus(api().getCurrentUserId(), item.Id, !on);
+            // The pages that were read before are read again when they are next opened.
+            app.tunes.forEach((kept) => (kept.old = true));
           } catch (e) {
             put(on);
             say('Could not save that change.', e);
@@ -323,19 +325,25 @@ class Music extends Component {
       kept = this.kept(place);
     if (kept.busy || (kept.data && !kept.old && !more)) return;
     const first = !kept.data;
+    let missed = false;
     kept.busy = true;
     kept.failed = false;
+    // Set first, so that a change made while this is read is not missed.
+    if (!more) kept.old = false;
     try {
       const data = await reading[place.k](library, place, more ? kept.data : null);
       kept.data = data;
-      kept.old = false;
     } catch (e) {
       console.warn('Lounge could not read the music.', e);
       kept.failed = !kept.data;
+      missed = true;
+      if (!more) kept.old = true;
     }
     kept.busy = false;
     if (this.gone) return;
     this.setState({}, () => first && placeKey(this.props.place) === placeKey(place) && this.arrive());
+    // Something changed while this was read.
+    if (kept.old && !missed && !more && placeKey(this.props.place) === placeKey(place)) this.load();
   }
   onScroll(e) {
     const b = e.currentTarget,
@@ -625,6 +633,7 @@ class Music extends Component {
     const kept = this.kept(place),
       { k } = place,
       tabs = Object.keys(MUSIC_TABS).filter((t) => !ultra || EASY_TABS.includes(t)),
+      body = k !== 'now' && this.body(place, kept), // it also puts the list in order, which the letters need
       letters =
         (k === 'albums' || k === 'artists') &&
         kept.data &&
@@ -655,7 +664,7 @@ class Music extends Component {
         'div',
         { class: 'scroll l-music' + (letters ? ' l-lettered' : ''), key: 'music', ref: this.pane, onScroll: (e) => this.onScroll(e) },
         phone && !ultra && WAYS[k] && this.sorts(place),
-        this.body(place, kept),
+        body,
       ),
       letters &&
         h(Letters, {

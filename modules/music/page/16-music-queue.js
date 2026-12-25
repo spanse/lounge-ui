@@ -224,10 +224,7 @@ const SaveQueue = ({ say }) =>
       what: 'playlist',
       kind: 'Audio',
       t: {
-        id: music.list
-          .slice(0, ATONCE)
-          .map((i) => i.Id)
-          .join(','),
+        id: music.list.map((i) => i.Id).join(','),
       },
       userId: api().getCurrentUserId(),
       onDone: (m) => {

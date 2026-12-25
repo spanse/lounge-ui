@@ -141,8 +141,8 @@ The container tests add a library of their own that is long enough for a channel
 
 | File | What it covers |
 |---|---|
-| [unit/player.test.mjs](modules/music/unit/player.test.mjs) | The queue: what comes next, shuffling, moving and removing, and when Jellyfin's player has to be told |
-| [container/music.spec.js](modules/music/container/music.spec.js) | The pages about music, sorting, playing with the bar, changing the queue, repeating, making way for the radio and for a film, search, favourites, lyrics, playlists, and phones |
+| [unit/player.test.mjs](modules/music/unit/player.test.mjs) | The queue: what comes next, the same song twice, shuffling, moving and removing, saving it, and when Jellyfin's player has to be told |
+| [container/music.spec.js](modules/music/container/music.spec.js) | The pages about music, sorting, playing with the bar, changing the queue, the same song several times, repeating, making way for the radio and for a film, search, favourites, lyrics, playlists, and phones |
 
 The container tests make a small music library of their own, and remove it again.
 
@@ -153,6 +153,7 @@ The container tests make a small music library of their own, and remove it again
 | [unit/RadioDirectoryTests.cs](modules/radio-player/unit/RadioDirectoryTests.cs) | Finding towns and stations, their names, and several entries of one station, with made-up answers |
 | [unit/MusicStationsTests.cs](modules/radio-player/unit/MusicStationsTests.cs) | Which stations small and large music libraries get, and what is on them when |
 | [unit/RelayTests.cs](modules/radio-player/unit/RelayTests.cs) | What the server may pass on, and what ffmpeg is told |
+| [unit/GateTests.cs](modules/radio-player/unit/GateTests.cs) | That nothing a station says leads ffmpeg into the server's own network |
 | [unit/page.test.mjs](modules/radio-player/unit/page.test.mjs) | The ways to play a station, the volume, and the town |
 | [container/radio.spec.js](modules/radio-player/container/radio.spec.js) | Stations from a real music library, choosing a town, favourites, playing, going on in the library, making way for a film, and phones |
 

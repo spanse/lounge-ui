@@ -4,11 +4,24 @@ import { beforeEach, test } from 'node:test';
 import { everything, run } from '../../../support/scripts.mjs';
 
 const told = [];
-const { music, time, placeKey } = run(
+const asked = []; // what was sent to the server
+let answer = () => ({});
+let session = {};
+const { music, time, placeKey, AddTo, SaveQueue, Music, Heart, letAppBe } = run(
   ['core/page/sounds.js', ...everything()],
-  'music time placeKey',
-  {},
+  'music time placeKey AddTo SaveQueue Music Heart letAppBe:(to)=>(app=to)',
+  { h: (tag, props, ...inside) => ({ tag, props, inside }) },
   {
+    getUrl: (path, query) => path + (query ? '?' + new URLSearchParams(query) : ''),
+    getCurrentUserId: () => 'me',
+    deviceId: () => 'here',
+    getSessions: async () => [{ DeviceId: 'here', ...session }],
+    getJSON: async (url) => answer(url),
+    ajax: async (request) => {
+      asked.push(request);
+      return answer(request.url);
+    },
+    updateFavoriteStatus: async () => {},
     _sdk: { webSocket: { subscriptions: new Map(['Play', 'Playstate', 'GeneralCommand'].map((k) => [k, [(m) => told.push(m)]])) } },
   },
 );
@@ -21,6 +34,7 @@ beforeEach(() => {
   music.list = songs('abcd');
   music.theirs = { ids: [...'abcd'], at: 1 };
   told.length = 0;
+  answer = () => ({});
 });
 
 test('knows what comes next, also at the end', () => {
@@ -92,4 +106,142 @@ test('writes times as players do, and tells pages apart', () => {
     ['0:00', '0:59', '1:01', '1:02:05'],
   );
   assert.notEqual(placeKey({ k: 'album', id: 'a' }), placeKey({ k: 'album', id: 'b' }));
+});
+
+test('gives the player no song twice, as it would leave that out and start the wrong one', async () => {
+  music.list = songs('abcbda');
+  const gives = async (n) => {
+    told.length = 0;
+    await music.jump(n);
+    clearTimeout(music.timer);
+    const { ItemIds, StartIndex } = told[0].Data;
+    return [[...ItemIds].join(''), StartIndex];
+  };
+  assert.deepEqual(await gives(0), ['abc', 0]);
+  assert.deepEqual(await gives(1), ['abc', 1]);
+  assert.deepEqual(await gives(3), ['cbda', 1]);
+  // Where that ends, the queue here is what counts.
+  music.theirs.at = 3;
+  music.list = songs('abcbdac');
+  music.at = 5;
+  assert.ok(!music.agreed());
+});
+
+test('waits for the second copy, and does not take the end of the first for it', async (t) => {
+  t.mock.method(music, 'sound', () => null);
+  music.list = songs('abbc');
+  music.heard = { at: 390e7, since: 0 };
+  await music.jump(2);
+  clearTimeout(music.timer);
+  music.heard = { at: 390e7, since: 0 };
+  music.found('b', 'paused');
+  music.found('b', 'on');
+  assert.equal(music.status, 'wait');
+  music.heard = { at: 1e7, since: 0 };
+  music.found('b', 'on');
+  assert.equal(music.status, 'on');
+});
+
+test('goes on to the second of two copies of a song', () => {
+  music.list = songs('abbc');
+  music.theirs = { ids: [...'abbc'], at: 1 };
+  const ends = () => {
+    let held = false;
+    music.ended({ stopImmediatePropagation: () => (held = true) });
+    return held;
+  };
+  assert.equal(ends(), false, 'the player goes on by itself');
+  assert.deepEqual([music.at, music.theirs.at], [2, 2]);
+  music.found('b', 'on');
+  assert.equal(music.at, 2);
+  assert.equal(ends(), false);
+  music.found('c', 'on');
+  assert.equal(music.at, 3);
+  assert.equal(told.length, 0);
+});
+
+test('tells copies apart by the place in the queue of a player that is not on the page', () => {
+  music.list = songs('abbb');
+  music.theirs = { ids: [...'abbb'], at: 1 };
+  music.copy = null;
+  music.found('b', 'on', 'one');
+  music.found('b', 'on', 'one');
+  assert.equal(music.at, 1);
+  music.found('b', 'on', 'two');
+  assert.equal(music.at, 2);
+  // Not known for a moment.
+  music.found('b', 'on');
+  music.found('b', 'on', 'two');
+  assert.equal(music.at, 2);
+});
+
+test('takes over the part of a long queue that plays', async () => {
+  const NowPlayingQueue = Array.from({ length: 700 }, (_, n) => ({ Id: 'i' + (n === 650 ? 600 : n), PlaylistItemId: 'p' + n }));
+  answer = (url) => ({
+    // One of them is gone.
+    Items: songs(decodeURIComponent(/Ids=([^&]*)/.exec(url)[1]).split(',')).filter((i) => i.Id !== 'i590'),
+  });
+  for (const [place, at] of [
+    [600, 19],
+    [650, 20],
+    [3, 3],
+  ]) {
+    session = { NowPlayingQueue, PlaylistItemId: 'p' + place };
+    await music.adopt(NowPlayingQueue[place].Id, 'on');
+    assert.deepEqual([music.now().Id, music.at, music.theirs.at], [NowPlayingQueue[place].Id, at, at]);
+  }
+  assert.equal(music.list.length, 200);
+  session = { NowPlayingQueue: [] };
+  await music.adopt('alone', 'on');
+  assert.deepEqual([music.list.length, music.now().Id], [1, 'alone']);
+});
+
+test('saves all of a long queue, in order', async () => {
+  const ids = Array.from({ length: 450 }, (_, n) => 'i' + n);
+  music.list = songs(ids);
+  const make = async (list, name = '') => {
+    asked.length = 0;
+    const said = [],
+      adder = new AddTo();
+    adder.props = { ...SaveQueue({}).inside[0](() => {}).props, onDone: (m) => said.push(m), onError: (m) => said.push(m) };
+    adder.state.name = name;
+    await adder.add(list);
+    return said;
+  };
+  assert.deepEqual(await make({ Id: 'l', Name: 'Mine' }), ['Added to Mine.']);
+  const parts = asked.map((r) => new URL(r.url, 'http://server').searchParams.get('ids').split(','));
+  assert.deepEqual(
+    parts.map((p) => p.length),
+    [100, 100, 100, 100, 50],
+  );
+  assert.deepEqual(parts.flat(), ids);
+  assert.deepEqual(await make(null, 'New'), ['Added to New.']);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(JSON.parse(asked[0].data).Ids, ids);
+  // When it breaks off, it says how far it came.
+  answer = () => {
+    if (asked.length > 2) throw new Error('gone');
+  };
+  assert.deepEqual(await make({ Id: 'l', Name: 'Mine' }), ['Only the first 200 were added to Mine.']);
+});
+
+test('reads its pages again after a favourite was changed', async () => {
+  const tunes = new Map([['saved', { data: {}, old: false }]]);
+  letAppBe({ tunes });
+  const heart = new Heart();
+  heart.forceUpdate = () => {};
+  const press = (item) => heart.render({ item, say: () => {} }).props.onClick();
+  await press({ Id: 'a', UserData: { IsFavorite: true } });
+  letAppBe(null);
+  assert.equal(tunes.get('saved').old, true);
+});
+
+test('has the letters as soon as there are albums', () => {
+  const list = Array.from({ length: 30 }, (_, n) => ({ t: 'Album ' + n, sort: 'album ' + n, item: { Id: 'a' + n, Name: 'Album ' + n } }));
+  const props = { place: { k: 'albums' }, was: new Map([['albums', { data: { list }, top: 0, shown: 60 }]]), library: {} },
+    page = new Music(props);
+  page.props = props;
+  const [, pane, letters] = page.render(props);
+  assert.match(pane.props.class, /l-lettered/);
+  assert.equal(letters.props.list.length, 30);
 });
