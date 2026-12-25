@@ -79,8 +79,8 @@ jobs:
           set -- ${{ matrix.tests }}
           # Some tests take much longer than others. This is how many go in each part, so that all parts take about as long.
           case $1 in
-            still) export PWTEST_SHARD_WEIGHTS=25:16:16:14:21:18:19:17:7:7:39:22 ;;
-            speed) export PWTEST_SHARD_WEIGHTS=6:4:8:11 ;;
+            still) export PWTEST_SHARD_WEIGHTS=23:16:12:14:26:18:25:14:5:8:38:22 ;;
+            speed) export PWTEST_SHARD_WEIGHTS=7:4:7:11 ;;
           esac
           SHARD=$2 tests/run.sh $1
         env:
@@ -88,7 +88,10 @@ jobs:
           JELLYFIN: ${{ matrix.jellyfin }}
       - name: What was on the page when a test failed
         if: failure()
-        run: tail -n 70 tests/test-results/*/error-context.md
+        run: |
+          for page in tests/test-results/*/error-context.md; do
+            sed -n '/^```yaml/,/^```$/p' "$page" | tail -n 60
+          done
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
