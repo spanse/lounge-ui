@@ -107,6 +107,8 @@ public sealed class Library : IDisposable
 
     public IEnumerable<Season> Seasons(Series show) => _items.OfType<Season>().Where(s => s.SeriesId == show.Id);
 
+    public IEnumerable<Episode> Episodes(Series show) => _items.OfType<Episode>().Where(e => e.SeriesId == show.Id);
+
     public static int Id(BaseItem item) => int.Parse(item.ProviderIds["Tmdb"], System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The title of an episode. Those near each other are nothing alike.</summary>

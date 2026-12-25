@@ -14,6 +14,8 @@ public class RulesTests
     [InlineData("Quiet Harbour - 4K HDR", "Quiet Harbour")]
     [InlineData("1917 (2019)", "1917")]
     [InlineData("1917", "1917")]
+    [InlineData("1970 - The Quiet Harbour", "The Quiet Harbour")]
+    [InlineData("1917 - 1080p", "1917")]
     public void Finds_the_title_in_a_name(string name, string title) => Assert.Equal(title, Rules.CleanName(name));
 
     [Theory]
@@ -120,12 +122,46 @@ public class RulesTests
     [Theory]
     [InlineData("Quiet Harbour", 2019, "Copper Canyon (2019)", false)]
     [InlineData("Quiet Harbour", 2019, "Quiet Harbour (1987)", true)]
+    [InlineData("1970", 2021, "1970 - Quiet Harbour", true)]
     public void Doubts_a_match_that_does_not_fit(string title, int year, string file, bool byYear)
     {
         var why = Rules.FilmMismatch(title, null, year, file, null);
         Assert.NotNull(why);
         Assert.Equal(byYear, why.ByYear);
     }
+
+    [Fact]
+    public void Learns_nothing_from_a_folder_for_a_decade()
+    {
+        Assert.Null(Rules.FilmMismatch("Quiet Harbour", null, 1995, "Quiet Harbour", "1990"));
+        Assert.NotNull(Rules.FilmMismatch("1990", null, 1991, "Quiet Harbour", "1990s"));
+    }
+
+    [Theory]
+    [InlineData("Slate.01.Blood.and.Duty.WEBRip.mkv", "Slate", "blood and duty")]
+    [InlineData("Slate - 01 (1080p).mkv", "Slate", null)]
+    [InlineData("Other.01.Blood.and.Duty.mkv", "Slate", null)]
+    public void Finds_a_title_after_the_name_of_the_show(string file, string show, string? title) => Assert.Equal(title, Rules.TitleAfterShow(file, show));
+
+    [Theory]
+    [InlineData("The.Slate.Diaries.S01E01.Pilot.mkv", "The Slate Diaries")]
+    [InlineData("S01E01 - Pilot.mkv", null)]
+    [InlineData("Slate - 01.mkv", null)]
+    public void Reads_which_show_a_file_is_from(string file, string? show) => Assert.Equal(show, Rules.ShowInFile(file));
+
+    [Theory]
+    [InlineData("Slate.2021.S01.1080p", "Slate", new[] { 2021 })]
+    [InlineData("Slate S01E02 Summer of 1984.mkv", "Slate", new int[0])]
+    [InlineData("Class of 1999 S01", "Class of 1999", new int[0])]
+    public void Reads_the_year_of_a_show(string name, string show, int[] years) => Assert.Equal(years, Rules.ShowYears(name, show));
+
+    [Theory]
+    [InlineData("Slate.S01E02.1080p.WEB", "Slate.S01E02.1080p.WEB.mkv", true)]
+    [InlineData("Slate - S01E02", "Slate.S01E02.mkv", true)]
+    [InlineData("Uncut 4K", "Uncut 4K.mkv", true)]
+    [InlineData("The Long Way", "The Long Way.mkv", false)]
+    [InlineData(null, "The Long Way.mkv", false)]
+    public void Knows_a_title_that_is_only_the_file_name(string? title, string file, bool same) => Assert.Equal(same, Rules.IsFileName(title, file));
 
     /* languages */
     [Theory]
