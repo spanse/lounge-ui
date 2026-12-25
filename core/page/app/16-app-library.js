@@ -153,7 +153,8 @@ extend(
     inPicks(t, picks) {
       return !picks.length || picks.some((id) => t.libs.has(id));
     }
-    list(s = this.state) {
+    list(state = this.state) {
+      const s = bare(state);
       if (!s.data) return [];
       // The last two: what is on the page, and what is about to be.
       const known = this.known || [],
@@ -185,7 +186,7 @@ extend(
     // What was chosen, which the menu and the buttons show straight away. The titles follow once those that leave are gone.
     chosen() {
       const s = this.state;
-      return s.soon ? { ...s, ...s.soon.to } : s;
+      return bare(s.soon ? { ...s, ...s.soon.to } : s);
     }
     // The state after a change to what is listed, with a title from the new list selected.
     after(s, change, stay) {
@@ -241,15 +242,16 @@ extend(
     shift(change) {
       const was = this.chosen(),
         next = this.after(this.state, change),
+        goal = bare(next),
         main = this.mainBox.current,
-        elsewhere = this.page(was).join() !== this.page(next).join(),
+        elsewhere = this.page(was).join() !== this.page(goal).join(),
         left = this.leaving && this.tops[this.page(next)[1]];
       // Chosen again, so there is nothing to move.
       if (
         !this.state.soon &&
         !elsewhere &&
-        ['q', 'sort', 'flip'].every((k) => was[k] === next[k]) &&
-        was.picks.join() === next.picks.join()
+        ['q', 'sort', 'flip'].every((k) => was[k] === goal[k]) &&
+        was.picks.join() === goal.picks.join()
       )
         return;
       if (left) next.shown = Math.max(next.shown, left.shown);
@@ -259,7 +261,7 @@ extend(
         turn = (this.shifting = {}),
         to = {};
       ['kind', 'genre', 'picks', 'only', 'q', 'find', 'sort', 'flip', 'sel', 'shown'].forEach((k) => (to[k] = next[k]));
-      const way = this.depth(next) < this.depth(was) ? -1 : 1;
+      const way = this.depth(goal) < this.depth(was) ? -1 : 1;
       if (elsewhere && !clips.skip) sounds.say(way > 0 ? 'down' : 'up');
       this.setState({ soon: { to, total: list.length } }, () => {
         if (elsewhere) moves.name(main, way, '.bar h1');
@@ -324,7 +326,7 @@ extend(
     }
     // The letters only apply when the list is sorted by name.
     lettered(list) {
-      const s = this.state;
+      const s = bare(this.state);
       return s.sort === 'A to Z' && s.kind !== 'resume' && !s.only && !s.q.trim() && list.length > 20;
     }
     // Libraries narrow whatever is being browsed. A genre the chosen libraries do not have is dropped.
@@ -481,7 +483,10 @@ extend(
         } else if (stopped) {
           // A file can say that it is longer than it is, and then a saved position lies past its end.
           this.setState({ busy: false });
-          this.say('This stopped as soon as it started.' + (item.at ? ' Choose Restart under More... to play it from the beginning.' : ''));
+          this.say(
+            'This stopped as soon as it started.' +
+              (item.at && !this.state.ultra ? ' Choose Restart under More... to play it from the beginning.' : ''),
+          );
           this.refresh();
         } else if (left > 1) this.follow(item, before, left - 1);
         else if (left > -60 && loadingFilm()) this.follow(item, before, left - 1);

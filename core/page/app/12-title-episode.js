@@ -45,7 +45,7 @@ class Episode extends Component {
       ['Video', video && (video.DisplayTitle || video.Codec)],
     ].filter((f) => f[1]);
   }
-  render({ e, pic, small, choices, onPlay, onClose }, { info }) {
+  render({ e, ultra, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,
       missing = e.LocationType === 'Virtual';
     return h(
@@ -70,6 +70,7 @@ class Episode extends Component {
             h('span', null, missing ? 'Not in your library' : at ? 'Resume, ' + length(e.RunTimeTicks - at) + ' left' : 'Play episode'),
           ),
           at > 0 &&
+            !ultra &&
             h(
               'button',
               {
@@ -81,7 +82,11 @@ class Episode extends Component {
               icon('restart'),
             ),
         ),
-        info && info.CanDownload && !missing && h('button', { class: 'second hv l-save', onClick: () => saveFiles([info]) }, 'Download'),
+        !ultra &&
+          info &&
+          info.CanDownload &&
+          !missing &&
+          h('button', { class: 'second hv l-save', onClick: () => saveFiles([info]) }, 'Download'),
       ),
       info &&
         h(

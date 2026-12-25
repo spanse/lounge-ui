@@ -257,7 +257,7 @@ class App extends Component {
     this.toastTimer = setTimeout(() => this.setState({ toast: null }), 5000);
   }
   body() {
-    const s = this.state;
+    const s = bare(this.state);
     if (s.prefs) return this.prefs();
     if (s.error)
       return h(
@@ -289,6 +289,7 @@ class App extends Component {
           key: 'title',
           t: open,
           phone: s.phone,
+          ultra: s.ultra,
           stamp: s.stamp,
           titles: s.data.titles,
           userId,

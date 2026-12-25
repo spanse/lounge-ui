@@ -39,6 +39,7 @@ I check every change to Lounge against this page.
 
 I made these on purpose:
 
+- **Ultra Simple**, which is off at first, is minimal and takes buttons away instead of dimming them. It is for people who only want to find something and play it.
 - Pointing at an episode's picture fades it and shows an Open button over it.
 - Opening an episode moves its picture to the space under the row. Its place in the row stays marked until it goes back.
 - **Read more** pushes what is below it down.
