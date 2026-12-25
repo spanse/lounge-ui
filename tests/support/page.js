@@ -6,8 +6,9 @@ import { ADMIN, VIEWER, call, signIn } from './server.js';
 export const test = base.extend({
   // What the account has chosen before the test, on top of the usual.
   choices: [{}, { option: true }],
-  // Whether the moving background is shown.
-  moving: [true, { option: true }],
+  // Whether the moving background is shown. Without a graphics card it keeps the processor busy, and everything else waits
+  // for it. So only the tests that are about it, or about what is in front of it, have it.
+  moving: [false, { option: true }],
   // Whether the browser says that a GPU renders WebGL 2.
   gpu: [false, { option: true }],
   // Every test starts with the default theme and nothing watched, and fails if the page reports an error.
@@ -36,10 +37,14 @@ export const test = base.extend({
     if (moving) await page.addInitScript(() => (window.LoungeTankAnyway = true));
     if (gpu) await withGpu(page);
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    // This one comes from Jellyfin's own page, when it is left while it is still being made.
+    page.on('pageerror', (e) => /scrollHandler is not a function/.test(e.message) || errors.push(e.message));
     page.on('console', (m) => m.text().startsWith('Lounge') && errors.push(m.text()));
     await use(new Lounge(page, errors));
-    expect(errors, 'reported by the page').toEqual([]);
+    const said = errors.slice();
+    // What the page still asks for when a test ends is no mistake.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    expect(said, 'reported by the page').toEqual([]);
   },
 });
 export { expect };

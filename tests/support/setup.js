@@ -1,81 +1,46 @@
-// Sets up a new demo server once: the first account, a second one, the library, and the test themes.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
-import { ADMIN, CONTAINER, NO_SOURCES, PLUGIN, VIEWER, call, firstStart, inContainer, must, signIn, signInPage, until } from './server.js';
+// Sets up one demo server, and copies it for each other worker: that is much faster than setting up all of them.
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ADMIN, VIEWER, call, signedIn, until, worker } from './server.js';
 
-export default async function (config) {
-  await until('the demo server. Is it running? See demo.sh', async () => (await call('/System/Info/Public')).data.Version);
-  const { StartupWizardCompleted } = await must('/System/Info/Public');
-  if (!StartupWizardCompleted) await prepare();
-  // The test themes are copied each time, so a change to them needs no new server.
-  execFileSync('docker', [
-    'cp',
-    '--quiet',
-    new globalThis.URL('../modules/themes/container/fixtures/', import.meta.url).pathname + '.',
-    CONTAINER + ':/config/data/lounge-themes/',
-  ]);
-  makeFiles();
-  mkdirSync('.auth', { recursive: true });
-  const browser = await chromium.launch(config.projects[0].use.launchOptions);
-  for (const who of [ADMIN, VIEWER]) {
-    const page = await browser.newPage();
-    await signInPage(page, who);
-    await page.context().storageState({ path: `.auth/${who.name}.json` });
-    await page.close();
+const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' });
+const up = (n) => until('demo server ' + n, async () => (await call('/System/Info/Public', { at: worker(n).url })).data.Version);
+
+export default async function ({ workers, projects }) {
+  const file = new URL('prepare.js', import.meta.url).pathname,
+    LAUNCH = JSON.stringify(projects[0].use.launchOptions);
+  const prepare = (n) =>
+    new Promise((done, failed) => {
+      const env = { ...process.env, TEST_PARALLEL_INDEX: String(n), LAUNCH };
+      spawn(process.execPath, [file], { env, stdio: 'inherit' })
+        .on('error', failed)
+        .on('exit', (code) => (code ? failed(new Error(`Could not set up demo server ${n}.`)) : done()));
+    });
+  const others = Array.from({ length: workers - 1 }, (_, i) => i + 1),
+    there = docker('ps', '--format', '{{.Names}}').split('\n'),
+    old = others.filter((n) => there.includes(worker(n).name));
+  await Promise.all([0, ...old].map(prepare));
+  await copy(others.filter((n) => !old.includes(n)));
+}
+
+async function copy(all) {
+  if (!all.length) return;
+  const { name, port } = worker(0),
+    image = docker('inspect', '--format', '{{.Config.Image}}', name).trim(),
+    folder = mkdtempSync(join(tmpdir(), 'lounge-'));
+  // Its database is only whole while it does not run.
+  docker('stop', name);
+  for (const what of ['config', 'media']) docker('cp', '--quiet', '--archive', `${name}:/${what}`, folder);
+  for (const n of all) {
+    const to = worker(n);
+    docker('create', '--name', to.name, '--publish', `127.0.0.1:${to.port}:8096`, image);
+    for (const what of ['config', 'media']) docker('cp', '--quiet', '--archive', `${folder}/${what}`, to.name + ':/');
+    for (const who of [ADMIN, VIEWER])
+      writeFileSync(signedIn(who, n), readFileSync(signedIn(who, 0), 'utf8').replaceAll('localhost:' + port, 'localhost:' + to.port));
   }
-  await browser.close();
-}
-
-// The files that the theme "full" names. They are made here, so that no film or sound has to be kept with the tests.
-function makeFiles() {
-  const made = '/config/data/lounge-themes/full/made';
-  if (inContainer('sh', '-c', `[ -f ${made}/done ] && echo yes || true`)) return;
-  const ffmpeg = `/usr/lib/jellyfin-ffmpeg/ffmpeg -loglevel error -y -f lavfi -i`,
-    video = (name, colour, seconds) => `${ffmpeg} color=${colour}:s=320x180:d=${seconds} -c:v libvpx-vp9 -deadline realtime ${name}.webm`,
-    picture = (name, size, colour) => `${ffmpeg} color=${colour}:s=${size} -frames:v 1 ${name}.png`,
-    sound = (name, pitch) => `${ffmpeg} sine=frequency=${pitch}:duration=0.2 -ac 1 -c:a libvorbis ${name}.ogg`;
-  const jobs = [
-    video('films', 'red', 2),
-    video('intro', 'blue', 4),
-    video('play', 'green', 1),
-    video('change', 'yellow', 1),
-    picture('picture', '320x180', 'navy'),
-    picture('frame', '200x300', 'gold'),
-    picture('pointer', '32x32', 'white'),
-    picture('button', '32x32', 'aqua'),
-    sound('tap', 500),
-    sound('hello', 700),
-  ];
-  inContainer('sh', '-ec', `mkdir -p ${made}; cd ${made}; ${jobs.join('; ')}`);
-  const font = new globalThis.URL('../../core/page/fonts/jost-latin-wght-normal.woff2', import.meta.url).pathname;
-  for (const name of ['headings', 'text']) execFileSync('docker', ['cp', '--quiet', font, `${CONTAINER}:${made}/${name}.woff2`]);
-  inContainer('touch', made + '/done');
-}
-
-async function prepare() {
-  const post = (path, body, token) => must(path, { method: 'POST', body, token });
-  await firstStart();
-  const { token, id } = await signIn(ADMIN);
-  const viewer = await post('/Users/New', { Name: VIEWER.name, Password: VIEWER.password }, token);
-
-  const settings = await must(`/Plugins/${PLUGIN}/Configuration`, { token });
-  await post(`/Plugins/${PLUGIN}/Configuration`, { ...settings, UserIds: [id, viewer.Id], Theme: 'default', ...NO_SOURCES }, token);
-  // Asked for once before anything is copied there, as Lounge only fills a themes folder that it makes itself.
-  await must('/Lounge/Themes', { token });
-
-  const offline = (types) => ({
-    LibraryOptions: {
-      EnableInternetProviders: false,
-      TypeOptions: types.map((Type) => ({ Type, MetadataFetchers: [], ImageFetchers: [] })),
-    },
-  });
-  await until('the films', async () => inContainer('sh', '-c', 'ls /media/Shows/*/*/*E02.webm'));
-  const library = (name, kind) => `/Library/VirtualFolders?name=${name}&collectionType=${kind}&paths=/media/${name}`;
-  await post(library('Films', 'movies') + '&refreshLibrary=false', offline(['Movie']), token);
-  await post(library('Shows', 'tvshows') + '&refreshLibrary=true', offline(['Series', 'Season', 'Episode']), token);
-  await until('the library', async () => {
-    const counts = (await call('/Items/Counts', { token })).data;
-    return counts.MovieCount === 3 && counts.EpisodeCount === 2;
-  });
+  rmSync(folder, { recursive: true });
+  docker('start', name, ...all.map((n) => worker(n).name));
+  await Promise.all([0, ...all].map(up));
 }

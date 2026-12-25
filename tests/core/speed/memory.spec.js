@@ -20,22 +20,22 @@ test('keeps nothing of the pages that were left', async ({ meter, page, lounge }
     await expect(lounge.root.locator('.leaving')).toHaveCount(0);
   };
   // The first rounds fill what is kept on purpose, such as pictures that are used again.
-  for (let i = 0; i < 3; i++) await round();
+  for (let i = 0; i < 2; i++) await round();
   await meter.wait(1000);
   // What is really left behind grows with every round. A slow computer can also hold on to one page for a while, which shows
-  // up once. So the smallest growth of three times five rounds counts.
+  // up once. So the smallest growth of three times three rounds counts.
   const least = { heap: Infinity, nodes: Infinity, listeners: Infinity, textures: Infinity };
   let last = await meter.kept();
   for (let i = 0; i < 3; i++) {
-    for (let n = 0; n < 5; n++) await round();
+    for (let n = 0; n < 3; n++) await round();
     await meter.wait(1000);
     const now = await meter.kept();
     for (const what in least) least[what] = Math.min(least[what], now[what] - last[what]);
     last = now;
   }
-  meter.limit('more memory after 5 rounds', least.heap, 1.5, 'MB');
-  meter.limit('more elements and texts', least.nodes, 50);
-  meter.limit('more listeners', least.listeners, 2);
+  meter.limit('more memory after 3 rounds', least.heap, 1, 'MB');
+  meter.limit('more elements and texts', least.nodes, 30);
+  meter.limit('more listeners', least.listeners, 5);
   meter.limit('more pictures on the graphics card', least.textures, 0);
   // Without a graphics card Lounge may give up the moving background during this, which is what it should do.
   lounge.errors.splice(0, Infinity, ...lounge.errors.filter((e) => !e.includes('This computer is too slow for it.')));

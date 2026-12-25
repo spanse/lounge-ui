@@ -1,9 +1,9 @@
 // The picture of the day behind the page, and its part of the settings.
-import { ADMIN, VIEWER, call, signIn } from '../../../support/server.js';
+import { ADMIN, VIEWER, call, signIn, signedIn } from '../../../support/server.js';
 import { expect, test } from '../../../support/page.js';
 import { stock } from './pictures.js';
 
-test.use({ choices: { back: 'daily', subjects: ['aquarium'] } });
+test.use({ moving: true, choices: { back: 'daily', subjects: ['aquarium'] } });
 test.beforeAll(stock);
 
 const section = (lounge) => lounge.root.locator('.tuning section.day');
@@ -70,7 +70,7 @@ test('shows another, and stays with it', async ({ lounge, page }) => {
   const first = await title(lounge).textContent();
   await section(lounge).getByRole('button', { name: 'Show another' }).click();
   // The last one is shown until the next is there.
-  await expect(section(lounge).getByRole('status')).toHaveCount(0);
+  await expect(section(lounge).getByRole('status')).toHaveCount(0, { timeout: 30000 });
   await expect(title(lounge)).not.toHaveText(first);
   await expect(title(lounge)).toHaveText(/^Picture aquarium-/);
   const second = await title(lounge).textContent();
@@ -167,7 +167,7 @@ test('tells an administrator about the Pexels key', async ({ lounge, page }) => 
 });
 
 test.describe('for someone else', () => {
-  test.use({ storageState: `.auth/${VIEWER.name}.json` });
+  test.use({ storageState: signedIn(VIEWER) });
   test('says nothing about keys', async ({ lounge }) => {
     await lounge.openSettings();
     await expect(title(lounge)).toHaveText(/^Picture aquarium-/);

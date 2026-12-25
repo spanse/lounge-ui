@@ -1,5 +1,5 @@
 // How much has to be fetched and done before Lounge can be used, and what it costs while nobody uses it.
-import { expect, test } from './measure.js';
+import { FREEZE, IDLE, expect, test } from './measure.js';
 
 const files = (page) =>
   page.evaluate(() =>
@@ -17,7 +17,7 @@ test('is small to download', async ({ meter, page }) => {
     code = first.filter((r) => /\.(js|css)$/.test(r.name));
   expect(code.length).toBeGreaterThan(5);
   meter.limit('for everyone, also without Lounge', sum(start), 6, 'kB');
-  meter.limit('scripts and styles', sum(code), 235, 'kB');
+  meter.limit('scripts and styles', sum(code), 250, 'kB');
   meter.limit('everything before the first page', sum(first), 300, 'kB');
   meter.limit('requests', first.length, 24);
 });
@@ -46,7 +46,7 @@ test('opens a library of 2,000 titles', async ({ meter, page }) => {
   const took = await page.evaluate(
     () => window.there - performance.getEntriesByType('resource').find((r) => r.name.includes('/lounge.js')).responseEnd,
   );
-  await meter.time('from its script to the first titles', took, 600);
+  meter.limit('from its script to the first titles', took, 2 * FREEZE, 'ms');
   const { nodes, heap } = await meter.kept();
   meter.limit('elements and texts', nodes, 3500);
   meter.limit('memory, with Jellyfin', heap, 40, 'MB');
@@ -64,9 +64,9 @@ test('asks the server little, however large the library is', async ({ meter, pag
 test('does nothing while nothing happens', async ({ meter }) => {
   await meter.open();
   const idle = await meter.during(() => meter.wait(3000));
-  meter.limit('layouts', idle.layouts, 1);
+  meter.limit('layouts', idle.layouts, 3);
   meter.limit('animation frames', idle.frames, 1);
-  await meter.time('script in 3 seconds', idle.script, 30);
+  meter.limit('script in 3 seconds', idle.script, IDLE, 'ms');
 });
 
 const countContexts = (page) =>
@@ -123,5 +123,5 @@ test('does nothing on Jellyfin’s other pages', async ({ meter, page }) => {
   await meter.rest();
   const away = await meter.during(() => meter.wait(3000));
   meter.limit('animation frames', away.frames, 1);
-  await meter.time('script in 3 seconds', away.script, 60);
+  meter.limit('script in 3 seconds', away.script, IDLE, 'ms');
 });

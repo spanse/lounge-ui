@@ -59,6 +59,9 @@ const films = many(FILMS, (n) => title('a', n)),
     UserData: { Played: false, PlaybackPositionTicks: 0 },
   }));
 
+// Drawn once for each size, and kept for the next test.
+const pictures = new Map();
+
 /** Answers in place of the server, for the library only. Every poster is a real JPEG of the size that was asked for.
     favourites: how many there are, if not one in forty. */
 export async function big(page, { favourites } = {}) {
@@ -70,7 +73,6 @@ export async function big(page, { favourites } = {}) {
     { Id: 'films', Name: 'Films', CollectionType: 'movies' },
     { Id: 'shows', Name: 'Shows', CollectionType: 'tvshows' },
   ];
-  const pictures = new Map();
   const picture = async (w, h) => {
     const key = w + 'x' + h;
     if (!pictures.has(key)) pictures.set(key, draw(page, w, h));
@@ -109,16 +111,15 @@ export async function big(page, { favourites } = {}) {
   await page.route(/\/Items\/[abcd]0\w+\/Images\//, async (route) => {
     const url = route.request().url(),
       tall = +(url.match(/(?:max|fill)?height=(\d+)/i) || [])[1] || 480;
-    route.fulfill({
-      contentType: 'image/jpeg',
-      headers: { 'cache-control': 'max-age=86400' },
-      body: await (/Backdrop/.test(url) ? picture(1280, 720) : picture(Math.round((tall * 2) / 3), tall)),
-    });
+    const body = await (/Backdrop/.test(url) ? picture(1280, 720) : picture(Math.round((tall * 2) / 3), tall));
+    // The test may be over by now.
+    await route.fulfill({ contentType: 'image/jpeg', headers: { 'cache-control': 'max-age=86400' }, body }).catch(() => {});
   });
 }
 
 async function draw(page, w, h) {
-  const other = await page.context().newPage();
+  // Somewhere else, so that a test that ends meanwhile does not take it along.
+  const other = await page.context().browser().newPage();
   const data = await other.evaluate(
     ([w, h]) => {
       const c = document.createElement('canvas');

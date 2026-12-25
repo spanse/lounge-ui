@@ -3,8 +3,8 @@
 | Kind | What it tests | Needs | Time |
 |---|---|---|---|
 | Unit | The code by itself: what is accepted, refused and filled in | Docker or .NET 10, and Node 22 | Seconds |
-| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 8 minutes |
-| Speed | How much work Lounge is for a browser: downloads, memory and movement | The same as container | About 3 minutes |
+| Container | A real Jellyfin with this build of Lounge, on the server and in a browser | Docker, Node 22 and Python 3 | About 10 minutes with four cores |
+| Speed | How much work Lounge is for a browser: downloads, memory and movement | The same as container | About 3 minutes with four cores |
 
 ```sh
 tests/run.sh unit
@@ -64,12 +64,12 @@ Lounge has to stay light on old computers and phones. These tests use a made-up 
 | File | What it covers |
 |---|---|
 | [speed/start.spec.js](core/speed/start.spec.js) | Size of the download, requests, time to the first titles, and that Lounge does nothing while nobody uses it |
-| [speed/smooth.spec.js](core/speed/smooth.spec.js) | Work and late frames in every view, while scrolling, opening, sorting and searching, and on a slow phone. Movement may only use what the graphics card can do by itself |
+| [speed/smooth.spec.js](core/speed/smooth.spec.js) | Layouts and freezes in every view, while scrolling, opening, sorting and searching, and on a slow phone. Movement may only use what the graphics card can do by itself |
 | [speed/background.spec.js](core/speed/background.spec.js) | What the moving background asks of the GPU, and that it stops for a film and is left out without hardware acceleration |
 | [speed/memory.spec.js](core/speed/memory.spec.js) | Nothing is left behind after many pages, and posters are no larger than they are shown |
 
-- **Limits are about two to three times what was measured**, so they catch something that became slow, not small differences.
-- Limits in milliseconds grow on a slower computer. The tests time a fixed sum first to know how much.
+- **Counts have a limit**, such as requests, layouts, drawing steps and what is left in memory. They are the same on every computer. Limits are about two to three times what was measured, so they catch something that became heavy, not small differences.
+- **Times are only listed**, because GitHub's computers are now and then busy with something else. Only a page that stands still for 1.5 seconds fails, or 3 where a lot is drawn at once and on the simulated slow phone.
 - If a limit is passed, look for the cause first. Raise it only for something that is worth the work.
 - The demo server has no GPU, so the tests ask for the moving background with `LoungeTankAnyway`. How smooth it looks on a real one is still checked by hand.
 - [support/compare.py](support/compare.py) compares Lounge with standard Jellyfin on a real server: processor, memory, graphics card and downloads. It can measure changed files without installing them, and changes nothing on the server.
@@ -85,6 +85,7 @@ Lounge has to stay light on old computers and phones. These tests use a made-up 
 | [unit/agreement.test.mjs](modules/themes/unit/agreement.test.mjs) | The schema, the code, the documentation and the official themes say the same |
 | [container/server.spec.js](modules/themes/container/server.spec.js) | What the server answers, and to whom |
 | [container/settings.spec.js](modules/themes/container/settings.spec.js) | Choosing a theme, its type, what is remembered, and choosing for someone else |
+| [container/settings-still.spec.js](modules/themes/container/settings-still.spec.js) | Nothing in the settings moves when something else is chosen |
 | [container/look.spec.js](modules/themes/container/look.spec.js) | Official themes in every view, each option on the page, non-standard themes, and phones |
 | [container/acceleration.spec.js](modules/themes/container/acceleration.spec.js) | What the settings say about hardware acceleration, on this device and on the last connected one of someone else |
 | [container/files.spec.js](modules/themes/container/files.spec.js) | Fonts, frames, pointers, icons, backgrounds, sounds, clips and the loading screen |
@@ -132,6 +133,14 @@ No other site is contacted. [container/pictures.js](modules/picture-of-the-day/c
 
 The container tests add a library of their own that is long enough for a channel, and remove it again.
 
+## At the same time
+
+- **Every worker has a demo server of its own**, so a test can change whatever it likes there. `WORKERS` is how many there are. Without it there is one for each core, and at most four. The speed tests have half of that.
+- A file whose tests share something that takes a while to make, such as the channels, stays on one worker: `test.describe.configure({ mode: 'default' })`.
+- **GitHub splits the tests over several computers**, so that none takes much longer than two minutes. If they do, add a part in [build.yml](../.github/workflows/build.yml), or change how many tests go in each. `SHARD=2/9 tests/run.sh light` runs one part. Pull requests are tested with the newest Jellyfin, and `main` also with the oldest.
+- **The moving background is off**, because without a graphics card the processor draws it and everything else waits. A test that is about it, or about what is in front of it, asks for it with `test.use({ moving: true })`.
+- **Files that need much of the processor are named in [playwright.config.js](playwright.config.js)**, and only two of their tests run at once. `tests/run.sh heavy` runs those, and `tests/run.sh light` the others.
+
 ## The demo server
 
 `support/demo.sh start` makes a new Jellyfin with short films of plain colour, and `demo.sh stop` removes it. It never touches another server. The test themes are in [modules/themes/container/fixtures](modules/themes/container/fixtures).
@@ -139,7 +148,7 @@ The container tests add a library of their own that is long enough for a channel
 | To | Use |
 |---|---|
 | Keep the server after the tests | `KEEP=1 tests/run.sh container`, then open `http://localhost:8199`. The account and its password are in `support/server.js` |
-| Run some of the tests again | `cd tests && npx playwright test --project=container -g "phone"` |
+| Run some of the tests again | `cd tests && npx playwright test --project=light -g "phone"` |
 | Test another version of Jellyfin | `JELLYFIN=12.0 tests/run.sh container` |
 
 ## Adding a test
@@ -152,7 +161,7 @@ The container tests add a library of their own that is long enough for a channel
 - **Wait for something to happen**, never for a number of seconds.
 - Measure the page instead of comparing screenshots. Small differences between computers would make those fail for no reason.
 
-All of these run on every pull request.
+All of these run on every pull request, with the newest Jellyfin.
 
 ## Not tested here
 

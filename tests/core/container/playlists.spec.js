@@ -1,6 +1,6 @@
 // Playlists: as a part of the library, and the page of one, where it is played and changed.
 import { devices } from '@playwright/test';
-import { ADMIN, VIEWER, call, must, signIn } from '../../support/server.js';
+import { ADMIN, VIEWER, call, must, signIn, signedIn } from '../../support/server.js';
 import { change, library } from '../../support/library.js';
 import { expect, test } from '../../support/page.js';
 
@@ -172,7 +172,7 @@ test.describe('on a computer', () => {
 });
 
 test.describe('for someone it was shared with only to watch', () => {
-  test.use({ storageState: `.auth/${VIEWER.name}.json`, choices: { view: 'Grid' } });
+  test.use({ storageState: signedIn(VIEWER), choices: { view: 'Grid' } });
   test('cannot be changed', async ({ lounge }) => {
     const { token } = await signIn(ADMIN),
       { id } = await signIn(VIEWER);

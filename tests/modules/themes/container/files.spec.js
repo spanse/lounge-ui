@@ -1,7 +1,7 @@
 // The files a theme brings: fonts, pictures, videos, sounds and clips. The theme "full" has one of each.
 import { expect, test } from '../../../support/page.js';
 
-test.use({ choices: { theme: 'full', view: 'Grid' } });
+test.use({ moving: true, choices: { theme: 'full', view: 'Grid' } });
 const made = (name) => new RegExp('/Lounge/Themes/full/made/' + name.replace('.', '\\.') + '\\?');
 const section = (lounge, name) => lounge.root.locator('.side .row', { hasText: name }).first();
 

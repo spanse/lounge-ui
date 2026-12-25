@@ -5,8 +5,12 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer version of a pull request makes the tests of the last one pointless.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,44 +23,81 @@ jobs:
         run: tests/run.sh lint
       - name: Unit tests
         run: tests/run.sh unit
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Build the plugin
         run: scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+  # Each part has a computer of its own, and should take no longer than about two minutes. Add a part when they do.
+  # GitHub runs 20 at once. So pull requests are tested with the newest Jellyfin, and main also with the oldest that Lounge supports.
   container:
     needs: build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # The oldest and the newest Jellyfin that Lounge supports.
-        jellyfin: ['12.0', '12.4']
+        jellyfin: ${{ fromJSON(github.event_name == 'pull_request' && '["12.4"]' || '["12.0", "12.4"]') }}
+        tests:
+          - light 1/9
+          - light 2/9
+          - light 3/9
+          - light 4/9
+          - light 5/9
+          - light 6/9
+          - light 7/9
+          - light 8/9
+          - light 9/9
+          - heavy 1/7
+          - heavy 2/7
+          - heavy 3/7
+          - heavy 4/7
+          - heavy 5/7
+          - heavy 6/7
+          - heavy 7/7
+          - speed 1/4
+          - speed 2/4
+          - speed 3/4
+          - speed 4/4
+    name: ${{ matrix.tests }} (${{ matrix.jellyfin }})
+    # Something hangs when it takes this long.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Container tests
-        run: tests/run.sh container
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Tests
+        # Such as "light 1/9": which tests, and which part of them.
+        run: |
+          set -- ${{ matrix.tests }}
+          # Some tests take much longer than others. This is how many go in each part, so that all parts take about as long.
+          case $1 in
+            light) export PWTEST_SHARD_WEIGHTS=15:26:18:25:14:5:8:31:20 ;;
+            heavy) export PWTEST_SHARD_WEIGHTS=18:18:18:8:11:11:10 ;;
+            speed) export PWTEST_SHARD_WEIGHTS=7:4:7:11 ;;
+          esac
+          SHARD=$2 tests/run.sh $1
         env:
+          BUILT: 1
           JELLYFIN: ${{ matrix.jellyfin }}
+      - name: What was on the page when a test failed
+        if: failure()
+        run: |
+          for page in tests/test-results/*/error-context.md; do
+            sed -n '/^```yaml/,/^```$/p' "$page" | tail -n 60
+          done
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: report-${{ matrix.jellyfin }}
-          path: tests/playwright-report
-  speed:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Speed tests
-        run: tests/run.sh speed
-      - name: Keep the report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: report-speed
+          name: report-${{ matrix.jellyfin }}-${{ strategy.job-index }}
           path: tests/playwright-report

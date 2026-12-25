@@ -1,5 +1,5 @@
 // Finding something: the menu, the four views, sorting, search, the keyboard, and the way back.
-import { ADMIN, VIEWER, must, signIn } from '../../support/server.js';
+import { ADMIN, VIEWER, must, signIn, signedIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
 import { expect, test } from '../../support/page.js';
 import { change, library } from '../../support/library.js';
@@ -95,9 +95,12 @@ test.describe('in the grid', () => {
   });
 
   test('opens a collection, and leaves it again', async ({ lounge }) => {
-    const { token, find } = await library(),
+    const { token, user, find } = await library(),
       { Id } = await must(`/Collections?name=Colours&ids=${find('Moss').Id},${find('Amber').Id}`, { token, method: 'POST' });
     try {
+      // The server says that it is made a little before it knows what is in it.
+      const inside = () => must(`/Items?userId=${user}&parentId=${Id}`, { token });
+      await expect.poll(async () => (await inside()).Items.length).toBe(2);
       await lounge.open();
       await lounge.row('Collections').click();
       await expect(lounge.titles()).toHaveText(['Colours']);
@@ -163,8 +166,11 @@ test.describe('in a large library', () => {
             .first(),
         ).not.toBeInViewport();
         await page.mouse.move(600, 400);
-        await page.mouse.wheel(0, -300000);
-        await expect(current(lounge)).toHaveText('A');
+        // Going to the letter may not be over yet on a slow computer, and goes on after the wheel then.
+        await expect(async () => {
+          await page.mouse.wheel(0, -300000);
+          await expect(current(lounge)).toHaveText('A', { timeout: 2000 });
+        }).toPass({ timeout: 20000 });
         await sort(lounge, 'Year').click();
         await expect(letters(lounge)).toHaveCount(0);
       });
@@ -238,7 +244,7 @@ for (const [name, title] of [
   });
 
 test.describe('for someone who is no administrator', () => {
-  test.use({ storageState: `.auth/${VIEWER.name}.json` });
+  test.use({ storageState: signedIn(VIEWER) });
   test('has Settings, and neither Curator nor Dashboard', async ({ lounge }) => {
     await lounge.open();
     await expect(lounge.root.locator('.foot button')).toHaveText(['Settings']);
@@ -392,7 +398,7 @@ for (const [name, where, shows] of [
 
       test('sorts at once while the pictures are still loading', async ({ lounge, page }) => {
         await page.route(/\/Images\//, async (route) => {
-          await new Promise((done) => setTimeout(done, 1500));
+          await new Promise((done) => setTimeout(done, 4000));
           await route.fallback();
         });
         await lounge.open();

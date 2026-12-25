@@ -1,6 +1,8 @@
 // What a theme does to the page.
 import { expect, test } from '../../../support/page.js';
 
+// The panels are read against the moving background.
+test.use({ moving: true });
 const WHITE = 'rgb(255, 255, 255)';
 
 for (const name of ['Accessible (Minimal)', 'Aquarium', 'Deep Space', 'Default'])

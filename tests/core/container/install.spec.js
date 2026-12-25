@@ -35,7 +35,9 @@ async function restart() {
 }
 async function install(version) {
   const from = new URLSearchParams({ assemblyGuid: PLUGIN, version, repositoryUrl: CATALOG + '/manifest.json' });
-  await must('/Packages/Installed/Lounge?' + from, { token, method: 'POST', at: AT });
+  // Right after a start, the server does not know the catalog yet.
+  const ask = async () => (await call('/Packages/Installed/Lounge?' + from, { token, method: 'POST', at: AT })).status < 300;
+  await until('the catalog', ask);
   await until('Lounge ' + version, async () => inside('sh', '-c', `cat /config/plugins/Lounge_${version}/meta.json`));
   await restart();
   await expect.poll(async () => (await lounge()).filter((p) => p.Status === 'Active').map((p) => p.Version)).toEqual([version]);
