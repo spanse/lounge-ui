@@ -166,6 +166,12 @@ The container tests add a library of their own that is long enough for a channel
 
 All of these run on every pull request, with the newest Jellyfin.
 
+## New versions of Jellyfin
+
+[jellyfin-releases.yml](../.github/workflows/jellyfin-releases.yml) looks every day for a new version of the Jellyfin server and of Jellyfin Desktop, and opens an issue for each. Test versions such as `12.0-rc7` are left out. The container tests then run with a new server, and the result is added to its issue. Desktop is not tested.
+
+To look right away, choose **Actions → Jellyfin releases → Run workflow** on GitHub. GitHub turns the daily check off when nothing happens in the repository for 60 days, and **Enable workflow** in the same place turns it on again.
+
 ## Not tested here
 
 Jellyfin Media Player, Firefox, and real phones are still tested by hand. See [testing](../docs/testing.md).
