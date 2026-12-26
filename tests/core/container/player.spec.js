@@ -123,6 +123,26 @@ test('has a volume slider that is easy to take, and as loud as it says', async (
     expect(await slider.evaluate((el) => el.matches(':hover')), `at ${x}, ${y}`).toBe(true);
   }
   await expect(page.locator('.osdVolumeSliderContainer .sliderBubble')).toHaveCSS('pointer-events', 'none');
+  // The handle grows under the pointer, but not past what answers to it.
+  for (const [bar, wide, high] of [
+    [slider, 34, 34],
+    [page.locator('.osdPositionSlider'), 46, 34],
+  ]) {
+    await bar.hover();
+    const { scale, side, height } = await bar.evaluate((el) => {
+      const rule = [...document.styleSheets]
+        .flatMap((s) => [...s.cssRules])
+        .find((r) => r.selectorText === '.lounge-player .mdl-slider:hover::-webkit-slider-thumb');
+      return {
+        scale: +/scale\(([\d.]+)\)/.exec(rule.style.transform)[1],
+        side: parseFloat(getComputedStyle(el).paddingLeft),
+        height: el.offsetHeight,
+      };
+    });
+    expect(scale).toBeGreaterThan(1.1);
+    expect(high * scale).toBeLessThan(height);
+    expect((wide * (scale - 1)) / 2).toBeLessThan(side);
+  }
   // Half of the slider is half of the loudness, however it is moved.
   await page.mouse.click(box.x + box.width / 2, middle);
   await expect(slider).toHaveValue('50');

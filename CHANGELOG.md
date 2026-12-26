@@ -22,7 +22,7 @@
 - **Lounge's settings open straight from the menu**, under Settings. Back returns to where you were.
 - Lounge's settings no longer close by themselves right after they open from Jellyfin's Settings page on a slow computer.
 - **Revert To Defaults** in Lounge's settings returns a theme to the way it came, and can itself be undone.
-- **The volume slider over a film is easier to use.** It is longer and answers over the whole height of the bar. The handle no longer grows and shrinks at its edge.
+- **The volume slider over a film is easier to use.** It is longer and answers over the whole height of the bar. The handle still grows when it is pointed at, but no longer flickers at its edge.
 - **The volume is even from quiet to loud.** Below about 60 films and music were nearly silent, because Jellyfin's players cube the number. Now 50 is half as loud as 100. The same number is louder than before, except at 100.
 - The library's view can also be chosen in the settings, so an administrator can set it for someone else. **Clutter** is now called **Spacing**.
 - **The plugin's settings are grouped and reworded**, and Save is always in sight. They also list what is wrong with a theme, which was in Lounge's settings before.
