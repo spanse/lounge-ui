@@ -87,6 +87,56 @@ test('moves through a film slower further up the screen, and faster further down
     .toBeLessThan(2);
 });
 
+test('has a volume slider that is easy to take, and as loud as it says', async ({ lounge, page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await lounge.root.locator('.title .acts .play').first().click();
+  await expect(player(page)).toBeAttached({ timeout: 30000 });
+  await expect(page.locator('html.lounge-player')).toBeAttached();
+  await page.mouse.move(400, 300);
+  await named(page, 'Pause').click();
+  const slider = page.locator('.osdVolumeSlider'),
+    real = () =>
+      page.evaluate(() => {
+        // What the browser plays at, not what Jellyfin is told.
+        const bare = document.createElement('iframe');
+        document.body.appendChild(bare);
+        const { get } = Object.getOwnPropertyDescriptor(bare.contentWindow.HTMLMediaElement.prototype, 'volume'),
+          loud = get.call(document.querySelector('video.htmlvideoplayer'));
+        bare.remove();
+        return loud;
+      });
+  await expect(slider).toBeVisible();
+  const box = await slider.boundingBox(),
+    mute = await page.locator('.buttonMute').boundingBox(),
+    middle = box.y + box.height / 2;
+  expect(box.height).toBeGreaterThanOrEqual(mute.height);
+  // Every edge of it answers, and what is shown there takes nothing from the pointer.
+  for (const [x, y] of [
+    [box.x + 1, middle],
+    [box.x + box.width - 1, middle],
+    [box.x + box.width / 2, box.y + 1],
+    [box.x + box.width / 2, box.y + box.height - 1],
+  ]) {
+    await page.mouse.move(x, y);
+    expect(await slider.evaluate((el) => el.matches(':hover')), `at ${x}, ${y}`).toBe(true);
+  }
+  await expect(page.locator('.osdVolumeSliderContainer .sliderBubble')).toHaveCSS('pointer-events', 'none');
+  // Half of the slider is half of the loudness, however it is moved.
+  await page.mouse.click(box.x + box.width / 2, middle);
+  await expect(slider).toHaveValue('50');
+  await expect.poll(real).toBeCloseTo(0.5, 2);
+  await page.mouse.click(box.x + 1, middle);
+  await expect.poll(real).toBe(0);
+  await page.mouse.click(box.x + box.width - 1, middle);
+  await expect.poll(real).toBe(1);
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, 100);
+  await expect(slider).toHaveValue('98');
+  await expect.poll(real).toBeCloseTo(0.98, 2);
+});
+
 test('goes on where a film was stopped', async ({ lounge, page }) => {
   await change((await library()).find('Moss'), { PlaybackPositionTicks: 200e7 });
   await lounge.open();

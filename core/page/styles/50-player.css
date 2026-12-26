@@ -244,8 +244,10 @@
 .lounge-player .osdPositionSlider ~ * {
   --knob: calc(var(--thumb-w, 54px) * 0.85);
 }
-/* Under the pointer and while it is held, as in 43-press-or-read.css. */
+/* Under the pointer and while it is held, as in 43-press-or-read.css. Jellyfin makes the handle a third larger under the
+   pointer. That is larger than what answers to the pointer, so at its edge it kept growing and shrinking. */
 .lounge-player .mdl-slider:hover::-webkit-slider-thumb {
+  transform: none;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .lounge-player .mdl-slider:active,
@@ -261,6 +263,7 @@
   background: rgb(var(--shade));
   box-shadow: 0 0 0 2px var(--acc);
   font-weight: 600;
+  pointer-events: none;
 }
 .lounge-player .videoOsdBottom .buttons {
   position: relative;
@@ -331,10 +334,31 @@
   fill: var(--acc);
   stroke: var(--acc);
 }
+/* It answers as high as the buttons beside it, and a little past both of its ends. */
 .lounge-player .osdVolumeSliderContainer {
-  width: 120px;
-  min-width: 90px;
-  margin: 0 8px 0 4px !important;
+  width: 170px;
+  min-width: 130px;
+}
+.lounge-player .osdControls .osdVolumeSliderContainer,
+.lounge-player .osdVolumeSlider {
+  height: 56px;
+}
+.lounge-player .osdVolumeSlider {
+  box-sizing: border-box;
+  padding: 0 8px;
+}
+.lounge-player .osdVolumeSlider ~ * {
+  --knob: 50px;
+}
+/* small, so that it leaves the bar above it in sight */
+.lounge-player .osdVolumeSliderContainer .sliderBubble {
+  top: 6px;
+  transform: translate3d(-50%, -100%, 0);
+}
+.lounge-player .osdVolumeSliderContainer .sliderBubbleText {
+  padding: 4px 12px;
+  font-size: 18px;
+  line-height: 24px;
 }
 .lounge-player .osdTimeText {
   position: absolute;

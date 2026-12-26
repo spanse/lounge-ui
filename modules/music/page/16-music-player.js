@@ -232,7 +232,7 @@ const music = {
       now = music.now();
     return (now && now.RunTimeTicks) || (a && Number.isFinite(a.duration) ? a.duration * TICKS : 0);
   },
-  // Jellyfin's player makes small numbers quieter than they are, as ears hear it.
+  // Jellyfin's player cubes the number. 08-loudness.js evens out how loud that is, but not what is read here.
   get volume() {
     const a = music.sound();
     return a ? Math.round(Math.cbrt(a.volume) * 100) : music.loud === undefined ? 100 : music.loud;
