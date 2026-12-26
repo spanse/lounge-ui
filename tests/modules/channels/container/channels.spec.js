@@ -458,13 +458,112 @@ test('says when a channel keeps stopping, and can pause it for a moment', async 
   // As if nothing more came in.
   await video(page).evaluate((v) => (v.playbackRate = 0));
   await expect(popup).toContainText('This channel keeps stopping', LONG);
-  await expect(popup.getByRole('button')).toHaveText(['Pause for 30 seconds to smooth out playback', 'Close']);
+  await expect(popup.getByRole('button')).toHaveText(['Pause for 30 seconds to smooth out playback', 'Lower quality', 'Close']);
   await popup.getByRole('button', { name: 'Pause for 30 seconds' }).click();
   await expect(popup).toContainText('Paused for');
   await expect.poll(paused).toBe(true);
   // It goes on by itself.
   await expect(popup).toHaveCount(0, { timeout: 40000 });
   await expect.poll(paused).toBe(false);
+  await page.goBack();
+  await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+// The menu that is open is right above its button, and grows out of it.
+async function opensFrom(page, button) {
+  const menu = page.locator('.actionSheet.l-upward');
+  await expect(menu).toBeVisible();
+  await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const from = await button.boundingBox(),
+    to = await menu.boundingBox();
+  expect(Math.abs(to.y + to.height + 10 - from.y)).toBeLessThan(2);
+  // In the middle of it, unless the edge of the screen is in the way.
+  const { width } = page.viewportSize(),
+    x = Math.max(10, Math.min(width - to.width - 10, from.x + from.width / 2 - to.width / 2));
+  expect(Math.abs(to.x - x)).toBeLessThan(2);
+  expect(to.width).toBeLessThan(420);
+  expect(to.y).toBeGreaterThanOrEqual(0);
+}
+
+test('opens the menus for subtitles out of their button', async ({ lounge }) => {
+  await openGuide(lounge);
+  const { page, root } = lounge;
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  const wake = async () => {
+      await page.mouse.move(400, 300);
+      await page.mouse.move(460, 340);
+    },
+    off = page.locator('.actionSheet [data-id="-1"]'),
+    subtitles = page.locator('#videoOsdPage .btnSubtitles');
+  await wake();
+  await subtitles.click();
+  await opensFrom(page, subtitles);
+  // The menu for a second language opens from there too. It takes subtitles that are on.
+  await page.locator('.actionSheet button', { hasText: 'English' }).first().click();
+  await expect(page.locator('.actionSheet')).toHaveCount(0);
+  await wake();
+  await subtitles.click();
+  await page.locator('.actionSheet [data-id="secondarysubtitle"]').click();
+  await expect(page.locator('.actionSheet')).toContainText('Secondary Subtitles');
+  await opensFrom(page, subtitles);
+  await off.click();
+  await expect(page.locator('.actionSheet')).toHaveCount(0);
+});
+
+test('can lower the quality of a channel that keeps stopping, with Jellyfin’s own menu, until it is Auto again', async ({ lounge }) => {
+  test.slow();
+  await openGuide(lounge);
+  const { page, root } = lounge,
+    popup = page.locator('.l-tv-note'),
+    quality = page.locator('#videoOsdPage .btnVideoOsdSettings'),
+    entries = page.locator('.actionSheet [data-id]'),
+    seen = () => page.evaluate(() => window.optionsSeen);
+  // Options may never be seen on the way to its menu for quality.
+  await page.evaluate(() => {
+    const look = () => {
+      const entry = document.querySelector('.actionSheet [data-id="quality"]');
+      if (entry && getComputedStyle(entry).visibility !== 'hidden') window.optionsSeen = true;
+      // The button stays for as long as its menu is open, also while the quality is still Auto.
+      const button = document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+      if (document.querySelector('.actionSheet.opened [data-id="0"]')) {
+        window.menuFrames = (window.menuFrames || 0) + 1;
+        if (!button.offsetWidth) window.buttonGone = true;
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  await expect(quality).toBeHidden();
+  await video(page).evaluate((v) => (v.playbackRate = 0));
+  await expect(popup).toBeVisible(LONG);
+  // All of it fits on a phone on its side.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 740, height: 360 });
+  const box = await popup.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(360);
+  await page.setViewportSize(size);
+  await popup.getByRole('button', { name: 'Lower quality' }).click();
+  await expect(entries.filter({ hasText: '420 kbps' })).toBeVisible();
+  await page.waitForFunction(() => window.menuFrames > 40);
+  expect(await page.evaluate(() => window.buttonGone)).toBe(undefined);
+  await opensFrom(page, quality);
+  const asked = page.waitForRequest((r) => /PlaybackInfo/.test(r.url()) && r.method() === 'POST');
+  await entries.filter({ hasText: '420 kbps' }).click();
+  expect((await asked).postDataJSON().MaxStreamingBitrate).toBe(420000);
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+  // It is there for as long as the quality is lowered.
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await expect(quality).toBeVisible();
+  await expect(quality).toContainText('Quality');
+  await quality.click();
+  await entries.filter({ hasText: 'Auto' }).click();
+  await expect(quality).toBeHidden();
+  expect(await seen()).toBe(undefined);
+  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
   await page.goBack();
   await expect(root.locator('.l-guide')).toBeVisible();
 });
@@ -590,5 +689,11 @@ test.describe('on a phone', () => {
       const fits = (el) => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth;
       expect(await back.evaluate(fits, null, { timeout: 1000 })).toBe(true);
     }).toPass(LONG);
+    const subtitles = page.locator('#videoOsdPage .btnSubtitles');
+    await expect(async () => {
+      if (!(await back.isVisible())) await page.touchscreen.tap(195, 400);
+      await subtitles.click({ timeout: 1000 });
+    }).toPass(LONG);
+    await opensFrom(page, subtitles);
   });
 });

@@ -1,6 +1,6 @@
 // When a channel reaches this device too slowly, a small window over the film says so. A pause lets more of the film come in first.
 // The viewer stays where they are: nothing is skipped.
-const LAG = { enough: 6, within: 120000, again: 120000, closed: 600000, shown: 15, pause: 30 }; // seconds that are lost, and times
+const LAG = { enough: 15, within: 120000, again: 120000, closed: 600000, shown: 15, pause: 30 }; // seconds that are lost, and times
 const lag = {
   lost: [], // when time was lost, and how many seconds
   shown: false,
@@ -58,6 +58,7 @@ const lag = {
       text: 'The video is not reaching this device fast enough. The server may be busy, or the connection slow.',
       buttons: [
         ['Pause for 30 seconds to smooth out playback', lag.pause, true],
+        ...(grade.allowed && grade.button() ? [['Lower quality', lag.lower]] : []),
         ['Close', () => lag.done(LAG.closed)],
       ],
       seconds: LAG.shown,
@@ -73,6 +74,10 @@ const lag = {
   press(paused) {
     const button = document.querySelector('#videoOsdPage:not(.hide) .btnPause');
     if (button && tuned.paused() !== paused) button.click();
+  },
+  lower() {
+    lag.done(LAG.again);
+    grade.open();
   },
   pause() {
     lag.done(LAG.again);

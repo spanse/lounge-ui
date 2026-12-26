@@ -151,6 +151,8 @@ const tuned = {
     const each = on ? 'addEventListener' : 'removeEventListener';
     document[each]('pointerdown', tuned.press, true);
     window[each]('keydown', tuned.key, true);
+    grade.listen(on);
+    upward.listen(on);
     if (on) lag.begin();
     else lag.end();
     // What is still loading when a channel is left would open the player again.
