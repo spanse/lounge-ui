@@ -748,7 +748,15 @@
   margin: 0 -4px;
 }
 #lounge .l-phone .l-story .choices {
+  flex-wrap: nowrap;
+  height: 48px;
   margin: 12px -4px 0;
+}
+#lounge .l-phone .l-frame.at-choice {
+  flex: 1;
+  height: 48px;
+  margin: 0 4px;
+  border-radius: 24px;
 }
 #lounge .l-phone .choices > .drop {
   flex: 1 1 44%;
@@ -765,6 +773,12 @@
 }
 #lounge .l-phone .choices .l-small .l-name {
   display: none;
+}
+#lounge .l-phone .l-story .choices > .drop {
+  flex: 1 1 0;
+}
+#lounge .l-phone .l-story .choices > .drop .l-small {
+  width: 100%;
 }
 #lounge .l-phone .choices .l-small span {
   margin-left: 8px;
@@ -904,14 +918,35 @@
   top: 0;
   left: 0;
 }
+#lounge .l-phone .l-frame.at-pic {
+  height: 0;
+  padding-top: 56.25%;
+}
+#lounge .l-phone .l-named {
+  height: 56px;
+}
 #lounge .l-phone .l-named h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 23px;
   line-height: 28px;
+  white-space: normal;
+  overflow: hidden;
+}
+/* four lines, and Read more under them */
+#lounge .l-phone .l-story .l-about {
+  min-height: 170px;
+}
+#lounge .l-phone .l-story .l-known,
+#lounge .l-phone .l-frame.at-facts {
+  height: 118px;
 }
 #lounge .l-phone .l-story .l-known div {
   flex-basis: 30%;
 }
-#lounge .l-phone .l-episode {
+#lounge .l-phone .l-episode,
+#lounge .l-phone .l-frames {
   padding-top: 10px;
 }
 

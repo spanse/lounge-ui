@@ -44,3 +44,42 @@ export const longStory = async (page, { Id }) => {
   });
   return story;
 };
+
+// An episode about which there is a lot to say: a long name and description, many people, and two versions.
+export const muchToSay = async (page, { Id }) =>
+  page.route(new RegExp(`/Items/${Id}\\?`), async (route) => {
+    const answer = await route.fetch(),
+      item = await answer.json(),
+      some = (Type, n) => Array.from({ length: n }, (_, i) => ({ Id: Type + i, Type, Name: `Somebody Longname ${i}` })),
+      [file] = item.MediaSources;
+    await route.fulfill({
+      response: answer,
+      json: {
+        ...item,
+        Overview: 'The keeper finds another door behind the slate, and it is open. '.repeat(14).trim(),
+        People: [...some('Director', 3), ...some('Writer', 5), ...some('GuestStar', 5)],
+        MediaSources: [file, { ...file, Id: 'another', Name: 'Another version' }],
+      },
+    });
+  });
+
+// How large a title's own page is, how far it is scrolled and where its episodes are, at every moment until stop is called.
+export const watchPage = async (page) => {
+  await page.evaluate(() => {
+    const seen = (window.seen = { height: new Set(), top: new Set(), row: new Set() }),
+      look = () => {
+        const title = document.querySelector('#lounge .title');
+        seen.height.add(title.scrollHeight);
+        seen.top.add(Math.round(title.scrollTop));
+        seen.row.add(Math.round(title.querySelector('.rail').getBoundingClientRect().top));
+        seen.next = requestAnimationFrame(look);
+      };
+    look();
+  });
+  return () =>
+    page.evaluate(() => {
+      const { height, top, row, next } = window.seen;
+      cancelAnimationFrame(next);
+      return { height: [...height], top: [...top], row: [...row] };
+    });
+};

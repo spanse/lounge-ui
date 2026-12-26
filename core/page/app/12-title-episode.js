@@ -1,3 +1,23 @@
+// Where everything about an episode will be, as empty outlines. They have the space from the start, so opening one moves nothing.
+// shown: only among the episodes, but the space is kept everywhere.
+const Frames = ({ shown, ultra, downloads }) => {
+  const frame = (cls) => h('i', { class: 'l-frame ' + cls });
+  return h(
+    'div',
+    { class: 'l-frames' + (shown ? '' : ' l-unseen'), 'aria-hidden': 'true' },
+    h('div', { class: 'l-screen' }, frame('at-pic'), frame('at-play'), !ultra && downloads && frame('at-save')),
+    h(
+      'div',
+      { class: 'l-story' },
+      h('div', { class: 'l-named' }, frame('at-name'), frame('at-close')),
+      frame('at-facts'),
+      h('div', { class: 'choices' }, frame('at-choice'), frame('at-choice')),
+      frame('l-about'),
+      frame('at-people'),
+    ),
+  );
+};
+
 // One episode, opened under the row: its picture, everything about it, and its own Play button, audio and subtitles.
 class Episode extends Component {
   constructor() {
@@ -5,8 +25,8 @@ class Episode extends Component {
     this.state = { info: null };
   }
   componentDidMount() {
-    const { e, userId, onReady } = this.props,
-      show = (info) => !this.gone && this.setState({ info }, onReady);
+    const { e, userId } = this.props,
+      show = (info) => !this.gone && this.setState({ info });
     // Without the rest, what the row already knows is still worth showing.
     get('Items/' + e.Id, { userId }).then(show, () => show(e));
   }
@@ -40,17 +60,18 @@ class Episode extends Component {
       video = streams(src, 'Video')[0];
     return [
       ['Director', people(info, 'Director')],
+      ['Video', video && (video.DisplayTitle || video.Codec)],
       ['Writer', people(info, 'Writer')],
       ['Guests', people(info, 'GuestStar')],
-      ['Video', video && (video.DisplayTitle || video.Codec)],
-    ].filter((f) => f[1]);
+    ].map(([n, v]) => [n, v || '\u2013']);
   }
   render({ e, ultra, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,
-      missing = e.LocationType === 'Virtual';
+      missing = e.LocationType === 'Virtual',
+      menus = info && !missing ? choices(info).filter(Boolean) : [];
     return h(
       'div',
-      { class: 'l-episode', role: 'group', 'aria-label': e.Name },
+      { class: 'l-episode' + (info ? ' l-full' : ''), role: 'group', 'aria-label': e.Name },
       h(
         'div',
         { class: 'l-screen' },
@@ -95,7 +116,7 @@ class Episode extends Component {
           h(
             'div',
             { class: 'l-named' },
-            h('h3', null, e.Name),
+            h(Name, { text: e.Name, tag: 'h3', cls: 'l-epname', least: 21 }),
             h('button', { class: 'second hv l-close', onClick: onClose }, icon('up', 18), h('span', null, 'Close')),
           ),
           h(
@@ -103,12 +124,12 @@ class Episode extends Component {
             { class: 'l-known' },
             this.facts().map(([n, v]) => h('div', { key: n }, h('dt', null, n), h('dd', null, v))),
           ),
-          !missing && h('div', { class: 'choices' }, choices(info)),
+          h('div', { class: 'choices' + (menus.length > 2 ? ' l-three' : '') }, menus),
           h(About, { text: info.Overview || e.Overview }),
           h(
             'dl',
             { class: 'l-credits' },
-            this.credits().map(([n, v]) => h('div', { key: n }, h('dt', null, n), h('dd', null, v))),
+            this.credits().map(([n, v]) => h('div', { key: n, title: n + ': ' + v }, h('dt', null, n), h('dd', null, v))),
           ),
         ),
     );
