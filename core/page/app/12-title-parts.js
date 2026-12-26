@@ -222,6 +222,7 @@ class About extends Component {
 }
 
 // A name in a space that is always the same height. A long one is written smaller, and then over two lines.
+// least: the smallest size it is written in on one line.
 class Name extends Component {
   constructor() {
     super();
@@ -234,7 +235,7 @@ class Name extends Component {
       if (handheld()) return; // there it can take several lines
       const size = parseFloat(getComputedStyle(el).fontSize) * Math.min(1, el.clientWidth / el.scrollWidth);
       if (el.scrollWidth <= el.clientWidth) return;
-      if (size >= 38) el.style.fontSize = Math.floor(size) + 'px';
+      if (size >= (this.props.least || 38)) el.style.fontSize = Math.floor(size) + 'px';
       else el.classList.add('two');
     };
   }
@@ -249,7 +250,7 @@ class Name extends Component {
   componentWillUnmount() {
     removeEventListener('resize', this.fit);
   }
-  render({ text }) {
-    return h('div', { class: 'l-title' }, h('h1', { ref: this.text }, text));
+  render({ text, tag = 'h1', cls = 'l-title' }) {
+    return h('div', { class: cls }, h(tag, { ref: this.text, title: text }, text));
   }
 }

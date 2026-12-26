@@ -474,9 +474,8 @@ window.LoungeMoves = (function () {
       };
       requestAnimationFrame(step);
     },
-    // And back to its place in the row. A copy does the travelling, so another episode can open meanwhile. The page scrolls
-    // back up by the same clock, so the picture goes straight to where the row will be.
-    putBack(spot, ghost, row, last) {
+    // And back to its place in the row. A copy does the travelling, so another episode can open meanwhile.
+    putBack(spot, ghost, row) {
       const was = spot.firstElementChild;
       if (!was) return;
       const copy = was.cloneNode(true),
@@ -488,9 +487,11 @@ window.LoungeMoves = (function () {
         img = row && row.querySelector('img'),
         away = [{ opacity: 1 }, { opacity: 0 }];
       copy.setAttribute('aria-hidden', 'true');
-      // The space stays until the page has scrolled back up, so that nothing jumps.
-      const held = (spot.held = last ? {} : null);
-      spot.style.minHeight = last ? was.offsetHeight + 'px' : '';
+      // After Read more it was taller than its frames. That space stays until the page has scrolled out of it, so nothing jumps.
+      const held = (spot.held = {}),
+        extra = Math.max(0, was.offsetHeight - spot.querySelector('.l-frames').offsetHeight),
+        lowest = Math.max(0, page.scrollHeight - page.clientHeight - extra);
+      spot.style.minHeight = was.offsetHeight + 'px';
       ghost.appendChild(copy);
       if (words) {
         words.style.animation = 'none';
@@ -515,10 +516,10 @@ window.LoungeMoves = (function () {
             ')';
         };
       } else animate(pic, away, { duration: 180, fill: 'both' });
-      api.glide(page, last ? 0 : page.scrollTop, 460, each, () => {
+      api.glide(page, Math.min(page.scrollTop, lowest), 460, each, () => {
         copy.remove();
         if (img) img.style.opacity = '';
-        if (held && spot.held === held) spot.style.minHeight = '';
+        if (spot.held === held) spot.style.minHeight = '';
       });
     },
     // Playing something: the page darkens outwards from the button that was pressed.

@@ -151,30 +151,32 @@ class Title extends Component {
   // Pressing it again, or Close, sends it back.
   toggleEpisode(e) {
     const again = this.state.opened === e.Id;
-    this.closeEpisode(again);
+    this.closeEpisode();
     if (again) return;
     this.setState({ opened: e.Id }, () => {
       const row = this.rowPic(e.Id);
       if (row && !calm) moves.lift(this.spot.current.querySelector('.pic'), row);
+      this.showEpisode();
     });
   }
-  // last: nothing else opens in its place, so the page also scrolls back up.
-  closeEpisode(last = true) {
+  // The page stays where it is, so the next one opens in the same place.
+  closeEpisode() {
     const { opened } = this.state;
     if (!opened) return;
-    if (!calm) moves.putBack(this.spot.current, this.ghost.current, this.rowPic(opened), last);
+    if (!calm) moves.putBack(this.spot.current, this.ghost.current, this.rowPic(opened));
     this.setState({ opened: null });
   }
   rowPic(id) {
     return this.rail.current && this.rail.current.querySelector('[data-ep="' + id + '"] .pic');
   }
-  // All of the opened episode comes into view, but never at the cost of the buttons and the row above it.
+  // In a low window, all of the space for the episode comes into view, but never at the cost of the buttons and the row above it.
+  // It stays in view, so this happens once.
   showEpisode() {
-    const spot = this.spot.current,
-      page = spot && spot.closest('.title');
+    const frames = this.spot.current && this.spot.current.querySelector('.l-frames'),
+      page = frames && frames.closest('.title');
     if (!page || !this.rail.current) return;
     const top = page.getBoundingClientRect().top,
-      under = spot.getBoundingClientRect().bottom + 24 - top - page.clientHeight,
+      under = frames.getBoundingClientRect().bottom + 24 - top - page.clientHeight,
       room = page.querySelector('.tabs').getBoundingClientRect().top - top - 8;
     if (under <= 0) return;
     const to = page.scrollTop + Math.min(under, room);
@@ -247,7 +249,6 @@ class Title extends Component {
         ultra,
         pic: this.epPic(e, 800),
         small: this.epPic(e),
-        onReady: () => this.showEpisode(),
         onClose: () => this.closeEpisode(),
         choices: (info) => this.choices(info),
         onPlay: (at) => this.play({ id: e.Id, at }),
@@ -638,7 +639,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, ultra, onSave, onWatched, onPlay }, s) {
+  render({ t, phone, ultra, downloads, onSave, onWatched, onPlay }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = tabs.includes(s.tab) ? s.tab : tabs[0],
@@ -784,7 +785,18 @@ class Title extends Component {
             }),
         ),
         h('div', { class: 'section' }, this.section(tab)),
-        h('div', { class: 'l-spot' }, h('div', { ref: this.spot }, this.openedEpisode()), h('div', { class: 'l-ghost', ref: this.ghost })),
+        !t.film &&
+          h(
+            'div',
+            { class: 'l-spot' },
+            h(
+              'div',
+              { class: 'l-stack', ref: this.spot },
+              this.openedEpisode(),
+              h(Frames, { key: 'frames', shown: tab === 'Episodes' && !(s.eps && !s.eps.length), ultra, downloads }),
+            ),
+            h('div', { class: 'l-ghost', ref: this.ghost }),
+          ),
       ),
     );
   }

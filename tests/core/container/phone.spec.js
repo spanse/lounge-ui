@@ -2,7 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
-import { library, longStory } from '../../support/library.js';
+import { library, longStory, muchToSay, watchPage } from '../../support/library.js';
 import { expect, test } from '../../support/page.js';
 
 const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
@@ -183,4 +183,27 @@ test('opens the rest of the description of an episode', async ({ lounge, page })
   await opened.getByRole('button', { name: 'Read more' }).tap();
   await expect(opened.getByRole('button', { name: 'Show less' })).toBeVisible();
   expect(await cut()).toBe(false);
+});
+
+test('moves nothing when another episode is opened, and when it is closed', async ({ lounge, page }) => {
+  await muchToSay(page, (await library()).episodes[1]);
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  const go = lounge.root.locator('.rail .ep .go'),
+    opened = lounge.root.locator('.l-episode'),
+    still = () => page.waitForFunction(() => !window.LoungeMoves.running);
+  await expect(go).toHaveCount(2);
+  await still();
+  await go.first().tap();
+  await expect(opened.locator('.l-story')).toBeVisible();
+  await still();
+  const stop = await watchPage(page);
+  await go.nth(1).tap();
+  await expect(opened.locator('.l-credits')).toContainText('Somebody Longname 0');
+  await still();
+  await go.nth(1).tap();
+  await expect(opened).toHaveCount(0);
+  await still();
+  const { height, top, row } = await stop();
+  expect([height, top, row].map((l) => l.length)).toEqual([1, 1, 1]);
 });

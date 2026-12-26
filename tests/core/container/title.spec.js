@@ -1,7 +1,7 @@
 // A title's own page: what can be done with a film, a series and an episode.
 import { ADMIN, call, must, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
-import { change, data, library, longStory } from '../../support/library.js';
+import { change, data, library, longStory, muchToSay, watchPage } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
 const more = (lounge) => lounge.root.getByRole('group', { name: 'More for this title' });
@@ -84,6 +84,57 @@ test('opens an episode under its row, and closes it', async ({ lounge }) => {
   await opened.getByRole('button', { name: 'Close' }).click();
   await expect(opened).toHaveCount(0);
   await expect(go).toHaveAttribute('aria-expanded', 'false');
+});
+
+for (const [where, viewport] of [
+  ['a large window', { width: 1920, height: 1300 }],
+  ['a full screen', { width: 1920, height: 1080 }],
+  ['a low window', { width: 1280, height: 720 }],
+  ['a narrow window', { width: 960, height: 900 }],
+])
+  test('moves nothing when episodes are opened and closed in ' + where, async ({ lounge, page }) => {
+    await page.setViewportSize(viewport);
+    await muchToSay(page, (await library()).episodes[1]);
+    await lounge.open();
+    await lounge.openTitle('Slate');
+    const go = lounge.root.locator('.rail .ep .go'),
+      opened = lounge.root.locator('.l-episode'),
+      frames = lounge.root.locator('.l-frames'),
+      still = () => page.waitForFunction(() => !window.LoungeMoves.running);
+    // The space is there before anything is chosen, as outlines without words or pictures.
+    await expect(go).toHaveCount(2);
+    await expect(frames).toHaveCSS('opacity', '1');
+    await expect(frames).toHaveText('');
+    await still();
+    const first = await watchPage(page);
+    await go.first().click();
+    await expect(opened.locator('.l-story')).toBeVisible();
+    await expect(frames).toHaveCSS('opacity', '0');
+    await still();
+    // It comes into view, for which only a window that is too low for all of it scrolls.
+    const { height, top } = await first();
+    expect(height).toHaveLength(1);
+    expect(Math.max(...top) > 0).toBe(viewport.height < 1200);
+    const rest = await watchPage(page);
+    await go.nth(1).click();
+    await expect(opened.locator('.l-credits')).toContainText('Somebody Longname 0');
+    await expect(opened.locator('.choices button')).toHaveCount(3);
+    await still();
+    await opened.getByRole('button', { name: 'Close' }).click();
+    await expect(opened).toHaveCount(0);
+    await expect(frames).toHaveCSS('opacity', '1');
+    await still();
+    const after = await rest();
+    expect(after.height).toEqual(height);
+    expect(after.top).toHaveLength(1);
+    expect(after.row).toHaveLength(1);
+  });
+
+test('has no space for an episode on the page of a film', async ({ lounge }) => {
+  await lounge.open();
+  await lounge.openTitle('Moss');
+  await expect(lounge.root.locator('.title .play')).toBeVisible();
+  await expect(lounge.root.locator('.l-frames')).toHaveCount(0);
 });
 
 for (const [where, viewport] of [
