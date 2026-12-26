@@ -558,11 +558,25 @@ test('can lower the quality of a channel that keeps stopping, with Jellyfin’s 
   const box = await popup.boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(360);
   await page.setViewportSize(size);
+  // Jellyfin loads Options when it is first needed, which takes a while on a slow connection.
+  let late = 0;
+  await page.route(/\.js(\?|$)/, async (route) => {
+    late++;
+    await new Promise((done) => setTimeout(done, 4000));
+    await route.continue();
+  });
   await popup.getByRole('button', { name: 'Lower quality' }).click();
   await expect(entries.filter({ hasText: '420 kbps' })).toBeVisible();
   await page.waitForFunction(() => window.menuFrames > 40);
   expect(await page.evaluate(() => window.buttonGone)).toBe(undefined);
+  expect(late).toBeGreaterThan(0);
+  await page.unroute(/\.js(\?|$)/);
   await opensFrom(page, quality);
+  // It stays there when a phone is turned.
+  for (const turned of [{ width: 740, height: 360 }, { width: 390, height: 780 }, size]) {
+    await page.setViewportSize(turned);
+    await expect(() => opensFrom(page, quality)).toPass({ timeout: 5000 });
+  }
   const asked = page.waitForRequest((r) => /PlaybackInfo/.test(r.url()) && r.method() === 'POST');
   await entries.filter({ hasText: '420 kbps' }).click();
   expect((await asked).postDataJSON().MaxStreamingBitrate).toBe(420000);
@@ -579,6 +593,29 @@ test('can lower the quality of a channel that keeps stopping, with Jellyfin’s 
   await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
   await page.goBack();
   await expect(root.locator('.l-guide')).toBeVisible();
+});
+
+test('has no Quality for an account that may not have videos converted, whatever this device remembers', async ({ lounge }) => {
+  const { page, root } = lounge;
+  await page.addInitScript(() => {
+    for (const near of [true, false]) {
+      localStorage.setItem('enableautobitratebitrate-Video-' + near, 'false');
+      localStorage.setItem('maxbitrate-Video-' + near, '4000000');
+    }
+  });
+  await page.route(/\/Users\/(Me|[0-9a-f]{32})(\?|$)/i, async (route) => {
+    const response = await route.fetch(),
+      me = await response.json();
+    me.Policy.EnableVideoPlaybackTranscoding = false;
+    await route.fulfill({ response, json: me });
+  });
+  await openGuide(lounge);
+  await root.locator('.l-program .play').click();
+  await settled(page);
+  await page.mouse.move(400, 300);
+  await page.mouse.move(460, 340);
+  await expect(page.locator('#videoOsdPage .btnSubtitles')).toBeVisible();
+  await expect(page.locator('#videoOsdPage .btnVideoOsdSettings')).toBeHidden();
 });
 
 test('tells someone 5 minutes before a program starts, on the page and on the desktop', async ({ lounge }) => {

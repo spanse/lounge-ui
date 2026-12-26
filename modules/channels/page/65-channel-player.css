@@ -46,6 +46,7 @@
 /* A menu grows out of its button. 16-channel-menus.js puts it there. Its shadow stays off the button. */
 .lounge-player.lounge-channel .dialogContainer .actionSheet.l-upward {
   width: auto;
+  box-sizing: border-box;
   padding: 8px;
   border-radius: var(--big-round) !important;
   box-shadow:
