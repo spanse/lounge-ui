@@ -42,6 +42,7 @@ There is no JavaScript build step. The files in `page/app/` are one script in pa
 | `01` to `05` | Icons, options, small helpers and colours |
 | `06-background.js` | What is behind the page |
 | `07-library.js`, `08-playback.js` | Reading the library, and playing something |
+| `08-loudness.js` | How loud each number on the volume slider is |
 | `09-pictures.js`, `10-menus.js` | Posters, and small menus |
 | `11-flow.js`, `11-shelf.js` | The Flow and Bookshelf views |
 | `12-title.js`, `12-title-….js` | The Title Page, its pieces, and an opened episode |

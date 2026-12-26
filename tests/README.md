@@ -43,6 +43,7 @@ tests/
 | [unit/PeopleTests.cs](core/unit/PeopleTests.cs) | Keeping what each account has chosen, and its last connected device, also over a restart |
 | [unit/WebTests.cs](core/unit/WebTests.cs) | Reading other sites at the speed they allow, and what is said when one refuses |
 | [unit/library.test.mjs](core/unit/library.test.mjs) | Reading the library, what was being watched, and what Play starts |
+| [unit/loudness.test.mjs](core/unit/loudness.test.mjs) | How loud each number on the volume slider is, in a browser and in the desktop app |
 | [unit/lists.test.mjs](core/unit/lists.test.mjs) | Sorting, searching, and what each part of the menu lists |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |

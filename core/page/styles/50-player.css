@@ -211,6 +211,9 @@
   right: calc(var(--knob, 34px) / 2);
   padding: 0;
 }
+.lounge-player .mdl-slider-background-flex-container {
+  pointer-events: none;
+}
 .lounge-player .mdl-slider-background-flex {
   height: 10px;
   margin-top: -5px;
@@ -227,10 +230,14 @@
   background: var(--pill);
   box-shadow: 0 2px 8px rgba(var(--shadow), 0.7);
   cursor: grab;
-  transition: transform 0.18s;
+  /* It waits a moment before it shrinks, so passing its edge does not make it flutter. */
+  transition: transform 0.25s ease-out 0.1s;
 }
 /* the theme's own handle, as in Flow but a little smaller. It is moved by 16-player.js */
 .lounge-player .osdPositionSlider {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 6px;
   touch-action: none;
 }
 .lounge-player .osdPositionSlider::-webkit-slider-thumb {
@@ -242,10 +249,13 @@
   filter: drop-shadow(0 2px 4px rgba(var(--shadow), 0.7));
 }
 .lounge-player .osdPositionSlider ~ * {
-  --knob: calc(var(--thumb-w, 54px) * 0.85);
+  --knob: calc(var(--thumb-w, 54px) * 0.85 + 12px);
 }
-/* Under the pointer and while it is held, as in 43-press-or-read.css. */
+/* Under the pointer and while it is held, as in 43-press-or-read.css. The handle grows, but never
+   past what answers to the pointer: at an edge outside of that, it would shrink again. So each slider has room around it. */
 .lounge-player .mdl-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+  transition: transform 0.15s ease-out;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .lounge-player .mdl-slider:active,
@@ -253,7 +263,7 @@
   cursor: grabbing;
 }
 .lounge-player .mdl-slider:active::-webkit-slider-thumb {
-  transform: scale(1.16);
+  transform: scale(1.28);
 }
 .lounge-player .sliderBubble {
   overflow: hidden;
@@ -261,6 +271,7 @@
   background: rgb(var(--shade));
   box-shadow: 0 0 0 2px var(--acc);
   font-weight: 600;
+  pointer-events: none;
 }
 .lounge-player .videoOsdBottom .buttons {
   position: relative;
@@ -331,10 +342,31 @@
   fill: var(--acc);
   stroke: var(--acc);
 }
+/* It answers as high as the buttons beside it, and a little past both of its ends. */
 .lounge-player .osdVolumeSliderContainer {
-  width: 120px;
-  min-width: 90px;
-  margin: 0 8px 0 4px !important;
+  width: 170px;
+  min-width: 130px;
+}
+.lounge-player .osdControls .osdVolumeSliderContainer,
+.lounge-player .osdVolumeSlider {
+  height: 56px;
+}
+.lounge-player .osdVolumeSlider {
+  box-sizing: border-box;
+  padding: 0 8px;
+}
+.lounge-player .osdVolumeSlider ~ * {
+  --knob: 50px;
+}
+/* small, so that it leaves the bar above it in sight */
+.lounge-player .osdVolumeSliderContainer .sliderBubble {
+  top: 3px;
+  transform: translate3d(-50%, -100%, 0);
+}
+.lounge-player .osdVolumeSliderContainer .sliderBubbleText {
+  padding: 4px 12px;
+  font-size: 18px;
+  line-height: 24px;
 }
 .lounge-player .osdTimeText {
   position: absolute;

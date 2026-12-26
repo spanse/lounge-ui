@@ -30,8 +30,9 @@
   align-items: center;
   margin: 0;
 }
+/* Only in a flex container is the slider in front of its own line, which would otherwise take the pointer from it. */
 .lounge-channel .osdVolumeSliderContainer {
-  display: block;
+  display: flex;
   width: 240px;
   margin: 0 8px 0 14px !important;
 }
