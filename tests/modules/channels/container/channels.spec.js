@@ -421,6 +421,19 @@ test('has only audio, subtitles, the volume and the way back over a channel, and
   await expect
     .poll(async () => (await controls(page)).sort())
     .toEqual(['back', 'btnAudio', 'btnSubtitles', 'buttonMute', 'osdVolumeSlider']);
+  // Nothing in the volume slider is in front of it, such as the line that it moves along.
+  expect(
+    await page.locator('.osdVolumeSlider').evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect(),
+        others = new Set();
+      for (let x = 2; x < width; x += 4)
+        for (let y = 1; y < height; y += 2) {
+          const there = document.elementFromPoint(left + x, top + y);
+          if (there !== el) others.add(there.className);
+        }
+      return [...others];
+    }),
+  ).toEqual([]);
   await settled(page);
   // Neither a click on the picture nor a key pauses it or moves it.
   const at = await reached(page);

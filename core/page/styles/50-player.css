@@ -211,6 +211,9 @@
   right: calc(var(--knob, 34px) / 2);
   padding: 0;
 }
+.lounge-player .mdl-slider-background-flex-container {
+  pointer-events: none;
+}
 .lounge-player .mdl-slider-background-flex {
   height: 10px;
   margin-top: -5px;
