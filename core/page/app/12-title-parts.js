@@ -1,5 +1,6 @@
 // The pieces of a title's own page.
 // Adding to a playlist or collection, either an existing one or a new one.
+const PER_ADD = 100; // titles that are added at once, as they go into the address, which has a limit
 class AddTo extends Component {
   constructor() {
     super();
@@ -21,18 +22,28 @@ class AddTo extends Component {
   }
   async add(list) {
     const { what, t, userId, onDone, onError } = this.props,
-      name = this.state.name.trim();
-    if (!list && !name) return;
+      name = this.state.name.trim(),
+      ids = t.id.split(','),
+      kind = what === 'playlist' ? 'Playlists' : 'Collections';
+    if (this.adding || (!list && !name)) return;
+    this.adding = true;
+    let done = 0;
     try {
-      if (what === 'playlist')
-        await (list
-          ? send('POST', 'Playlists/' + list.Id + '/Items', { ids: t.id, userId })
-          : send('POST', 'Playlists', null, { Name: name, Ids: t.id.split(','), UserId: userId, MediaType: this.props.kind || 'Video' }));
-      else
-        await (list ? send('POST', 'Collections/' + list.Id + '/Items', { ids: t.id }) : send('POST', 'Collections', { name, ids: t.id }));
+      if (list)
+        // One after the other, so that they stay in order.
+        for (; done < ids.length; done += PER_ADD)
+          await send('POST', kind + '/' + list.Id + '/Items', {
+            ids: ids.slice(done, done + PER_ADD).join(','),
+            ...(what === 'playlist' ? { userId } : {}),
+          });
+      else if (what === 'playlist')
+        await send('POST', kind, null, { Name: name, Ids: ids, UserId: userId, MediaType: this.props.kind || 'Video' });
+      else await send('POST', kind, { name, ids: t.id });
       onDone('Added to ' + (list ? list.Name : name) + '.', what);
     } catch (e) {
-      onError('Could not add it to that ' + what + '.', e);
+      onError(done ? 'Only the first ' + done + ' were added to ' + list.Name + '.' : 'Could not add it to that ' + what + '.', e);
+    } finally {
+      this.adding = false;
     }
   }
   render({ what }, { lists, name }) {

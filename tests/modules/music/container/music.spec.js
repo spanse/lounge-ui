@@ -192,6 +192,32 @@ test('changes the queue, and plays what it says', async ({ lounge, page }) => {
   await expect(deck(lounge)).toHaveCount(0, { timeout: 15000 });
 });
 
+test('plays a song as often in a row as it is in the queue', async ({ lounge, page }) => {
+  await open(lounge, 'Albums');
+  await tile(lounge, 'Bob Two').click();
+  await song(lounge, 'Bob Two 1').locator('.l-song-go').click();
+  await hears(lounge, 'Bob Two 1');
+  for (let n = 0; n < 2; n++) {
+    await lounge.root.getByRole('button', { name: 'More for Bob Two 1' }).click();
+    await lounge.root.locator('.pop').getByRole('button', { name: 'Play next' }).click();
+  }
+  await queue(lounge);
+  await expect(rows(lounge)).toHaveText(['Bob Two 1', 'Bob Two 1', 'Bob Two 1', 'Bob Two 2', 'Bob Two 3', 'Bob Two 4']);
+  const all = lounge.root.locator('.l-rows .l-song');
+  // The first time Jellyfin's player is given the new queue, and after that it goes on by itself.
+  for (const [n, name] of [
+    [1, 'Bob Two 1'],
+    [2, 'Bob Two 1'],
+    [3, 'Bob Two 2'],
+  ]) {
+    await nearEnd(page);
+    await expect(all.nth(n)).toHaveClass(/\bon\b/, { timeout: 15000 });
+    await hears(lounge, name);
+    await expect.poll(() => page.evaluate(() => document.querySelector('audio.mediaPlayerAudio').currentTime)).toBeLessThan(15);
+    await expect(all.nth(n)).toHaveClass(/\bon\b/);
+  }
+});
+
 test('repeats, and shuffles what is still to come', async ({ lounge, page }) => {
   await open(lounge, 'Songs');
   await song(lounge, 'Ada One 1').locator('.l-song-go').click();

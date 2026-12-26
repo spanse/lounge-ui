@@ -79,7 +79,7 @@ A public station is played in one of two ways:
 - The server looks up towns and stations, and keeps the answers for an hour. The sources are sent the name of the town and where it is, and nothing about the account.
 - Radio Browser is told when a station is played, as it asks for. That is how it knows which ones are popular.
 - To play directly, a device contacts the station itself, as any radio app does.
-- Pages send the id of a station and never an address. The server refuses stations whose address leads into its own network, and ffmpeg may not read files.
+- Pages send the id of a station and never an address. The server refuses stations whose address leads into its own network. That holds for every connection that ffmpeg makes for a station, also after a redirect and for the parts of a list, as all of them go through a gate in the plugin. Ffmpeg may not read files.
 
 ## In This Folder
 
@@ -90,6 +90,7 @@ A public station is played in one of two ways:
 | [server/RadioDirectory.cs](server/RadioDirectory.cs) | Asks the sources, tells towns apart, and puts the entries of one station together |
 | [server/RadioService.cs](server/RadioService.cs) | Remembers the answers, and which addresses may be passed on |
 | [server/Relay.cs](server/Relay.cs) | Passes a station on with ffmpeg |
+| [server/Gate.cs](server/Gate.cs) | The only way out for ffmpeg, which leads to the internet and not into the server's own network |
 | [server/RadioController.cs](server/RadioController.cs) | Answers the page |
 | [page/16-radio.js](page/16-radio.js) | The player and the page |
 | [tests](../../tests/README.md#modules-radioplayer) | Finding stations, and playing them on a real server |

@@ -196,17 +196,19 @@ public static class MusicStations
     private static List<Song> Varied(List<Song> songs)
     {
         var some = songs.DistinctBy(s => s.Id).ToList();
-        foreach (var own in some.GroupBy(s => s.Artist, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(3).ToList())
+        while (true)
         {
-            var most = Math.Max(2, (some.Count - own.Count()) / 2);
-            if (own.Count() > most)
+            // Leaving some out makes the station smaller, so an artist who was within a third can then have too many.
+            var own = some.GroupBy(s => s.Artist, StringComparer.OrdinalIgnoreCase).MaxBy(g => g.Count())?.ToList() ?? [];
+            var most = Math.Max(2, (some.Count - own.Count) / 2);
+            if (own.Count <= most)
             {
-                var extra = own.OrderBy(s => s.Id).Skip(most).Select(s => s.Id).ToHashSet();
-                some.RemoveAll(s => extra.Contains(s.Id));
+                return some;
             }
-        }
 
-        return some;
+            var extra = own.OrderBy(s => s.Id).Skip(most).Select(s => s.Id).ToHashSet();
+            some.RemoveAll(s => extra.Contains(s.Id));
+        }
     }
 
     private static bool Enough(MusicStation station) => station.Songs.Count >= Fewest && station.Songs.Sum(s => s.Milliseconds) >= Shortest
