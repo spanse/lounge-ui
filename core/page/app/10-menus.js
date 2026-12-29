@@ -112,9 +112,10 @@ class Menu extends Component {
     if (handheld()) return;
     // It is still growing as it opens, so this goes by the size that it will have.
     const box = this.box.current.getBoundingClientRect(),
-      over = box.left + pop.offsetLeft + pop.offsetWidth - (window.innerWidth - 16);
+      over = box.left + pop.offsetLeft + pop.offsetWidth - (window.innerWidth - 16),
+      room = this.props.up ? box.top - 22 : window.innerHeight - box.top - pop.offsetTop - 16;
     if (over > 0) pop.style.marginLeft = -over + 'px';
-    pop.style.maxHeight = Math.max(140, Math.min(this.props.tall ? 760 : 320, window.innerHeight - box.top - pop.offsetTop - 16)) + 'px';
+    pop.style.maxHeight = Math.max(140, Math.min(this.props.tall ? 760 : 320, room)) + 'px';
   }
   flip() {
     if (this.state.on) {
@@ -127,7 +128,8 @@ class Menu extends Component {
     if (this.props.onOpen) this.props.onOpen();
     this.setState({ on: true });
   }
-  render({ label, name, cls, children, off }, { on }) {
+  // up: it opens upward, for a button with nothing but the edge of the window below it.
+  render({ label, name, cls, children, off, up }, { on }) {
     return h(
       'div',
       { class: 'drop', ref: this.box },
@@ -155,7 +157,7 @@ class Menu extends Component {
                 children(this.shut),
               ),
             ])
-          : h('div', { class: 'pop', role: 'group', 'aria-label': name }, children(this.shut))),
+          : h('div', { class: 'pop' + (up ? ' l-up' : ''), role: 'group', 'aria-label': name }, children(this.shut))),
     );
   }
 }

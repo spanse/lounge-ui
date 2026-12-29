@@ -47,8 +47,10 @@ extend(
         ),
       );
     }
+    // A collection keeps the order that it has on the server. What can be done with it is behind the three dots there.
     sorts(off) {
       const s = this.chosen(),
+        set = !this.inPlaylist(s) && !s.q.trim() && s.only && s.only.set,
         up = !!sortOf(s.sort).down === s.flip,
         way = (on) => h('span', { class: 'way' + (on ? '' : ' off') + (up ? '' : ' down') }, icon('rise', 16));
       const words = (n, on) => ({
@@ -64,12 +66,16 @@ extend(
         Object.keys(SORTS).map((n) =>
           h('button', { key: n, class: s.sort === n ? 'on' : '', ...words(n, s.sort === n) }, n, way(s.sort === n)),
         ),
-        h(Menu, { name: 'More ways to sort', cls: 'dots' + (MORE[s.sort] ? ' on' : ''), label: icon('more'), off }, () =>
-          Object.keys(MORE).map((n) => {
-            const on = s.sort === (MORE[n].same || n);
-            return h('button', { key: n, class: 'hv' + (on ? ' on' : ''), ...words(n, on) }, n, way(on));
-          }),
-        ),
+        set
+          ? h(Menu, { key: 'set' + set.id, name: 'More for this collection', cls: 'dots', label: icon('more') }, (shut) =>
+              this.listActions(set, shut),
+            )
+          : h(Menu, { key: 'more', name: 'More ways to sort', cls: 'dots' + (MORE[s.sort] ? ' on' : ''), label: icon('more'), off }, () =>
+              Object.keys(MORE).map((n) => {
+                const on = s.sort === (MORE[n].same || n);
+                return h('button', { key: n, class: 'hv' + (on ? ' on' : ''), ...words(n, on) }, n, way(on));
+              }),
+            ),
       );
     }
     infos(off) {

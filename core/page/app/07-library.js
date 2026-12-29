@@ -100,6 +100,9 @@ async function loadLibrary(userId) {
   };
 }
 
+// What an account has that has no films or series at all, such as only home videos. Libraries for films that are empty do not count.
+const elsewhere = (data) => (data.titles.size ? [] : data.others.filter((v) => !['movies', 'tvshows'].includes(v.CollectionType)));
+
 // A playlist is listed like a collection, but can hold single episodes, and in an order of its own. Its page is in 13-playlist.js.
 function playlist(i) {
   const t = { ...entry(i), film: false, set: true, playlist: true, seasons: 0, count: i.ChildCount || 0, members: null };

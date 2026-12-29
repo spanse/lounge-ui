@@ -5,7 +5,13 @@ const Frames = ({ shown, ultra, downloads }) => {
   return h(
     'div',
     { class: 'l-frames' + (shown ? '' : ' l-unseen'), 'aria-hidden': 'true' },
-    h('div', { class: 'l-screen' }, frame('at-pic'), frame('at-play'), !ultra && downloads && frame('at-save')),
+    h(
+      'div',
+      { class: 'l-screen' },
+      frame('at-pic'),
+      frame('at-play'),
+      !ultra && h('div', { class: 'l-also' }, downloads && frame('at-also'), frame('at-also')),
+    ),
     h(
       'div',
       { class: 'l-story' },
@@ -65,6 +71,24 @@ class Episode extends Component {
       ['Guests', people(info, 'GuestStar')],
     ].map(([n, v]) => [n, v || '\u2013']);
   }
+  // What is not needed to watch it.
+  more() {
+    const { e } = this.props;
+    return h(Menu, { key: 'more', name: 'More for this episode', label: 'More...', up: true }, (shut) => [
+      h(
+        'button',
+        {
+          key: 'j',
+          class: 'hv',
+          onClick: () => {
+            shut();
+            inJellyfin(e.Id);
+          },
+        },
+        'Open in Jellyfin',
+      ),
+    ]);
+  }
   render({ e, ultra, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,
       missing = e.LocationType === 'Virtual',
@@ -105,9 +129,12 @@ class Episode extends Component {
         ),
         !ultra &&
           info &&
-          info.CanDownload &&
-          !missing &&
-          h('button', { class: 'second hv l-save', onClick: () => saveFiles([info]) }, 'Download'),
+          h(
+            'div',
+            { class: 'l-also' },
+            info.CanDownload && !missing && h('button', { class: 'second hv', onClick: () => saveFiles([info]) }, 'Download'),
+            this.more(),
+          ),
       ),
       info &&
         h(

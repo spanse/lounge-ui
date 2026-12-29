@@ -17,6 +17,9 @@
   align-items: center;
   justify-content: center;
 }
+#lounge .l-playlist-top .acts .pop button {
+  justify-content: flex-start;
+}
 #lounge .l-playlist .l-edit {
   width: 104px;
 }

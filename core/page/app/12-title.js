@@ -451,6 +451,10 @@ class Title extends Component {
                 onError('Could not refresh it.', e);
               }
             }),
+          row('Open in Jellyfin', () => {
+            shut();
+            inJellyfin(t.id);
+          }),
           info && info.CanDelete && row('Delete', () => this.setState({ sure: true }), 'bad'),
         ];
       },

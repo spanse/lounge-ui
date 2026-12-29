@@ -271,6 +271,9 @@
   grid-template-columns: 1fr 1fr;
   grid-gap: 8px;
 }
+#lounge .l-pair > :not(button) {
+  grid-column: 1 / -1;
+}
 #lounge .l-phone .pop .l-option {
   display: flex;
   align-items: center;

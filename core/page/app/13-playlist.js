@@ -86,7 +86,6 @@ class Queue {
 class Playlist extends Component {
   constructor() {
     super();
-    this.state = { asking: null, name: '' };
     this.rows = createRef();
   }
   componentDidUpdate(prev) {
@@ -286,61 +285,9 @@ class Playlist extends Component {
     );
   }
   more() {
-    const { queue, onRename, onDelete } = this.props,
-      { asking, name } = this.state,
-      back = h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ asking: null }) }, 'Back');
-    return h(
-      Menu,
-      { name: 'More for this playlist', cls: 'round', label: icon('more'), onOpen: () => this.setState({ asking: null }) },
-      (shut) => {
-        if (asking === 'name')
-          return [
-            back,
-            h(
-              'div',
-              { key: 'f', class: 'adder' },
-              h(
-                'form',
-                {
-                  onSubmit: (e) => {
-                    e.preventDefault();
-                    if (!name.trim()) return;
-                    shut();
-                    onRename(name.trim());
-                  },
-                },
-                h('input', {
-                  'aria-label': 'Name of the playlist',
-                  value: name,
-                  autocomplete: 'off',
-                  onInput: (e) => this.setState({ name: e.target.value }),
-                }),
-                h('button', { class: 'hv', type: 'submit', disabled: !name.trim() }, 'Rename'),
-              ),
-            ),
-          ];
-        if (asking === 'delete')
-          return [
-            h('p', { key: 'q' }, 'Delete the playlist "' + queue.list.t + '"? What is in it stays in your library.'),
-            h('button', { key: 'k', class: 'hv', onClick: () => this.setState({ asking: null }) }, 'Keep it'),
-            h(
-              'button',
-              {
-                key: 'd',
-                class: 'hv bad',
-                onClick: () => {
-                  shut();
-                  onDelete();
-                },
-              },
-              'Delete the playlist',
-            ),
-          ];
-        return [
-          h('button', { key: 'r', class: 'hv', onClick: () => this.setState({ asking: 'name', name: queue.list.t }) }, 'Rename'),
-          h('button', { key: 'x', class: 'hv bad', onClick: () => this.setState({ asking: 'delete' }) }, 'Delete'),
-        ];
-      },
+    const { queue, onRename, onDelete } = this.props;
+    return h(Menu, { key: 'more', name: 'More for this playlist', cls: 'round', label: icon('more') }, (shut) =>
+      h(ListActions, { one: queue.list, may: { rename: queue.can, remove: queue.can }, shut, onRename, onDelete }),
     );
   }
   render({ queue, ultra, pane, onPlay, onShuffle }) {
@@ -379,7 +326,7 @@ class Playlist extends Component {
               h('span', null, 'Shuffle'),
             ),
           changing && this.tools(),
-          changing && this.more(),
+          !ultra && this.more(),
         ),
         h(
           'p',

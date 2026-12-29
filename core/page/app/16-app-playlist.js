@@ -79,6 +79,9 @@ extend(
         },
       });
     }
+    listActions(one, shut, cls) {
+      return h(ListActions, { one, may: {}, shut, cls });
+    }
     // The menu and the cards count along with what is changed.
     counts(queue) {
       const list = this.state.data.playlists.get(queue.list.id);

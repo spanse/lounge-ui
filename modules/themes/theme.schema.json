@@ -185,7 +185,8 @@
           "together",
           "tune",
           "menu",
-          "star"
+          "star",
+          "away"
         ]
       },
       "additionalProperties": { "$ref": "#/definitions/drawing" }

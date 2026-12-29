@@ -177,7 +177,7 @@ class Curator extends Component {
             'button',
             {
               class: 'second hv',
-              onClick: () => (titles.has(f.ItemId) ? onOpen(f.ItemId) : go('#/details?id=' + f.ItemId + '&serverId=' + api().serverId())),
+              onClick: () => (titles.has(f.ItemId) ? onOpen(f.ItemId) : inJellyfin(f.ItemId)),
             },
             'Open title',
           ),

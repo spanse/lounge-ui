@@ -27,6 +27,7 @@ extend(
           s.prefs,
           s.phone,
           s.ultra,
+          s.links,
         ];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
@@ -82,7 +83,9 @@ extend(
         if (s.kind === 'sets' || s.kind === 'lists' || this.inKind(t, s.kind))
           t.genres.forEach((g) => genres.set(g, (genres.get(g) || 0) + 1));
       });
-      const { libs, others } = s.data || { libs: [], others: [] };
+      const { libs, others } = s.data || { libs: [], others: [] },
+        // Ultra Simple has those only for someone who has nothing else.
+        away = s.ultra && s.data ? elsewhere(s.data) : others;
       return [
         !s.phone &&
           h(
@@ -176,15 +179,26 @@ extend(
                   ),
                 ),
             ],
+          away.length > 0 && [
+            h('h2', { key: 'others' }, 'More in Jellyfin'),
+            away.map((v) =>
+              h(
+                'button',
+                { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
+                icon('folder', 20),
+                h('span', { class: 't' }, v.Name),
+              ),
+            ),
+          ],
           !s.ultra &&
-            others.length > 0 && [
-              h('h2', null, 'More in Jellyfin'),
-              others.map((v) =>
+            s.links.length > 0 && [
+              h('h2', { key: 'links' }, 'Links'),
+              s.links.map((l) =>
                 h(
                   'button',
-                  { key: v.Id, class: 'row hv', onClick: () => go(this.route(v)) },
-                  icon('folder', 20),
-                  h('span', { class: 't' }, v.Name),
+                  { key: l.url + l.name, class: 'row hv', title: l.url, onClick: () => outside(l.url) },
+                  icon('away', 20),
+                  h('span', { class: 't' }, l.name),
                 ),
               ),
             ],
@@ -215,6 +229,19 @@ extend(
           s.admin && h('button', { class: 'hv', onClick: () => go('#/dashboard') }, icon('dashboard'), 'Dashboard'),
         ),
       ];
+    }
+    // Whoever runs the server can add links to Jellyfin's own menu, in the config.json of its web client.
+    async readLinks() {
+      try {
+        const { menuLinks } = await (await fetch('config.json', { cache: 'no-cache' })).json(),
+          links = (menuLinks || [])
+            .filter((l) => l && l.name && l.url)
+            .map((l) => ({ name: l.name, url: new URL(l.url, location.href).href }))
+            .filter((l) => /^https?:/.test(l.url));
+        if (!this.gone && links.length) this.setState({ links });
+      } catch (e) {
+        console.warn('Lounge could not read the links for the menu.', e);
+      }
     }
     // The glow behind the selected menu row moves from one row to the next.
     lurk() {

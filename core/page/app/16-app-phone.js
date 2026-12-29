@@ -127,7 +127,10 @@ extend(
           h('span', null, text),
           more,
         );
+      const set = !s.ultra && s.only && s.only.set;
       return [
+        set && h('h3', { key: 'w' }, 'This collection'),
+        set && h('div', { class: 'l-pair', key: 'whole' }, this.listActions(set, shut, 'l-option')),
         h('h3', { key: 'v' }, 'View'),
         h(
           'div',

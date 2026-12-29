@@ -49,6 +49,11 @@
   transform-origin: 30% 0;
   animation: l-open 0.34s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
+#lounge .pop.l-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: 30% 100%;
+}
 @keyframes l-open {
   from {
     opacity: 0;

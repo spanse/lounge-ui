@@ -55,6 +55,7 @@ class App extends Component {
       high: this.tall(),
       wide: innerWidth,
       phone: handheld(),
+      links: [], // what the server adds to the menu
       menu: false, // on a phone: whether the menu is open
       seek: false, // on a phone: whether the search box is open
       scene: null,
@@ -181,6 +182,7 @@ class App extends Component {
     this.gauge();
     this.daily.ask();
     this.load();
+    this.readLinks();
     this.measure();
     this.connected();
   }
@@ -356,11 +358,12 @@ class App extends Component {
     const t = list.find((x) => x.id === s.sel) || list[0];
     const lettered = this.lettered(list);
     const nothing = s.q.trim()
-      ? 'No films or series match.'
-      : {
-          resume: 'Nothing to continue. Start something and it will wait for you here.',
-          saved: 'No favourites yet. Open a title and choose the heart.',
-        }[s.kind] || 'Nothing here yet.';
+        ? 'No films or series match.'
+        : {
+            resume: 'Nothing to continue. Start something and it will wait for you here.',
+            saved: 'No favourites yet. Open a title and choose the heart.',
+          }[s.kind] || 'Nothing here yet.',
+      others = s.q.trim() ? [] : elsewhere(s.data);
     return [
       this.bar(list, found, name),
       found === 'people'
@@ -371,7 +374,7 @@ class App extends Component {
             ? h(
                 'div',
                 { class: 'msg', key: 'none' },
-                nothing,
+                others.length ? 'No films or series here. These open in Jellyfin.' : nothing,
                 s.q.trim() &&
                   h(
                     'div',
@@ -381,6 +384,12 @@ class App extends Component {
                       { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
                       'Search episodes and more in Jellyfin',
                     ),
+                  ),
+                others.length > 0 &&
+                  h(
+                    'div',
+                    { class: 'acts' },
+                    others.map((v) => h('button', { key: v.Id, class: 'second hv', onClick: () => go(this.route(v)) }, v.Name)),
                   ),
               )
             : // Typing a search keeps the page in place; the pictures fade in one by one instead.
