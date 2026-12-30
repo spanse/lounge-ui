@@ -762,8 +762,9 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         _mismatched.Add(main.Id);
         _otherYear.Add(main.Id);
         var year = other.GroupBy(o => o.Year).OrderByDescending(g => g.Count()).First().Key;
-        var files = Titled(ShownInFiles(show) ?? CleanName(Path.GetFileName(main.Path)), year);
-        Add(Kind.Match, main, "name", show.Episodes, new Finding { Unsure = titles.Count < 3 || listed.Count < 3, Parts = [new Part("Shown as", Titled(main.Name, shown)), new Part("File name", files)], Links = Matched(main, files) });
+        var called = ShownInFiles(show) ?? CleanName(Path.GetFileName(main.Path));
+        var files = Titled(called, year);
+        Add(Kind.Match, main, "name", show.Episodes, new Finding { Named = new Called("Series", called, year), Unsure = titles.Count < 3 || listed.Count < 3, Parts = [new Part("Shown as", Titled(main.Name, shown)), new Part("File name", files)], Links = Matched(main, files) });
         Add(Kind.Unchecked, show, "numbers", 1, new Finding { Detail = "The files are from another year" });
         return true;
     }
@@ -809,7 +810,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             {
                 var folder = Path.GetFileName(s.Path);
                 var name = ShownInFiles(show) ?? CleanName(folder);
-                Add(Kind.Match, s, "none", show.Episodes, new Finding { Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
+                Add(Kind.Match, s, "none", show.Episodes, new Finding { Named = Named(s)! with { Name = name }, Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
             }
             else if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null, show.Guide?.Name) is { } other)
             {
@@ -825,16 +826,23 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             CheckLabels(s, []);
         }
 
+        void AddBare(string key, List<Episode> episodes)
+        {
+            var f = Of(show, episodes);
+            f.Items = Ids(episodes);
+            Add(Kind.Details, show, key, episodes.Count, f);
+        }
+
         var blank = show.Episodes.Where(e => string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
         if (blank.Count > 0 && HasMatch(show.Main) && !_otherYear.Contains(show.Main.Id))
         {
-            Add(Kind.Details, show, "about", blank);
+            AddBare("about", blank);
         }
 
         var unnamed = show.Episodes.Where(e => e.IndexNumber is not null && IsFileName(e.Name, e.Path)).ToList();
         if (unnamed.Count > 0 && HasMatch(show.Main))
         {
-            Add(Kind.Details, show, "filename", unnamed);
+            AddBare("filename", unnamed);
         }
 
         var credits = show.Episodes.Where(e => IsCredits(e.Path, e.RunTimeTicks)).ToList();
@@ -869,7 +877,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         var bare = show.Seasons.Except(moved).Except(CheckSeasons(show)).Where(s => !s.HasImage(ImageType.Primary) && show.Episodes.Any(e => e.SeasonId == s.Id)).ToList();
         if (bare.Count > 0)
         {
-            Add(Kind.Artwork, show, "seasons", bare.Count, new Finding { Parts = bare.OrderBy(s => s.IndexNumber).Select(s => s.Name).Distinct().Select(n => new Part(n)).ToList(), Entries = bare.Select(s => new Entry(s.Name, s.Path is null ? null : paths.Outside(s.Path))).ToList() });
+            Add(Kind.Artwork, show, "seasons", bare.Count, new Finding { Items = Ids(bare), Parts = bare.OrderBy(s => s.IndexNumber).Select(s => s.Name).Distinct().Select(n => new Part(n)).ToList(), Entries = bare.Select(s => new Entry(s.Name, s.Path is null ? null : paths.Outside(s.Path))).ToList() });
         }
     }
 
@@ -1280,7 +1288,13 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     }
 
     /* ---------------------------------------------------------------- helpers */
-    private void Add(Finding f) => _report.Findings.Add(f);
+    // The files of a series can be read again by themselves, and those of a film only with the rest of the library.
+    private void Add(Finding f)
+    {
+        f.Place = Guid.TryParse(f.ItemId, out var id) && _shows.Any(s => s.Parts.Any(p => p.Id == id)) ? id
+            : Guid.TryParse(_libraries.Values.FirstOrDefault(l => l.Name == f.Library || f.Library.StartsWith(l.Name + ", ", StringComparison.Ordinal))?.ItemId, out var whole) ? whole : null;
+        _report.Findings.Add(f);
+    }
 
     private void Add(string kind, Show show, string key, int count, Finding f)
         => Add(kind, key, show.Main, count, show.Parts.Select(p => p.Path), f);
@@ -1303,10 +1317,23 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         f.Group = f.Group.Length > 0 ? f.Group : key;
         f.Title = title.Name;
         f.ItemId = title.Id.ToString("N");
+        f.Named ??= Named(title);
+        f.Items = f.Items.Length > 0 ? f.Items : kind == Kind.Artwork || (kind == Kind.Details && key != "number") ? [title.Id] : [];
         f.Library = LibraryOf(title.Path);
         f.Count = count;
         f.Folders = folders.Select(paths.Outside).ToArray();
         Add(f);
+    }
+
+    private static Guid[] Ids(IEnumerable<BaseItem> l) => l.Select(i => i.Id).ToArray();
+
+    // A film's own folder can have the year that the file lacks.
+    private Called? Named(BaseItem title)
+    {
+        var name = title is Video { VideoType: VideoType.VideoFile or VideoType.Iso } ? Path.GetFileNameWithoutExtension(title.Path) : Path.GetFileName(title.Path);
+        var (called, year) = Read(name);
+        year ??= title is Movie && Read(Path.GetFileName(Path.GetDirectoryName(title.Path)) ?? string.Empty) is var home && Squash(home.Title) == Squash(called) ? home.Year : null;
+        return title is Movie or Series ? new Called(title is Movie ? "Movie" : "Series", called, year) : null;
     }
 
     // Some episodes of a show, by season.

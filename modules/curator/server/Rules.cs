@@ -445,11 +445,12 @@ public static partial class Rules
     private static bool LeadingYearOnly(string name) => Year().Match(name) is { Success: true, Index: 0 } m && name[m.Length..].Trim('s', ' ').Length == 0;
 
     /// <summary>A file name as a title and year, without the release details.</summary>
-    public static string Titled(string name)
+    public static string Titled(string name) => Read(name) is var (title, year) ? Titled(title, year) : name;
+
+    public static (string Title, int? Year) Read(string name)
     {
         var clean = CleanName(name);
-        var years = Years(name);
-        return years.Length == 0 || clean.Contains(years[^1].ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) ? clean : Titled(clean, years[^1]);
+        return (clean, Years(name) is [.., var last] && !clean.Contains(last.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) ? last : null);
     }
 
     public static string Titled(string title, int? year) => year is null ? title : $"{title} ({year})";

@@ -4,7 +4,10 @@ using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
+using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Lounge.Curator;
@@ -27,7 +30,10 @@ public class Choice
     public int Lines { get; set; } = 720;
 }
 
-/// <summary>Runs the checks in the background, keeps the last result, and remembers what has been hidden and seen.</summary>
+/// <summary>
+/// Runs the checks in the background, keeps the last result, and remembers what has been hidden and seen. On request it has
+/// Jellyfin look up or read again what a finding is about.
+/// </summary>
 public sealed class CuratorService : IDisposable
 {
     private static readonly TimeSpan _old = TimeSpan.FromHours(24);
@@ -37,11 +43,18 @@ public sealed class CuratorService : IDisposable
     private readonly ILocalizationManager _languages;
     private readonly IServerConfigurationManager _server;
     private readonly IUserManager _users;
+    private readonly IProviderManager _providers;
+    private readonly IFileSystem _files;
     private readonly ILogger<CuratorService> _logger;
     private readonly Guide _guide;
     private readonly string _folder;
     private readonly object _lock = new();
     private readonly HashSet<string> _hidden;
+    private readonly CancellationTokenSource _end = new();
+
+    // What Jellyfin was asked to look up again, with the list it is from, or to read the files of, without one.
+    private readonly List<(Guid Id, string? Group)> _work = [];
+    private int _worked;
 
     // When each administrator last looked.
     private readonly Dictionary<Guid, DateTime> _looked;
@@ -59,13 +72,14 @@ public sealed class CuratorService : IDisposable
     private string? _error;
     private (string Step, int Done, int Total) _progress = (string.Empty, 0, 0);
 
-    public CuratorService(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, IServerConfigurationManager server, IUserManager users, IApplicationPaths appPaths, IServiceProvider services, ILoggerFactory logs)
+    public CuratorService(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, IServerConfigurationManager server, IUserManager users, IProviderManager providers, IFileSystem files, IApplicationPaths appPaths, IServiceProvider services, ILoggerFactory logs)
     {
         _library = library;
         _media = media;
         _languages = languages;
         _server = server;
         _users = users;
+        (_providers, _files) = (providers, files);
         _logger = logs.CreateLogger<CuratorService>();
         _folder = Path.Combine(appPaths.DataPath, "lounge-curator");
         _guide = new Guide(services, logs.CreateLogger<Guide>(), _folder);
@@ -78,7 +92,8 @@ public sealed class CuratorService : IDisposable
         library.ItemRemoved += OnChange;
     }
 
-    public bool Running => _running;
+    /// <summary>Gets a value indicating whether a check is running, or something was asked for that one follows.</summary>
+    public bool Running => _running || _work.Count > 0;
 
     /// <summary>
     /// What the page shows. The files behind each finding are asked for one finding at a time, and the findings themselves are
@@ -95,24 +110,25 @@ public sealed class CuratorService : IDisposable
                 Keep("looked.json", _looked);
             }
 
+            var (step, done, total) = _work.Count == 0 ? _progress : (_work[Math.Min(_worked, _work.Count - 1)].Group is null ? "Reading files" : "Fetching details", _worked, _work.Count);
             return new
             {
-                Running = _running, Scanning = _library.IsScanRunning, _progress.Step, _progress.Done, _progress.Total, Error = _error, Changed = _changed, At = _report?.At, Edition = _edition,
+                Running, Scanning = _library.IsScanRunning, Step = step, Done = done, Total = total, Error = _error, Changed = _changed, At = _report?.At, Edition = _edition,
                 Notes = _report?.Notes.ToList() ?? [], Audio = _report?.Audio ?? [], Subtitles = _report?.Subtitles ?? [], Lines = _report?.Lines,
-                Findings = known ? null : _report?.Findings.Select(f => new { f.Key, f.Kind, f.Group, f.Title, f.Detail, f.Parts, f.Total, f.Have, f.ItemId, f.Library, f.Count, f.Spare, f.Unsure, f.Folders, Entries = f.Entries.Count, f.Source, f.Links, f.Since, Hidden = _hidden.Contains(f.Key) }).ToList() ?? [],
+                Findings = known ? null : _report?.Findings.Select(f => new { f.Key, f.Kind, f.Group, f.Title, f.Detail, f.Parts, f.Total, f.Have, f.ItemId, f.Named, Fetches = f.Items.Length > 0, Scans = f.Place is null ? null : f.Place == Id(f) ? "files" : "library", f.Library, f.Count, f.Spare, f.Unsure, f.Folders, Entries = f.Entries.Count, f.Source, f.Links, f.Since, Hidden = _hidden.Contains(f.Key) }).ToList() ?? [],
                 HiddenGroups = _hidden.Where(k => k.StartsWith(Group, StringComparison.Ordinal)).Select(k => k[Group.Length..]).ToList(),
                 Settings = Settings()
             };
         }
     }
 
-    /// <summary>How many findings are new since this administrator last looked.</summary>
+    /// <summary>How many titles have something that is new since this administrator last looked.</summary>
     public int New(Guid? me)
     {
         lock (_lock)
         {
             var last = me is { } id ? _looked.GetValueOrDefault(id) : default;
-            return _report?.Findings.Count(f => f.Since > last && !IsHidden(f)) ?? 0;
+            return _report?.Findings.Where(f => f.Since > last && !IsHidden(f)).Select(f => f.ItemId ?? f.Title).Distinct().Count() ?? 0;
         }
     }
 
@@ -130,7 +146,7 @@ public sealed class CuratorService : IDisposable
         bool due;
         lock (_lock)
         {
-            due = !_running && (_report is null || _changed || DateTime.UtcNow - _report.At > _old);
+            due = !_running && _work.Count == 0 && (_report is null || _changed || DateTime.UtcNow - _report.At > _old);
         }
 
         if (due)
@@ -175,16 +191,7 @@ public sealed class CuratorService : IDisposable
         settings.LowResolution = choice.Lines is 480 or 1080 ? choice.Lines : 720;
         _rechosen = true;
         Plugin.Instance.SaveConfiguration();
-
-        // A library scan starts one itself when it is done.
-        if (_library.IsScanRunning)
-        {
-            _changed = true;
-        }
-        else
-        {
-            Start(false);
-        }
+        CheckSoon();
     }
 
     /// <summary>
@@ -239,6 +246,17 @@ public sealed class CuratorService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Has Jellyfin look up what is missing in one finding, or in a whole list by "group:" with its kind and group, and then
+    /// checks again. What is there already stays, but for a file name in place of a title and a video frame in place of a poster.
+    /// </summary>
+    /// <returns>Whether there is anything to look up.</returns>
+    public bool Fetch(string key) => Do(l => l.SelectMany(f => f.Items.Select(id => (id, (string?)f.Group))), key);
+
+    /// <summary>Has Jellyfin read the files of a finding's series again, or else those of its whole library, and then checks again.</summary>
+    /// <returns>Whether it is known where the files are.</returns>
+    public bool Scan(string key) => Do(l => l.Select(f => f.Place).OfType<Guid>().Select(id => (id, (string?)null)), key);
+
     public void Dispose()
     {
         _library.ItemAdded -= OnChange;
@@ -248,6 +266,7 @@ public sealed class CuratorService : IDisposable
         {
             _ended = true;
             _ = _check.CancelAsync();
+            _ = _end.CancelAsync();
         }
     }
 
@@ -255,7 +274,93 @@ public sealed class CuratorService : IDisposable
 
     private static string Edition() => Guid.NewGuid().ToString("N");
 
-    private bool IsHidden(Finding f) => _hidden.Contains(f.Key) || _hidden.Contains($"{Group}{f.Kind}-{f.Group}");
+    private static string ListOf(Finding f) => $"{Group}{f.Kind}-{f.Group}";
+
+    private static Guid? Id(Finding f) => Guid.TryParse(f.ItemId, out var id) ? id : null;
+
+    private bool IsHidden(Finding f) => _hidden.Contains(f.Key) || _hidden.Contains(ListOf(f));
+
+    private bool Do(Func<IEnumerable<Finding>, IEnumerable<(Guid Id, string? Group)>> what, string key)
+    {
+        lock (_lock)
+        {
+            var work = what((_report?.Findings ?? []).Where(f => f.Key == key || (ListOf(f) == key && !_hidden.Contains(f.Key)))).Distinct().ToList();
+            if (_ended || work.Count == 0)
+            {
+                return false;
+            }
+
+            var idle = _work.Count == 0;
+            _work.AddRange(work.Except(_work.Skip(_worked)).ToList());
+            if (idle)
+            {
+                _ = Task.Run(Work);
+            }
+
+            return true;
+        }
+    }
+
+    // One after the other, as each asks other servers for something.
+    private async Task Work()
+    {
+        for (var next = Due(); next is { } due; next = Due())
+        {
+            try
+            {
+                if (_library.GetItemById(due.Id) is { } item)
+                {
+                    await Refresh(item, due.Group).ConfigureAwait(false);
+                }
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning("Curator could not have Jellyfin refresh {Item}: {Message}", due.Id, e.Message);
+            }
+
+            Interlocked.Increment(ref _worked);
+        }
+
+        CheckSoon();
+    }
+
+    private (Guid Id, string? Group)? Due()
+    {
+        lock (_lock)
+        {
+            if (!_ended && _worked < _work.Count)
+            {
+                return _work[_worked];
+            }
+
+            _work.Clear();
+            _worked = 0;
+            return null;
+        }
+    }
+
+    private Task Refresh(BaseItem item, string? group)
+    {
+        var mode = group is null ? MetadataRefreshMode.Default : MetadataRefreshMode.FullRefresh;
+        var options = new MetadataRefreshOptions(new DirectoryService(_files))
+        {
+            MetadataRefreshMode = mode, ImageRefreshMode = mode, ForceSave = group is not null, IsAutomated = false, ReplaceAllMetadata = group == "filename", ReplaceImages = group == "frame" ? [ImageType.Primary] : []
+        };
+        return group is null ? _providers.RefreshFullItem(item, options, _end.Token) : _providers.RefreshSingleItem(item, options, _end.Token);
+    }
+
+    // A library scan starts a check itself when it is done.
+    private void CheckSoon()
+    {
+        if (_library.IsScanRunning)
+        {
+            _changed = true;
+        }
+        else
+        {
+            Start(false);
+        }
+    }
 
     // Television programs, music and people change all day, and are not looked at.
     private void OnChange(object? sender, ItemChangeEventArgs e) => _changed |= e.Item is Video or Series or Season;

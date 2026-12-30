@@ -31,6 +31,9 @@ public record Link(string Name, string Url);
 /// <summary>One fact shown on the finding itself, such as a season and its missing episodes. Whole means all of it is affected.</summary>
 public record Part(string Label, string Text = "", bool Whole = false, DateTime? Date = null);
 
+/// <summary>What its file or folder calls a title, to look for another match with. The type is Jellyfin's: Movie or Series.</summary>
+public record Called(string Type, string Name, int? Year);
+
 /// <summary>One thing worth looking at, usually about one title.</summary>
 public class Finding
 {
@@ -63,6 +66,14 @@ public class Finding
 
     /// <summary>Gets or sets the film or series in Jellyfin, if there is one.</summary>
     public string? ItemId { get; set; }
+
+    public Called? Named { get; set; }
+
+    /// <summary>Gets or sets what Jellyfin can look up again to put this right, such as the episodes without a description.</summary>
+    public Guid[] Items { get; set; } = [];
+
+    /// <summary>Gets or sets what Jellyfin can read the files of again: the series, or else the library.</summary>
+    public Guid? Place { get; set; }
 
     public string Library { get; set; } = string.Empty;
 

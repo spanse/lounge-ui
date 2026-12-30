@@ -57,6 +57,18 @@ public class CuratorController(CuratorService curator) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Has Jellyfin look up what is missing in a finding, or in a whole list.</summary>
+    [HttpPost("Fetch")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult Fetch([FromQuery] string key) => curator.Fetch(key) ? NoContent() : NotFound();
+
+    /// <summary>Has Jellyfin read the files of a finding again, after they were changed.</summary>
+    [HttpPost("Scan")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult Scan([FromQuery] string key) => curator.Scan(key) ? NoContent() : NotFound();
+
     [HttpGet("Languages")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<object> Languages() => Ok(curator.Languages());

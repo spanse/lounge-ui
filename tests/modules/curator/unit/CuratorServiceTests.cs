@@ -3,9 +3,13 @@ using Jellyfin.Plugin.Lounge;
 using Jellyfin.Plugin.Lounge.Curator;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Configuration;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Serialization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -42,7 +46,28 @@ public sealed class CuratorServiceTests : IDisposable
 
     private CuratorService Start() => new(
         _library.Manager, _library.Media, Library.Languages, Fake.Of<IServerConfigurationManager>(new() { ["get_Configuration"] = _ => new ServerConfiguration { PreferredMetadataLanguage = "en" } }),
-        Fake.Of<IUserManager>(new() { ["GetUsers"] = _ => Array.Empty<Jellyfin.Database.Implementations.Entities.User>() }), Paths, _library.Services, NullLoggerFactory.Instance);
+        Fake.Of<IUserManager>(new() { ["GetUsers"] = _ => Array.Empty<Jellyfin.Database.Implementations.Entities.User>() }), Providers, Fake.Of<IFileSystem>([]), Paths, _library.Services, NullLoggerFactory.Instance);
+
+    // Says what it was asked to refresh, and then does what is in OnRefresh.
+    private readonly List<(BaseItem Item, bool Whole, MetadataRefreshOptions Options)> _refreshed = [];
+
+    private Action<BaseItem> OnRefresh { get; set; } = _ => { };
+
+    private IProviderManager Providers => Fake.Of<IProviderManager>(new()
+    {
+        ["RefreshSingleItem"] = a =>
+        {
+            _refreshed.Add(((BaseItem)a[0]!, false, (MetadataRefreshOptions)a[1]!));
+            OnRefresh((BaseItem)a[0]!);
+            return Task.FromResult(ItemUpdateType.MetadataDownload);
+        },
+        ["RefreshFullItem"] = a =>
+        {
+            _refreshed.Add(((BaseItem)a[0]!, true, (MetadataRefreshOptions)a[1]!));
+            OnRefresh((BaseItem)a[0]!);
+            return Task.CompletedTask;
+        }
+    });
 
     private static JsonElement State(CuratorService curator, Guid? me = null, string? seen = null) => JsonSerializer.SerializeToElement(curator.State(me, seen));
 
@@ -85,6 +110,78 @@ public sealed class CuratorServiceTests : IDisposable
         Assert.True(Assert.Single(await Check(again)).GetProperty("Hidden").GetBoolean());
         again.Hide(key, false);
         Assert.False(Assert.Single(State(again).GetProperty("Findings").EnumerateArray()).GetProperty("Hidden").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Has_the_details_of_a_whole_list_looked_up_and_checks_again()
+    {
+        foreach (var name in new[] { "Cobalt", "Moss", "Umber" })
+        {
+            _library.Film(name).Overview = null;
+        }
+
+        using var curator = Start();
+        var umber = (await Check(curator)).Single(f => Text(f, "Title") == "Umber");
+        Assert.True(umber.GetProperty("Fetches").GetBoolean());
+        // What was hidden by itself is left alone.
+        curator.Hide(Text(umber, "Key")!, true);
+        OnRefresh = i => i.Overview = "Found.";
+        Assert.True(curator.Fetch("group:details-about"));
+        Assert.Equal("Umber", Text(Assert.Single(await Check(curator, true)), "Title"));
+        Assert.Equal(["Cobalt", "Moss"], _refreshed.Select(r => r.Item.Name));
+        Assert.All(_refreshed, r => Assert.Equal((false, MetadataRefreshMode.FullRefresh, false), (r.Whole, r.Options.MetadataRefreshMode, r.Options.ReplaceAllMetadata)));
+    }
+
+    [Fact]
+    public async Task Goes_on_when_one_title_cannot_be_refreshed()
+    {
+        _library.Film("Cobalt").ImageInfos = [];
+        _library.Film("Moss").ImageInfos = [];
+        using var curator = Start();
+        await Check(curator);
+        OnRefresh = i => i.ImageInfos = i.Name == "Cobalt" ? throw new HttpRequestException("Down") : _library.Films.First().ImageInfos.Append(new ItemImageInfo { Type = ImageType.Primary, Path = "a.jpg", Width = 2, Height = 3 }).ToArray();
+        curator.Fetch("group:artwork-none");
+        Assert.Equal("Cobalt", Text(Assert.Single(await Check(curator, true)), "Title"));
+    }
+
+    [Fact]
+    public async Task Replaces_only_a_file_name_shown_as_the_title_and_a_frame_shown_as_the_poster()
+    {
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        var named = _library.Episodes(show).First();
+        named.Name = Path.GetFileNameWithoutExtension(named.Path);
+        var film = _library.Film("Cobalt");
+        film.ImageInfos = [new ItemImageInfo { Type = ImageType.Primary, Path = "frame.jpg", Width = 300, Height = 200 }];
+        using var curator = Start();
+        foreach (var f in await Check(curator))
+        {
+            curator.Fetch(Text(f, "Key")!);
+        }
+
+        await Check(curator, true);
+        var (poster, title) = (_refreshed.Single(r => r.Item == film).Options, _refreshed.Single(r => r.Item == named).Options);
+        Assert.Equal([ImageType.Primary], poster.ReplaceImages);
+        Assert.Empty(title.ReplaceImages);
+        Assert.True(title.ReplaceAllMetadata);
+        Assert.False(poster.ReplaceAllMetadata || poster.ReplaceAllImages || title.ReplaceAllImages);
+    }
+
+    [Fact]
+    public async Task Has_the_files_of_a_series_read_again_or_else_the_library()
+    {
+        var show = _library.Show("Slate", 6);
+        _library.Fill(show, (1, 2));
+        _library.Film("Cobalt").ProviderIds.Clear();
+        using var curator = Start();
+        var found = await Check(curator);
+        Assert.Equal(["library", "files"], found.Select(f => Text(f, "Scans")));
+        Assert.All(found, f => Assert.True(curator.Scan(Text(f, "Key")!)));
+        await Check(curator, true);
+        Assert.Equal([_library.FilmFolder, show], _refreshed.Select(r => r.Item));
+        Assert.All(_refreshed, r => Assert.Equal((true, MetadataRefreshMode.Default), (r.Whole, r.Options.MetadataRefreshMode)));
+        Assert.False(curator.Scan("nothing"));
+        Assert.False(curator.Fetch(Text(found[0], "Key")!));
     }
 
     [Fact]

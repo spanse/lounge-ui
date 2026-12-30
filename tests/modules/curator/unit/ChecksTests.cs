@@ -482,7 +482,7 @@ public sealed class ChecksTests : IDisposable
         var l = _library.Episodes(show).ToList();
         File.Copy(l[1].Path, l[4].Path, true);
         var f = Assert.Single((await _library.Check()).Findings);
-        Assert.Equal(("duplicates-same", 1), (Name(f), f.Count));
+        Assert.Equal(("duplicates-same", 2), (Name(f), f.Count));
         Assert.All(f.Entries, e => Assert.Equal("S01E02 and S01E05, the same file", e.Under));
     }
 
@@ -718,6 +718,7 @@ public sealed class ChecksTests : IDisposable
         var findings = (await _library.Check()).Findings;
         var f = Assert.Single(findings, f => f.Kind == Kind.Match);
         Assert.Equal([new Part("Shown as", "Slate (2015)"), new Part("File name", "Slate (2021)")], f.Parts);
+        Assert.Equal(new Called("Series", "Slate", 2021), f.Named);
         Assert.False(f.Unsure);
         Assert.Equal(4, f.Count);
         // Nothing is missing from a show that these files are not from.
@@ -777,6 +778,19 @@ public sealed class ChecksTests : IDisposable
 
         var f = Assert.Single((await _library.Check()).Findings);
         Assert.Contains(new Part("File name", "The Slate Diaries"), f.Parts);
+        Assert.Equal(new Called("Series", "The Slate Diaries", 2015), f.Named);
+    }
+
+    [Theory]
+    [InlineData("Films/Copper.Canyon.2019.1080p.WEB.mkv", "Copper Canyon", 2019)]
+    [InlineData("Films/1970 - Copper Canyon.mkv", "Copper Canyon", 1970)]
+    // The year is only on the folder, or is the title.
+    [InlineData("Films/Copper Canyon (2019)/copper.canyon.mkv", "copper canyon", 2019)]
+    [InlineData("Films/1917/1917.mkv", "1917", null)]
+    public async Task Says_what_to_look_for_when_a_match_is_wrong(string file, string name, int? year)
+    {
+        _library.Film("Cobalt", 2021, file);
+        Assert.Equal(new Called("Movie", name, year), (await Only(Kind.Match)).Named);
     }
 
     [Fact]

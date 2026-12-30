@@ -39,7 +39,10 @@ public sealed class Library : IDisposable
     public FakeInternet Internet { get; } = new();
 
     /// <summary>Gets the library of the series, to change its options.</summary>
-    public VirtualFolderInfo ShowLibrary { get; } = new() { Name = "Shows", CollectionType = CollectionTypeOptions.tvshows, LibraryOptions = new LibraryOptions() };
+    public VirtualFolderInfo ShowLibrary { get; } = new() { Name = "Shows", ItemId = Guid.NewGuid().ToString("N"), CollectionType = CollectionTypeOptions.tvshows, LibraryOptions = new LibraryOptions() };
+
+    /// <summary>Gets the library of the films, as an item.</summary>
+    public CollectionFolder FilmFolder { get; } = new() { Id = Guid.NewGuid(), Name = "Films" };
 
     /// <summary>Gets libraries beside those for films and series.</summary>
     public List<VirtualFolderInfo> MoreLibraries { get; } = [];
@@ -187,13 +190,13 @@ public sealed class Library : IDisposable
         ["GetVirtualFolders"] = _ =>
         {
             ShowLibrary.Locations = [Full("Shows")];
-            return new List<VirtualFolderInfo> { new() { Name = "Films", CollectionType = CollectionTypeOptions.movies, Locations = [Full("Films")] }, ShowLibrary }.Concat(MoreLibraries).ToList();
+            return new List<VirtualFolderInfo> { new() { Name = "Films", ItemId = FilmFolder.Id.ToString("N"), CollectionType = CollectionTypeOptions.movies, Locations = [Full("Films")] }, ShowLibrary }.Concat(MoreLibraries).ToList();
         },
         ["GetItemList"] = a => _items.Where(i => ((InternalItemsQuery)a[0]!).IncludeItemTypes.Contains(i.GetBaseItemKind())).ToList(),
         ["GetItemIdsWithAlternateVersions"] = a => ((IReadOnlyList<Guid>)a[0]!).Where(_versions.ContainsKey).ToHashSet(),
         ["GetLocalAlternateVersionIds"] = a => _versions[((Video)a[0]!).Id].Select(v => v.Id),
         ["GetLinkedAlternateVersions"] = _ => Array.Empty<Video>(),
-        ["GetItemById"] = a => _versions.Values.SelectMany(l => l).Concat(_parts.Values).FirstOrDefault(v => v.Id == (Guid)a[0]!),
+        ["GetItemById"] = a => _versions.Values.SelectMany(l => l).Concat(_parts.Values).Concat<BaseItem>(_items).Append(FilmFolder).FirstOrDefault(v => v.Id == (Guid)a[0]!),
         ["GetNewItemId"] = a => _parts.GetValueOrDefault((string)a[0]!)?.Id ?? Guid.Empty,
 
         // Hidden things and folders with a file for it, as Jellyfin does.

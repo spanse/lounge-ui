@@ -96,7 +96,7 @@ public partial class Checks
         var spare = Spare(files.Select(x => Bytes(x.File)));
         return new Finding
         {
-            Key = $"{Kind.Duplicates}-{key}", Kind = Kind.Duplicates, Group = group, Title = film.Name, ItemId = film.Id.ToString("N"), Library = string.Join(", ", files.Select(x => LibraryOf(x.Film.Path)).Distinct()), Count = files.Count, Spare = spare, Detail = Freed(spare),
+            Key = $"{Kind.Duplicates}-{key}", Kind = Kind.Duplicates, Group = group, Title = film.Name, ItemId = film.Id.ToString("N"), Named = Named(film), Library = string.Join(", ", files.Select(x => LibraryOf(x.Film.Path)).Distinct()), Count = files.Count, Spare = spare, Detail = Freed(spare),
             Folders = files.Select(x => FolderOf(x.File.Path)).Distinct(Disk.Paths).Select(paths.Outside).ToArray(), Entries = files.Select(x => new Entry($"{Path.GetFileName(x.File.Path)} ({Disk.Bytes(Bytes(x.File))})", paths.Outside(x.File.Path))).ToList()
         };
     }
@@ -117,7 +117,7 @@ public partial class Checks
         }
 
         string Code(Episode e) => Number(e) is { } n ? $"S{n.Season:00}E{n.Episode:00}" : "No number";
-        Say("same", same.Count, same.SelectMany(t => t.Select(v => titles[v.Id])).Distinct().ToList(), same.Sum(t => Spare(t.Select(Bytes))), same.SelectMany(t => t.Select(v => new Entry($"{Path.GetFileName(v.Path)} ({Disk.Bytes(Bytes(v))})", paths.Outside(v.Path), string.Join(" and ", t.Select(x => Code(titles[x.Id])).Distinct().Order(StringComparer.Ordinal)) + ", the same file"))).ToList());
+        Say("same", same.Sum(t => t.Count), same.SelectMany(t => t.Select(v => titles[v.Id])).Distinct().ToList(), same.Sum(t => Spare(t.Select(Bytes))), same.SelectMany(t => t.Select(v => new Entry($"{Path.GetFileName(v.Path)} ({Disk.Bytes(Bytes(v))})", paths.Outside(v.Path), string.Join(" and ", t.Select(x => Code(titles[x.Id])).Distinct().Order(StringComparer.Ordinal)) + ", the same file"))).ToList());
 
         // Those that hold the same thing are listed above.
         var copies = ByNumber(show).Where(g => g.DistinctBy(e => e.Path).Count() > 1 && AreCopies(g) && !same.Any(t => g.All(e => t.Contains(e)))).ToList();
@@ -126,7 +126,7 @@ public partial class Checks
         Say("episodes", copies.Count, copies.SelectMany(g => g).ToList(), copies.Sum(g => Spare(g.Select(e => Bytes(e)))), null, copies.Count > 5 && copies.Count > show.Episodes.Count * 0.15);
 
         var several = files.Where(e => Versions(e).Count() > 1 && !same.Any(t => t.Contains(e))).ToList();
-        Say("versions", several.Count, several, several.Sum(e => Spare(Versions(e).Select(Bytes))), several.OrderBy(Number).SelectMany(e => Versions(e).Select(v => new Entry($"{Path.GetFileName(v.Path)} ({Disk.Bytes(Bytes(v))})", paths.Outside(v.Path), SeasonName(e.ParentIndexNumber ?? 1)))).ToList());
+        Say("versions", several.Sum(e => Versions(e).Count()), several, several.Sum(e => Spare(Versions(e).Select(Bytes))), several.OrderBy(Number).SelectMany(e => Versions(e).Select(v => new Entry($"{Path.GetFileName(v.Path)} ({Disk.Bytes(Bytes(v))})", paths.Outside(v.Path), SeasonName(e.ParentIndexNumber ?? 1)))).ToList());
 
         // Jellyfin shows the series once for each folder, unless its library is told to put them together.
         var apart = show.Parts.GroupBy(p => LibraryOf(p.Path)).Where(g => g.Count() > 1 && _libraries[Root(g.First().Path)!].LibraryOptions?.EnableAutomaticSeriesGrouping != true).SelectMany(g => g).ToList();
