@@ -16,9 +16,13 @@ test.beforeEach(async () => {
 
 const PATHS = [
   ['GET', ''],
+  ['GET', '/New'],
   ['GET', '/Entries?key=a'],
+  ['GET', '/Languages'],
   ['POST', '/Check'],
-  ['POST', '/Sources?shows=TMDb&films=TMDb&all=false'],
+  ['POST', '/Fetch?key=a'],
+  ['POST', '/Scan?key=a'],
+  ['POST', '/Settings', { Shows: 'TMDb', Films: 'TMDb', Audio: 'en', Subtitles: 'en' }],
   ['POST', '/Hidden?key=a&hidden=true'],
   ['POST', '/Key', { Name: 'Trakt', First: 'a', Second: '' }],
 ];
@@ -40,6 +44,7 @@ test('finds what is wrong with the library', async () => {
     'artwork-seasons': ['Slate'],
     'match-none': all,
     'other-parts': ['Umber'],
+    'other-silent': all,
     'quality-small': all,
     'subtitles-none': all,
     'unseen-packed': ['Umber'],
@@ -71,17 +76,94 @@ test('checks again by itself after a library scan', async () => {
   });
 });
 
-test('keeps the order of the sources, without names it does not know', async () => {
-  const choose = (shows, films, all) =>
-    must('/Lounge/Curator/Sources?' + new URLSearchParams({ shows, films, all }), { method: 'POST', token });
-  const settings = () => must(`/Plugins/${PLUGIN}/Configuration`, { token });
+test('keeps the order of the sources and what to look for, without names it does not know', async () => {
+  const path = `/Plugins/${PLUGIN}/Configuration`,
+    before = await must(path, { token });
   await check(token);
-  await choose('-Kitsu,-Nonsense,' + NO_SOURCES.ShowSources, NO_SOURCES.FilmSources, true);
-  const kept = await settings();
-  expect(kept.ShowSources).toBe('-Kitsu,-TMDb,-TVmaze,-AniList,-MyAnimeList,-AniDB,-TheTVDB,-OMDb,-Trakt');
-  expect(kept.CompareAllSources).toBe(true);
-  await until('the check', async () => !(await state(token)).Running);
-  await must(`/Plugins/${PLUGIN}/Configuration`, { method: 'POST', token, body: { ...kept, ...NO_SOURCES } });
+  try {
+    await must('/Lounge/Curator/Settings', {
+      method: 'POST',
+      token,
+      body: {
+        Shows: '-Kitsu,-Nonsense,' + NO_SOURCES.ShowSources,
+        Films: NO_SOURCES.FilmSources,
+        All: true,
+        Audio: 'fr,nonsense',
+        Subtitles: 'ja,en',
+        Lines: 480,
+      },
+    });
+    expect(await must(path, { token })).toMatchObject({
+      ShowSources: '-Kitsu,-TMDb,-TVmaze,-AniList,-MyAnimeList,-AniDB,-TheTVDB,-OMDb,-Trakt',
+      CompareAllSources: true,
+      AudioLanguages: 'fr',
+      SubtitleLanguages: 'ja,en',
+      LowResolution: 480,
+    });
+    await until('the check', async () => !(await state(token)).Running);
+    expect(await state(token)).toMatchObject({ Audio: ['French'], Subtitles: ['Japanese', 'English'], Lines: 480 });
+  } finally {
+    await must(path, { method: 'POST', token, body: before });
+    await check(token);
+  }
+});
+
+test('names every language, by a name that says all', async () => {
+  const all = await must('/Lounge/Curator/Languages', { token });
+  expect(all.length).toBeGreaterThan(100);
+  expect(all.map((t) => t.Name)).toEqual(expect.arrayContaining(['English', 'Japanese', 'Spanish']));
+  expect(new Set(all.map((t) => t.Code)).size).toBe(all.length);
+  expect(all.filter((t) => !t.Name || /[,;(]/.test(t.Name))).toEqual([]);
+});
+
+test('has Jellyfin read the files of one series again', async () => {
+  const { Findings } = await check(token),
+    slate = Findings.find((f) => f.Title.startsWith('Slate') && f.Group === 'silent'),
+    folder = '/media/Shows/Slate (2023)/Season 01';
+  const again = async (count) => {
+    await must('/Lounge/Curator/Scan?key=' + encodeURIComponent(slate.Key), { method: 'POST', token });
+    await until('the files to be read', async () => {
+      const now = await state(token);
+      return !now.Running && now.Findings.find((f) => f.Key === slate.Key).Count === count;
+    });
+  };
+  expect(slate).toMatchObject({ Scans: 'files', Count: 2 });
+  try {
+    inContainer('sh', '-ec', `cd "${folder}"; cp "$(ls | head -1)" "Slate S01E09.webm"`);
+    await again(3);
+  } finally {
+    inContainer('rm', '-f', folder + '/Slate S01E09.webm');
+    await again(2);
+  }
+  expect((await call('/Lounge/Curator/Scan?key=nothing', { method: 'POST', token })).status).toBe(404);
+});
+
+test('has Jellyfin look up what a whole list needs, and then checks again', async () => {
+  const { At, Findings } = await check(token);
+  expect(Findings.filter((f) => f.Fetches).map((f) => f.Kind)).toEqual(Array(5).fill('artwork'));
+  await must('/Lounge/Curator/Fetch?key=group:artwork-none', { method: 'POST', token });
+  expect(await state(token)).toMatchObject({ Running: true });
+  await until('the next check', async () => {
+    const now = await state(token);
+    return now.At !== At && !now.Running;
+  });
+  expect((await call('/Lounge/Curator/Fetch?key=group:quality-small', { method: 'POST', token })).status).toBe(404);
+});
+
+test('counts what is new only until it has been looked at', async () => {
+  const fresh = async () => (await must('/Lounge/Curator/New', { token })).Count;
+  await check(token);
+  expect(await fresh()).toBe(0);
+  inContainer('sh', '-c', 'mkdir -p "/media/Films/Ochre (2018)" && touch "/media/Films/Ochre (2018)/ochre.mkv.part"');
+  try {
+    await must('/Lounge/Curator/Check', { method: 'POST', token });
+    await until('something new', async () => (await fresh()) === 1);
+    expect((await state(token)).Findings.find((f) => f.Title.startsWith('Ochre')).Since).toBeTruthy();
+    expect(await fresh()).toBe(0);
+  } finally {
+    inContainer('rm', '-r', '/media/Films/Ochre (2018)');
+    await check(token);
+  }
 });
 
 test('does not keep a key for a source it does not know', async () => {

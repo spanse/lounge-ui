@@ -15,8 +15,10 @@
   flex-wrap: wrap;
   height: 116px;
   padding: 8px 12px 0;
-  background: rgba(var(--shade), 0.9);
+  background: rgba(var(--shade), 0.96);
 }
+/* The bar over it names the page, and what the server is doing comes before the list. */
+#lounge .l-phone .bar h1,
 #lounge .l-phone .bar .n {
   display: none;
 }
@@ -60,12 +62,42 @@
   padding: 0;
   overflow: visible;
 }
-#lounge .l-phone .finds section > h2 {
+#lounge .l-phone .finds .l-status {
+  display: block;
+}
+#lounge .l-phone .l-topic {
   flex-wrap: wrap;
 }
-#lounge .l-phone .finds section > h2 small {
+#lounge .l-phone .l-topic h2 {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+#lounge .l-phone .l-topic small {
   width: 100%;
   margin: 2px 0 0;
+}
+#lounge .l-phone .l-topic .second {
+  margin: 0 8px 4px 0;
+}
+#lounge .l-phone .l-unlisted {
+  flex-wrap: wrap;
+  padding: 8px 10px;
+}
+#lounge .l-phone .l-unlisted .what {
+  flex: 1 1 100%;
+}
+#lounge .l-phone .l-unlisted small {
+  display: block;
+  margin: 0;
+}
+#lounge .l-phone .l-unlisted .tally {
+  order: 0;
+  flex: 1;
+  margin: 0;
+}
+#lounge .l-phone .found .poster .name {
+  font-size: 0;
 }
 #lounge .l-phone .found .head {
   flex-wrap: wrap;
@@ -105,5 +137,50 @@
   display: block;
 }
 #lounge .l-phone .sources {
+  scroll-margin-top: 132px;
   padding: 16px;
+}
+#lounge .l-phone .sources .chips {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+#lounge .l-phone .sources .chips button {
+  margin-bottom: 8px;
+}
+#lounge .l-phone .l-tongues > b {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* finding another match fills the screen */
+#lounge .l-phone .l-box.identify {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 18px 14px 14px;
+  border-radius: 0;
+}
+#lounge .l-phone .identify h2 {
+  font-size: 22px;
+}
+#lounge .l-phone .identify form {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#lounge .l-phone .identify .name {
+  flex: 1 1 100%;
+  margin: 0 0 8px;
+}
+#lounge .l-phone .identify form .second {
+  flex: 1;
+  text-align: center;
+}
+#lounge .l-phone .match .poster {
+  width: 56px;
+  height: 84px;
+  margin-right: 12px;
+}
+#lounge .l-phone .identify .l-note {
+  margin-top: 10px;
 }

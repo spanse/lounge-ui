@@ -25,6 +25,7 @@ extend(
         );
         this.loadSets(data);
         this.countEpisodes(data);
+        if (may.admin) this.countFound();
       } catch (e) {
         console.error('Lounge could not load the library.', e);
         if (this.gone) return;
@@ -118,6 +119,7 @@ extend(
         );
         this.loadSets(fresh);
         this.countEpisodes(fresh);
+        if (this.state.admin) this.countFound();
       } catch (e) {
         this.aged = true;
         console.warn('Lounge could not refresh.', e);

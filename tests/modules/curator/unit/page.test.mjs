@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { names, read, run } from '../../../support/scripts.mjs';
 
 const HERE = 'modules/curator/';
+const plain = (value) => JSON.parse(JSON.stringify(value));
 // A drawn page is a tree of plain objects here. A part of the page is drawn as soon as it is used.
 const h = (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) });
 class Component {
@@ -14,24 +15,44 @@ class Component {
     Object.assign(this.state, typeof change === 'function' ? change(this.state) : change);
   }
 }
-const { Curator, Sources, KINDS, UNITS, SKIPPED, COMPARED, ago, isNew } = run(
-  [
-    'core/page/sounds.js',
-    'core/page/app/01-icons.js',
-    'modules/themes/page/02-theme.js',
-    'core/page/app/03-options.js',
-    'core/page/app/04-helpers.js',
-    'core/page/app/09-pictures.js',
-    HERE + 'page/13-curator.js',
-    HERE + 'page/13-curator-sources.js',
-    HERE + 'page/13-curator-words.js',
-  ],
-  'Curator Sources KINDS UNITS SKIPPED COMPARED ago isNew',
-  { h, Component },
-);
+// What the page asks of the server, and what it gets back.
+const sent = [];
+let answer = () => ({});
+const reply = async (path, more) => {
+  sent.push(plain([path.replace('http://server/', ''), ...more].filter((x) => x !== null && x !== undefined)));
+  return answer(path);
+};
+const { Curator, CuratorOptions, Dialog, Identify, KINDS, UNITS, SKIPPED, COMPARED, IDENTIFY, EDIT, SCAN, REPLACED, sought, ago, isNew } =
+  run(
+    [
+      'core/page/sounds.js',
+      'core/page/app/01-icons.js',
+      'modules/themes/page/02-theme.js',
+      'core/page/app/03-options.js',
+      'core/page/app/04-helpers.js',
+      'core/page/app/09-pictures.js',
+      'core/page/app/10-dialog.js',
+      'core/page/app/10-menus.js',
+      'core/page/app/12-title.js',
+      HERE + 'page/13-curator-identify.js',
+      HERE + 'page/13-curator-options.js',
+      HERE + 'page/13-curator-words.js',
+      HERE + 'page/13-curator.js',
+    ],
+    'Curator CuratorOptions Dialog Identify KINDS UNITS SKIPPED COMPARED IDENTIFY EDIT SCAN REPLACED sought ago isNew',
+    { h, Component },
+    {
+      getUrl: (path, query) =>
+        path +
+        Object.entries(query || {})
+          .map(([k, v], n) => (n ? '&' : '?') + k + '=' + v)
+          .join(''),
+      ajax: (r) => reply(r.url, [r.data ? JSON.parse(r.data) : null]),
+      getJSON: (url) => reply(url, []),
+    },
+  );
 // The same list as ChecksTests.cs, which has a library for each.
 const PROBLEMS = JSON.parse(read('tests/modules/curator/unit/problems.json'));
-const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const all = (node, want, found = []) => {
   if (Array.isArray(node)) node.forEach((n) => all(n, want, found));
@@ -68,28 +89,69 @@ const finding = (more) => ({
   Count: 1,
   Unsure: false,
   Hidden: false,
+  Since: null,
+  Spare: 0,
+  Named: null,
+  Fetches: false,
+  Scans: null,
   Library: 'Films',
   Folders: [],
   Links: [],
   Entries: 0,
   ...more,
 });
+const LOOKED_FOR = { Audio: ['English'], Subtitles: ['English'], Lines: 720 };
+const source = (Name, On = true) => ({ Name, On, Covers: '', Site: 'https://example.org' });
+const CHOSEN = {
+  Shows: [source('TMDb'), source('TVmaze', false), source('AniList')],
+  Films: [source('TMDb')],
+  All: false,
+  Audio: [{ Code: 'en', Name: 'English' }],
+  Subtitles: [
+    { Code: 'en', Name: 'English' },
+    { Code: 'ja', Name: 'Japanese' },
+  ],
+  Lines: 720,
+};
 function draw(findings, state = {}, data = {}) {
   const page = new Curator({ was: {}, titles: new Map(), say: (m) => (page.said = m), onOpen: () => {} });
   page.setState({
-    data: { At: new Date().toISOString(), Findings: findings, Notes: [], Running: false, ...data },
+    data: {
+      At: new Date().toISOString(),
+      Findings: findings,
+      Notes: [],
+      Running: false,
+      HiddenGroups: [],
+      Settings: CHOSEN,
+      ...LOOKED_FOR,
+      ...data,
+    },
     kind: findings[0]?.Kind,
     ...state,
   });
   const now = () => page.render(page.props, page.state);
-  return Object.assign(page, { now, body: now() });
+  const press = (name) => {
+    const [button] = all(now(), (n) => n.type === 'button' && (n.props['aria-label'] === name || text(n) === name));
+    assert.ok(button, 'there is a button ' + name);
+    return button.props.onClick();
+  };
+  // The rows that are drawn, by title, and the numbers in the menu that are not 0.
+  const rows = () => all(now(), by('found')).map((r) => ({ title: all(r, by('t'))[0].children[0], text: text(r), past: by('past')(r) }));
+  const titles = () => rows().map((r) => r.title);
+  const menu = () =>
+    Object.fromEntries(
+      all(now(), by('row'))
+        .map((r) => [said(r, 't')[0], Number(said(r, 'n')[0])])
+        .filter(([, n]) => n),
+    );
+  return Object.assign(page, { now, press, rows, titles, menu, body: now() });
 }
+const newly = () => new Date(Date.now() - 86400000).toISOString();
 
 /* words */
 test('there are words for every problem, and for nothing else', () => {
   const worded = plain(KINDS).flatMap(([kind, , , groups]) => Object.keys(groups).map((g) => kind + '-' + g));
-  // A kind with one more group than it has words for uses its own name.
-  assert.deepEqual([...worded, 'films-'].sort(), [...PROBLEMS].sort());
+  assert.deepEqual(worded.sort(), [...PROBLEMS].sort());
 });
 
 test('the server and the page have the same kinds', () => {
@@ -98,7 +160,7 @@ test('the server and the page have the same kinds', () => {
 });
 
 test('what is said about some groups is about groups that exist', () => {
-  for (const name of Object.keys(UNITS)) assert.ok(PROBLEMS.includes(name), name);
+  for (const name of [...Object.keys(UNITS), ...Object.keys(REPLACED)]) assert.ok(PROBLEMS.includes(name), name);
   for (const [group, kinds] of Object.entries(SKIPPED)) {
     assert.ok(PROBLEMS.includes('unchecked-' + group), group);
     for (const kind of kinds)
@@ -107,7 +169,9 @@ test('what is said about some groups is about groups that exist', () => {
         kind,
       );
   }
-  assert.equal(PROBLEMS.filter((p) => COMPARED.test(p)).length, 7);
+  const covers = (rule) => PROBLEMS.filter((p) => rule.test(p)).length;
+  assert.deepEqual([COMPARED, IDENTIFY].map(covers), [8, 12]);
+  assert.ok(covers(EDIT) > 10 && covers(SCAN) > 30);
 });
 
 test('no two headings of a kind are the same', () => {
@@ -125,15 +189,15 @@ for (const problem of PROBLEMS)
     const page = draw([finding({ Kind: kind, Group: group, Count: 2, Total: 9, Have: 7, Parts: parts })]);
     assert.deepEqual(said(page.body, 'parts'), ['Season 1Episode 2']);
     const heading = all(page.body, (n) => n.type === 'h2').map(text)[0];
-    const words = plain(KINDS).find((k) => k[0] === kind)[3][group];
-    if (words) assert.ok(heading.startsWith(words[0]), heading);
-    assert.doesNotMatch(text(page.body), /undefined|null|NaN|\[object/);
+    const groups = plain(KINDS).find((k) => k[0] === kind)[3],
+      words = groups[group][0].replace(/\{.*/, '');
+    assert.ok(heading.startsWith(words), heading);
+    assert.doesNotMatch(text(page.body), /undefined|null|NaN|\[object|[{}]/);
   });
 
 test('counts a title once in the menu, however many problems it has', () => {
   const page = draw([finding({ ItemId: 'a' }), finding({ ItemId: 'a', Group: 'frame' }), finding({ ItemId: 'b' })]);
-  const row = all(page.body, by('row')).find((r) => text(r).startsWith('Missing artwork'));
-  assert.equal(text(row), 'Missing artwork2');
+  assert.deepEqual(page.menu(), { 'Missing artwork': 2 });
 });
 
 test('says how much of a series is there', () => {
@@ -152,21 +216,226 @@ test('shows a few parts, and all of them once opened', () => {
   assert.equal(all(page.now(), by('part')).length, 12);
 });
 
+test('names the languages and the size that were looked for', () => {
+  const l = [
+    finding({ Kind: 'audio', Group: 'none' }),
+    finding({ Kind: 'subtitles', Group: 'stranded' }),
+    finding({ Kind: 'quality', Group: 'small' }),
+  ];
+  const seen = (more) => {
+    const page = draw(l, { find: 'amber', everywhere: true }, more);
+    return [Object.keys(page.menu()), all(page.now(), (n) => n.type === 'h2').map((n) => n.children[0])];
+  };
+  assert.deepEqual(plain(seen({})), [
+    ['No English audio', 'No English subtitles', 'Low resolution'],
+    ['No English track', 'No English audio or subtitles', 'Below 720p'],
+  ]);
+  assert.deepEqual(plain(seen({ Audio: ['French', 'German', 'Dutch'], Subtitles: ['French'], Lines: 1080 })), [
+    ['Missing audio language', 'No French subtitles', 'Low resolution'],
+    ['No French, German or Dutch track', 'No French, German or Dutch audio and no French subtitles', 'Below 1080p'],
+  ]);
+});
+
+/* hiding */
 test('keeps hidden findings in a list of their own', () => {
   const page = draw([finding({ Title: 'Amber' }), finding({ Title: 'Cobalt', Hidden: true })]);
-  assert.deepEqual(said(page.body, 'head').length, 1);
-  assert.equal(text(all(page.body, by('row')).at(-1)), 'Hidden1');
-  page.setState({ kind: 'hidden' });
-  assert.match(text(all(page.now(), by('finds'))), /Cobalt/);
-  assert.doesNotMatch(text(all(page.now(), by('finds'))), /Amber/);
+  assert.deepEqual(page.titles(), ['Amber']);
+  assert.deepEqual(page.menu(), { 'Missing artwork': 1, Hidden: 1 });
+  page.press('Hidden1');
+  assert.deepEqual(page.titles(), ['Cobalt']);
 });
 
-test('finds a title by part of its name', () => {
-  const l = [finding({ Title: 'Amber' }), finding({ Title: 'Cobalt Road' })];
-  assert.equal(said(draw(l, { find: ' cobalt ' }).body, 'head').length, 1);
-  assert.match(text(draw(l, { find: 'zzz' }).body), /No title here matches "zzz"\./);
+test('leaves what is hidden in its place until another list is opened, so it can be put back', async () => {
+  const l = [finding({ Title: 'Amber' }), finding({ Title: 'Cobalt' }), finding({ Kind: 'quality', Group: 'small', Title: 'Slate' })];
+  const page = draw(l, { wide: l[0].Key });
+  sent.length = 0;
+  await page.press('Hide');
+  assert.deepEqual(plain(sent), [[`Lounge/Curator/Hidden?key=${l[0].Key}&hidden=true`]]);
+  assert.deepEqual(page.titles(), ['Amber', 'Cobalt']);
+  assert.ok(page.rows()[0].past);
+  assert.deepEqual(page.menu(), { 'Missing artwork': 1, 'Low resolution': 1, Hidden: 1 });
+  await page.press('Unhide');
+  assert.ok(!page.rows()[0].past);
+  await page.press('Hide');
+  page.press('Low resolution1');
+  page.press('Missing artwork1');
+  assert.deepEqual(page.titles(), ['Cobalt']);
 });
 
+test('puts back what could not be hidden', async () => {
+  const f = finding();
+  const page = draw([f], { wide: f.Key });
+  answer = () => Promise.reject(new Error('offline'));
+  await page.press('Hide');
+  answer = () => ({});
+  assert.ok(!page.rows()[0].past);
+  assert.match(page.said, /Could not save/);
+});
+
+test('hides a whole list, and shows it again from the hidden ones', async () => {
+  const page = draw([
+    finding({ Title: 'Amber' }),
+    finding({ Title: 'Cobalt', Group: 'frame' }),
+    finding({ Title: 'Slate', Group: 'frame' }),
+  ]);
+  sent.length = 0;
+  await all(page.now(), (n) => n.type === 'button' && text(n) === 'Hide list')[1].props.onClick();
+  assert.deepEqual(plain(sent), [['Lounge/Curator/Hidden?key=group:artwork-frame&hidden=true']]);
+  // It is still there, to be put back.
+  assert.deepEqual(page.titles(), ['Amber', 'Cobalt', 'Slate']);
+  assert.deepEqual(page.menu(), { 'Missing artwork': 1, Hidden: 1 });
+  page.press('Hidden1');
+  assert.match(said(page.now(), 'finds')[0], /Hidden lists1Video frame used as the posterMissing artwork2 titles/);
+  page.press('Missing artwork1');
+  assert.deepEqual(page.titles(), ['Amber']);
+  assert.match(said(page.now(), 'skipped')[0], /1 list of this kind is hidden\./);
+  page.press('Show hidden');
+  await page.press('Unhide list');
+  assert.deepEqual(page.menu(), { 'Missing artwork': 3 });
+});
+
+/* searching */
+test('searches every list at once, and then only the one that is chosen', () => {
+  const l = [
+    finding({ Title: 'Amber' }),
+    finding({ Title: 'Cobalt Road' }),
+    finding({ Kind: 'quality', Group: 'small', Title: 'Cobalt Road' }),
+    finding({ Kind: 'unseen', Group: 'files', Title: 'Loose', Folders: ['D:\\Films\\Cobalt'] }),
+  ];
+  const page = draw(l);
+  page.search(' cobalt ');
+  assert.deepEqual(page.titles().sort(), ['Cobalt Road', 'Cobalt Road', 'Loose']);
+  assert.deepEqual(page.menu(), { 'On Disk & Not In Library': 1, 'Missing artwork': 1, 'Low resolution': 1 });
+  assert.equal(all(page.now(), (n) => by('row')(n) && by('on')(n)).length, 0);
+  page.press('Low resolution1');
+  page.search('cobalt r');
+  assert.deepEqual(page.titles(), ['Cobalt Road']);
+  page.press('Search all lists');
+  assert.equal(page.titles().length, 2);
+  page.search('');
+  assert.equal(page.state.kind, 'quality');
+  assert.equal(page.titles().length, 1);
+  page.search('zzz');
+  assert.match(text(page.now()), /Nothing matches "zzz"\./);
+});
+
+test('does not find what is hidden, and does not take every season for a match', () => {
+  const parts = [{ Label: 'Season 1', Text: 'Episode 2' }];
+  const page = draw([
+    finding({ Kind: 'episodes', Group: 'some', Title: 'Amber', Parts: parts }),
+    finding({ Title: 'Season of Ash', Hidden: true }),
+  ]);
+  page.search('season');
+  assert.deepEqual(page.titles(), []);
+  assert.deepEqual(page.menu(), { Hidden: 1 });
+  page.press('Hidden1');
+  assert.deepEqual(page.titles(), ['Season of Ash']);
+});
+
+/* what is new and what is solved */
+test('opens at what is new, or else at the first list with something in it', () => {
+  const page = draw([]);
+  const first = (...l) => page.first({ Findings: l, HiddenGroups: ['artwork-frame'] });
+  assert.equal(first(), 'episodes');
+  assert.equal(first(finding(), finding({ Kind: 'match', Group: 'none' })), 'match');
+  assert.equal(first(finding({ Since: newly() })), 'new');
+  assert.equal(first(finding({ Since: newly(), Hidden: true }), finding({ Kind: 'quality', Group: 'cam' })), 'quality');
+  assert.equal(first(finding({ Since: newly(), Group: 'frame' }), finding()), 'artwork');
+});
+
+test('has what is new in one list, each with the kind of problem', () => {
+  const l = [
+    finding({ Title: 'Amber', Since: newly() }),
+    finding({ Kind: 'quality', Group: 'small', Title: 'Cobalt', Since: newly() }),
+    finding(),
+  ];
+  const page = draw(l, { kind: 'new' });
+  assert.deepEqual(page.titles(), ['Amber', 'Cobalt']);
+  assert.deepEqual(all(page.now(), (n) => n.type === 'h2').map(text), ['No poster1Missing artwork', 'Below 720p1Low resolution']);
+  assert.match(text(page.now()), /2 titles\. Found in the last 7 days\./);
+  assert.match(text(draw([finding()], { kind: 'new' }).now()), /Nothing new in the last 7 days\./);
+});
+
+test('leaves what is solved in its place until another list is opened', () => {
+  const l = [finding({ Title: 'Amber' }), finding({ Title: 'Cobalt' }), finding({ Kind: 'quality', Group: 'small' })];
+  const page = draw(l);
+  const check = (Findings, more) => page.setState((s) => page.take({ ...s.data, At: 'later' + made++, Findings, ...more }, s));
+  check([l[1]]);
+  assert.deepEqual(page.titles(), ['Amber', 'Cobalt']);
+  assert.match(page.rows()[0].text, /Solved/);
+  assert.deepEqual(page.menu(), { 'Missing artwork': 1 });
+  // What comes in between, without another check, leaves it as it is.
+  page.setState((s) => page.take({ ...s.data, Findings: null }, s));
+  page.setState((s) => page.take({ ...s.data, Findings: [l[1]] }, s));
+  assert.equal(page.rows().length, 2);
+  page.press('Low resolution0');
+  page.press('Missing artwork1');
+  assert.deepEqual(page.titles(), ['Cobalt']);
+  // With other options it was not solved, only not looked for.
+  page.chosen = true;
+  check([]);
+  assert.deepEqual(page.titles(), []);
+});
+
+test('leaves out what it has no words for', () => {
+  const page = draw([]);
+  page.setState((s) =>
+    page.take({ ...s.data, At: 'later', Findings: [finding({ Kind: 'later' }), finding({ Group: 'later' }), finding()] }, s),
+  );
+  assert.equal(page.state.data.Findings.length, 1);
+});
+
+/* what can be done */
+test('offers what helps with a finding, and nothing else', () => {
+  const buttons = (more) => {
+    const f = finding({ ItemId: 'a', Named: { Type: 'Movie', Name: 'Amber', Year: 1999 }, Scans: 'files', ...more });
+    return all(all(draw([f], { wide: f.Key }).now(), by('more'))[0], (n) => n.type === 'button').map(text);
+  };
+  assert.deepEqual(buttons({ Fetches: true }), ['Open title', 'Edit details', 'Fetch artwork', 'Hide']);
+  assert.deepEqual(buttons({ Kind: 'match', Group: 'none' }), ['Open title', 'Identify', 'Edit details', 'Scan files', 'Hide']);
+  assert.deepEqual(buttons({ Kind: 'unseen', Group: 'files', ItemId: null, Scans: 'library' }), ['Scan library', 'Hide']);
+  assert.deepEqual(buttons({ Kind: 'unseen', Group: 'files', ItemId: null, Scans: null }), ['Hide']);
+  assert.deepEqual(buttons({ Solved: true }), ['Open title']);
+});
+
+test('fetches what a whole list needs, but asks first', async () => {
+  const l = [finding({ Fetches: true }), finding({ Fetches: true, ItemId: 'b' }), finding({ Kind: 'quality', Group: 'small' })];
+  const page = draw(l);
+  sent.length = 0;
+  page.press('Fetch all');
+  assert.deepEqual(sent, []);
+  const [question] = all(page.now(), (n) => n.type === Dialog);
+  assert.equal(question.props.name, 'Fetch artwork for 2 titles?');
+  assert.match(text(question), /Only what is missing is filled in\./);
+  await page.press('Fetch');
+  assert.deepEqual(sent[0], ['Lounge/Curator/Fetch?key=group:artwork-none']);
+  assert.equal(all(page.now(), (n) => n.type === Dialog).length, 0);
+});
+
+test('copies a list with its headings', () => {
+  const page = draw([
+    finding({ Title: 'Amber', Detail: 'Nothing found' }),
+    finding({ Title: 'Cobalt', Group: 'frame', Parts: [{ Label: 'S01E02', Text: 'x' }] }),
+  ]);
+  assert.equal(page.lines(page.listed(page.state)), 'No poster\nAmber: Nothing found\n\nVideo frame used as the poster\nCobalt: S01E02 x');
+});
+
+test('says what could be freed, the most first', () => {
+  const copies = (Title, Spare) => finding({ Kind: 'duplicates', Group: 'films', Title, Spare, ItemId: Title });
+  const page = draw([copies('Amber', 1e9), copies('Cobalt', 5e9)]);
+  assert.deepEqual(page.titles(), ['Cobalt', 'Amber']);
+  assert.match(text(page.now()), /2 titles\. Keeping only the largest file of each would free 6\.0 GB\./);
+});
+
+test('draws a long list in parts', () => {
+  const page = draw(Array.from({ length: 130 }, (_, n) => finding({ Title: 'Amber ' + n, ItemId: 'i' + n })));
+  assert.equal(page.rows().length, 100);
+  assert.match(said(page.now(), 'skipped')[0], /the first 100 of 130\./);
+  page.press('Show all');
+  assert.equal(page.rows().length, 130);
+});
+
+/* what the page says */
 test('says when a list may be incomplete, but only where that matters', () => {
   const data = { Notes: ['TMDb could not be reached.'] };
   assert.match(
@@ -188,6 +457,7 @@ test('says what the server is doing', () => {
   assert.equal(status({ Scanning: true }), 'Waiting for the library scan to finish');
   assert.equal(status({ Error: 'Check failed.' }), 'Check failed.');
   assert.equal(status({}), 'Checked just now');
+  assert.equal(status({ Changed: true }), 'Checked just now. The library has changed since');
   assert.match(text(draw([], {}, { At: null }).body), /First check in progress/);
   assert.match(text(draw([], { kind: 'episodes' }).body), /No problems found\./);
 });
@@ -207,32 +477,107 @@ test('writes how long ago', () => {
   assert.ok(!isNew({ Since: null }));
 });
 
-/* sources */
-test('puts the sources in order, and saves them the way the server reads them', () => {
-  const source = (Name, On = true) => ({ Name, On, Covers: '', Site: 'https://example.org' });
+/* finding another match */
+test('looks for a name, or for the title that a link is about', () => {
+  const look = (text, type = 'Movie') => plain(sought(text, type));
+  assert.deepEqual(look(' Cobalt Road '), { Name: 'Cobalt Road' });
+  assert.deepEqual(look('https://www.themoviedb.org/movie/603-cobalt-road?language=en'), { ProviderIds: { Tmdb: '603' } });
+  assert.deepEqual(look('https://www.themoviedb.org/tv/1399-amber', 'Series'), { ProviderIds: { Tmdb: '1399' } });
+  assert.deepEqual(look('https://www.imdb.com/title/tt0133093/'), { ProviderIds: { Imdb: 'tt0133093' } });
+  assert.deepEqual(look('tt0133093', 'Series'), { ProviderIds: { Imdb: 'tt0133093' } });
+  assert.equal(look('https://www.themoviedb.org/tv/1399-amber'), null);
+});
+
+test('offers the matches of the server, and uses the one that is chosen', async () => {
+  const found = [
+    { Name: 'Cobalt Road', ProductionYear: 1999, ProviderIds: { Tmdb: '603' }, ImageUrl: 'https://image.tmdb.org/t/p/original/a.jpg' },
+    { Name: 'Cobalt Road', ProductionYear: 2011, ProviderIds: { Tmdb: '604' } },
+  ];
+  // Nothing is found with the year, as that is of a release here.
+  answer = (path) => (path.endsWith('/Movie') && sent.at(-1)[1].SearchInfo.Year ? [] : found);
+  sent.length = 0;
+  let used, closed;
+  const f = finding({ ItemId: 'a', Title: 'cobalt.road.2004', Named: { Type: 'Movie', Name: 'Cobalt Road', Year: 2004 } });
+  const box = new Identify({ f, say: () => {}, onUsed: (_, name) => (used = name), onClose: () => (closed = true) });
+  const now = () => box.render(box.props, box.state);
+  await box.search();
+  assert.deepEqual(sent, [
+    ['Items/RemoteSearch/Movie', { SearchInfo: { Name: 'Cobalt Road', Year: 2004 }, ItemId: 'a' }],
+    ['Items/RemoteSearch/Movie', { SearchInfo: { Name: 'Cobalt Road' }, ItemId: 'a' }],
+  ]);
+  const matches = all(now(), by('match'));
+  assert.deepEqual(
+    matches.map((m) => said(m, 't')[0]),
+    ['Cobalt Road1999', 'Cobalt Road2011'],
+  );
+  assert.equal(all(matches[0], (n) => n.type === 'img')[0].props.src, 'https://image.tmdb.org/t/p/w185/a.jpg');
+  assert.ok(all(now(), by('play'))[0].props.disabled);
+  matches[1].props.onClick();
+  await all(now(), by('play'))[0].props.onClick();
+  assert.deepEqual(sent.at(-1), ['Items/RemoteSearch/Apply/a?replaceAllImages=true', found[1]]);
+  assert.deepEqual([used, closed], ['Cobalt Road (2011)', true]);
+  answer = () => ({});
+});
+
+test('says when nothing can be found, and when the server cannot look', async () => {
+  const f = finding({ ItemId: 'a', Named: { Type: 'Series', Name: 'Amber', Year: null } });
+  const box = new Identify({ f });
+  const said = async (name, give) => {
+    answer = give;
+    box.setState({ name });
+    await box.search();
+    answer = () => ({});
+    return text(box.render(box.props, box.state));
+  };
+  assert.match(await said('Amber', () => []), /Nothing found\./);
+  assert.match(await said('https://www.themoviedb.org/movie/603', () => []), /That link is to a film\./);
+  assert.match(await said('Amber', () => Promise.reject(new Error('offline'))), /Could not look for a match\./);
+});
+
+/* options */
+test('saves the options the way the server reads them', async () => {
   let saved;
-  const panel = new Sources({
-    now: { Shows: [source('TMDb'), source('TVmaze', false), source('AniList')], Films: [source('TMDb')], All: false },
-    onSave: (q) => (saved = q),
-    onClose: () => {},
-  });
+  const panel = new CuratorOptions({ now: CHOSEN, onSave: (o) => (saved = o), onClose: () => {} });
   const now = () => panel.render(panel.props, panel.state);
   const press = (name) => all(now(), (n) => n.type === 'button' && (n.props['aria-label'] === name || text(n) === name))[0].props.onClick();
   assert.deepEqual(said(now(), 'rank'), ['1', '', '2', '1']);
   press('Move AniList up');
   press('Move AniList up');
   press('All together');
+  press('Below 1080p');
+  press('Remove English from subtitles');
+  // The languages in the library come first in the menu, and say how many files have them. One that is chosen already does not.
+  panel.setState({
+    known: [
+      { Code: 'en', Name: 'English', Audio: 9, Subtitles: 4 },
+      { Code: 'de', Name: 'German', Audio: 1, Subtitles: 0 },
+      { Code: 'nl', Name: 'Dutch', Audio: 0, Subtitles: 0 },
+    ],
+  });
+  const [audio] = all(now(), (n) => n.props?.name === 'Add a language for audio');
+  let shut = 0;
+  const offered = audio.children[0](() => shut++);
+  assert.deepEqual(plain(all(offered, (n) => n.type === 'button').map(text)), ['German1 file', 'Dutch']);
+  all(offered, (n) => n.type === 'button')[0].props.onClick();
   press('Save and check again');
-  assert.deepEqual(plain(saved), { shows: 'AniList,TMDb,-TVmaze', films: 'TMDb', all: true });
+  assert.equal(shut, 1);
+  assert.deepEqual(plain(saved), { Shows: 'AniList,TMDb,-TVmaze', Films: 'TMDb', All: true, Audio: 'en,de', Subtitles: 'ja', Lines: 1080 });
+});
+
+test('keeps at least one language', () => {
+  const panel = new CuratorOptions({ now: CHOSEN });
+  const button = (name) => all(panel.render(panel.props, panel.state), (n) => n.props?.['aria-label'] === name)[0].props;
+  assert.ok(button('Remove English from audio').disabled);
+  assert.ok(!button('Remove English from subtitles').disabled);
 });
 
 test('does not use a source that has no key yet', () => {
   const now = {
+    ...CHOSEN,
     Shows: [{ Name: 'Trakt', On: true, Asks: ['Client ID'], HasKey: false, Covers: 'Episodes', Site: '' }],
     Films: [],
-    All: false,
   };
-  const panel = new Sources({ now });
+  const panel = new CuratorOptions({ now });
   const drawn = panel.render(panel.props, panel.state);
   assert.match(text(drawn), /Needs a key/);
   assert.match(text(drawn), /Not checked while no source is on\./);
