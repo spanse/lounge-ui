@@ -1,15 +1,27 @@
-/* The season that is shown, and beside it what can be done with all of it. */
+/* The season that is shown, and beside it what can be done with all of it. A long name gives way to what is before it. */
+#lounge .tabs .l-tray {
+  flex: none;
+}
 #lounge .tabs .l-season {
   display: flex;
-  flex: none;
   align-items: center;
+  min-width: 0;
   margin-left: auto;
   padding-left: 16px;
 }
 #lounge .tabs .l-season .l-field {
+  flex: 0 1 auto;
   width: auto;
+  min-width: 0;
   margin: 0;
   padding: 0;
+}
+#lounge .tabs .l-season .l-field .drop {
+  min-width: 0;
+  max-width: 320px;
+}
+#lounge .tabs .l-season .pick {
+  max-width: 100%;
 }
 #lounge .tabs .l-season .round {
   display: flex;
@@ -60,13 +72,62 @@
   color: var(--ink);
   background: var(--pill);
 }
-@media (max-width: 1480px) {
+/* With the tray open, everything in the row of a series still has its own place. What is in it gets smaller in a narrower window. */
+@media (max-width: 1680px) {
+  #lounge .tabs .l-name {
+    display: none;
+  }
   #lounge .tabs .l-season {
     padding-left: 6px;
   }
 }
-@media (max-width: 1240px) {
-  /* It has a row of its own, and its menus open to the right. */
+@media (max-width: 1599px) {
+  #lounge .tabs .l-tray {
+    --lid: 80px;
+  }
+  #lounge .tabs .l-tray .l-open {
+    width: 80px;
+    font-size: 16px;
+  }
+  #lounge .l-tab {
+    padding: 0 16px;
+  }
+  #lounge .tabs .l-tray .l-tab {
+    margin: 0 2px;
+    padding: 0 11px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 1400px) {
+  #lounge .tabs .l-tray {
+    --lid: 72px;
+  }
+  #lounge .tabs .l-tray .l-open {
+    width: 72px;
+  }
+  #lounge .l-tab {
+    margin-right: 6px;
+    padding: 0 12px;
+  }
+  #lounge .tabs .l-tray .l-tab {
+    padding: 0 8px;
+  }
+  #lounge .app:not(.l-phone) .tabs .pick.l-strong {
+    padding: 0 12px 0 16px;
+  }
+  #lounge .app:not(.l-phone) .l-season .round {
+    width: 44px;
+    height: 44px;
+    margin-left: 6px;
+  }
+}
+/* Two rows: the season above the tabs, and in the smallest windows beside the first of them. */
+@media (max-width: 1270px) {
+  #lounge .tabs {
+    flex-wrap: wrap;
+    align-content: space-between;
+    height: 112px;
+  }
   #lounge .tabs .l-season {
     order: -1;
     width: 100%;
@@ -76,5 +137,23 @@
   #lounge .tabs .l-season .pop {
     right: auto;
     left: 0;
+  }
+}
+@media (max-width: 1084px) {
+  #lounge .app:not(.l-phone) .tabs::after {
+    content: '';
+    width: 100%;
+  }
+  #lounge .app:not(.l-phone) .tabs .l-season {
+    order: 0;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  #lounge .tabs .l-season .pop {
+    right: 0;
+    left: auto;
+  }
+  #lounge .tabs .l-tray {
+    order: 1;
   }
 }

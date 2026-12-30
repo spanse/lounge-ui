@@ -230,7 +230,7 @@
     gap: 0 28px;
   }
 }
-@media (max-width: 1300px) {
+@media (max-width: 1320px) {
   #lounge .title {
     grid-template-columns: 210px minmax(0, 1fr);
     gap: 0 20px;
@@ -239,15 +239,30 @@
     display: grid;
     grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px;
   }
-  #lounge .l-known.l-six {
-    grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px 98px;
-  }
   #lounge .l-known div,
   #lounge .l-known div:nth-child(2) {
     padding: 0 10px;
   }
   #lounge .l-known div + div {
     box-shadow: -1px 0 rgba(255, 255, 255, 0.28);
+  }
+}
+/* What critics think takes nothing from the genres: it is left out of a small window, where Details still has it. */
+@media (max-width: 1440px) {
+  #lounge .l-known.l-six {
+    grid-template-columns: 70px minmax(0, 1fr) 118px 104px 96px 98px;
+  }
+  #lounge .l-known.l-six div,
+  #lounge .l-known.l-six div:nth-child(2) {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1260px) {
+  #lounge .l-known.l-six {
+    grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px;
+  }
+  #lounge .l-known.l-six div:nth-child(6) {
+    display: none;
   }
 }
 @media (max-width: 1480px) {
@@ -265,8 +280,7 @@
     padding: 0 8px;
     font-size: 17px;
   }
-  #lounge .panel .acts .l-open,
-  #lounge .tabs .l-tray .l-open {
+  #lounge .panel .acts .l-open {
     width: 80px;
     font-size: 16px;
   }
@@ -274,20 +288,6 @@
     width: 40px;
     height: 40px;
     margin: 0 2px;
-  }
-  #lounge .l-tab {
-    padding: 0 16px;
-  }
-  #lounge .tabs .l-tray .l-tab {
-    margin: 0 2px;
-    padding: 0 11px;
-    font-size: 16px;
-  }
-  #lounge .tabs .l-name {
-    display: none;
-  }
-  #lounge .tabs .l-field {
-    padding-left: 6px;
   }
 }
 @media (max-height: 850px) {
@@ -332,17 +332,6 @@
   #lounge .panel .acts .l-tray .round {
     width: 44px;
     height: 44px;
-  }
-  #lounge .tabs {
-    flex-wrap: wrap;
-    align-content: space-between;
-    height: 112px;
-  }
-  #lounge .tabs .l-field {
-    order: -1;
-    width: 100%;
-    margin: 0;
-    padding: 0;
   }
 }
 @media (max-width: 1000px) {

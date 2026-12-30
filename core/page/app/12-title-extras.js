@@ -129,5 +129,5 @@ const Start = ({ name, about, pic, from, at, without, here, onClick }) =>
       ),
     ),
     h('span', { class: 't' }, name),
-    h('span', { class: 's' }, about),
+    h('span', { class: 's' }, about && whole(about)),
   );

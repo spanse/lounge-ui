@@ -198,6 +198,40 @@ test.describe('with ticks in the list of seasons', () => {
   });
 });
 
+// Next to the tabs of a series there is its season, so that row is the first to become too full.
+test('nothing in the row of a series lies over anything else, however wide the window is', async ({ lounge, page }) => {
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await lounge.root.locator('.tabs').getByRole('button', { name: 'More...' }).click();
+  const all = lounge.root.locator('.title .tabs').locator('.l-tab, .l-open, .pick, .round');
+  await expect(all).toHaveCount(8);
+  const crowded = () =>
+    all.evaluateAll((buttons) => {
+      const edge = document.querySelector('#lounge .title .panel').getBoundingClientRect().right,
+        section = document.querySelector('#lounge .title .section').getBoundingClientRect().top,
+        name = (b) => b.getAttribute('aria-label') || b.textContent;
+      return buttons.flatMap((a, i) => {
+        const r = a.getBoundingClientRect();
+        return [
+          r.right > edge && name(a) + ' leaves the panel',
+          r.bottom > section + 4 && name(a) + ' is under the episodes',
+          ...buttons.slice(i + 1).map((b) => {
+            const q = b.getBoundingClientRect();
+            return (
+              Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 &&
+              Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1 &&
+              name(a) + ' and ' + name(b)
+            );
+          }),
+        ].filter(Boolean);
+      });
+    });
+  for (const width of [1010, 1024, 1085, 1100, 1241, 1271, 1280, 1301, 1321, 1366, 1401, 1481, 1541, 1600, 1681, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await crowded(), 'in a window of ' + width).toEqual([]);
+  }
+});
+
 test.describe('in Ultra Simple', () => {
   test.use({ choices: { view: 'Grid', ultra: true } });
   test('there is only the choice of a season', async ({ lounge }) => {
