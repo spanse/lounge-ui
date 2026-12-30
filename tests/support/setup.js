@@ -63,6 +63,10 @@ async function prepare() {
     return counts.MovieCount === 3 && counts.EpisodeCount === 2;
   });
   await scanned(token, at);
+  // The first collection adds a library for them, and Jellyfin looks through everything again. What a test makes meanwhile can get lost.
+  const first = await post('/Collections?name=First');
+  await scanned(token, at);
+  await must('/Items/' + first.Id, { method: 'DELETE', token, at });
 
   const { Id } = await must('/System/Info/Public', { at });
   // Its database is only whole while it does not run.
