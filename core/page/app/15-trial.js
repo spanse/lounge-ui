@@ -1,10 +1,34 @@
-// Versions of some parts, to compare them until one of each is chosen. Then this file and what asks it go away again.
+// Versions of some parts, to compare them until one of each is chosen. Then this file, 16-app-trial.js and what asks them go away.
 // Every part starts with its first version. What was chosen is kept on this device.
 const TRIAL = {
-  devices: { name: 'Devices and Together', versions: { menu: 'In the menu', title: 'Beside Play' } },
-  filter: { name: 'Filter', versions: { under: 'Under Search', beside: 'Beside Search' } },
-  season: { name: 'A whole season', versions: { dots: 'Three dots beside it', ticks: 'Ticks in the list' } },
-  scenes: { name: 'Scenes of a film', versions: { tab: 'Behind More...', first: 'Always shown' } },
+  filter: {
+    name: 'Filter',
+    versions: {
+      under: ['Under Search', 'Unwatched takes one press, and Filter has the rest. Both are always in sight.'],
+      beside: ['Beside Search', 'One small button for all of it, so the menu starts higher.'],
+    },
+  },
+  devices: {
+    name: 'Devices And Together',
+    versions: {
+      menu: ['In the menu', 'At its foot, on every page.'],
+      title: ['Beside Play', 'One round button on the page of a title, where something is about to be played.'],
+    },
+  },
+  scenes: {
+    name: 'Scenes Of A Film',
+    versions: {
+      tab: ['Behind More...', 'Out of the way until they are wanted.'],
+      first: ['Always shown', 'The first thing on the page of a film that has them, before the cast.'],
+    },
+  },
+  season: {
+    name: 'A Whole Season',
+    versions: {
+      dots: ['Three dots beside it', 'Says in words what it does. It can also shuffle and download the season.'],
+      ticks: ['Ticks in the list', 'Shows at a glance what was watched, and marks several seasons in a row.'],
+    },
+  },
 };
 const TRIED = 'lounge-trial';
 const trial = {

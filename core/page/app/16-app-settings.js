@@ -112,6 +112,7 @@ extend(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           phone && h('div', { class: 'l-alone', key: 'badge' }, this.badge()),
+          !guest && this.trialSettings(),
           admin && folk && folk.length > 1 && h('div', { class: 'list glass', key: 'whose' }, this.whose()),
           h(
             'div',
