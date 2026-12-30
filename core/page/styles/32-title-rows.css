@@ -248,9 +248,9 @@
   }
 }
 /* What critics think takes nothing from the genres: it is left out of a small window, where Details still has it. */
-@media (max-width: 1440px) {
+@media (max-width: 1600px) {
   #lounge .l-known.l-six {
-    grid-template-columns: 70px minmax(0, 1fr) 118px 104px 96px 98px;
+    grid-template-columns: 70px minmax(0, 1fr) 114px 100px 92px 98px;
   }
   #lounge .l-known.l-six div,
   #lounge .l-known.l-six div:nth-child(2) {
