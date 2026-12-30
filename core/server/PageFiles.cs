@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,11 +17,32 @@ public static partial class PageFiles
     private const string Prefix = "page/";
 
     private static readonly Dictionary<string, byte[]> _files = Load();
+    private static readonly ConcurrentDictionary<(string Name, string Way), byte[]> _packed = new();
 
     /// <summary>Gets a short code that changes whenever any file does, so browsers never keep an old copy.</summary>
     public static string Version { get; } = Hash();
 
+    /// <summary>Gets how a file can be compressed, the better way first. Browsers only take that one over HTTPS.</summary>
+    public static IReadOnlyList<string> Ways { get; } = ["br", "gzip"];
+
     public static byte[]? Find(string name) => _files.GetValueOrDefault(name);
+
+    /// <summary>
+    /// Compresses a file, once. Jellyfin would do it anew for every browser and as fast as it can, and that is half as large again.
+    /// </summary>
+    public static byte[] Pack(string name, string way) => _packed.GetOrAdd((name, way), _ =>
+    {
+        using var packed = new MemoryStream();
+        // The best that Brotli can do takes ten times as long, and someone waits for it after every restart.
+        using (Stream into = way == "br"
+            ? new BrotliStream(packed, new BrotliCompressionOptions { Quality = 9 })
+            : new GZipStream(packed, CompressionLevel.SmallestSize))
+        {
+            into.Write(_files[name]);
+        }
+
+        return packed.ToArray();
+    });
 
     private static Dictionary<string, byte[]> Load()
     {

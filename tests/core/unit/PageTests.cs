@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using Jellyfin.Plugin.Lounge;
 using Microsoft.AspNetCore.Builder;
@@ -69,8 +70,10 @@ public sealed class PageTests
         Assert.Equal((answer, status, "\"one\""), (body, context.Response.StatusCode, context.Response.Headers.ETag.ToString()));
     }
 
-    private static FileContentResult? Get(string name) =>
-        new LoungeController(null!) { ControllerContext = new() { HttpContext = new DefaultHttpContext() } }.Files(name) as FileContentResult;
+    private static FileContentResult? Get(string name) => Get(name, new DefaultHttpContext());
+
+    private static FileContentResult? Get(string name, HttpContext context) =>
+        new LoungeController(null!) { ControllerContext = new() { HttpContext = context } }.Files(name) as FileContentResult;
 
     [Theory]
     [InlineData("start.js", "text/javascript")]
@@ -86,6 +89,35 @@ public sealed class PageTests
         var file = Get(name)!;
         Assert.Equal(type, file.ContentType);
         Assert.NotEmpty(file.FileContents);
+    }
+
+    [Theory]
+    [InlineData("lounge.js", "gzip, deflate, br, zstd", "br")]
+    [InlineData("lounge.css", "gzip, deflate", "gzip")]
+    [InlineData("lounge.js", "br;q=0, gzip;q=0.5", "gzip")]
+    [InlineData("lounge.js", "identity", "")]
+    [InlineData("lounge.js", "", "")]
+    [InlineData("jost-latin-wght-normal.woff2", "gzip, deflate, br", "")]
+    public void Sends_a_file_as_small_as_the_browser_takes_it(string name, string taken, string way)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers.AcceptEncoding = taken;
+        var (whole, sent) = (Get(name)!.FileContents, Get(name, context)!.FileContents);
+        Assert.Equal(way, context.Response.Headers.ContentEncoding.ToString());
+        if (way.Length > 0)
+        {
+            Assert.True(sent.Length * 3 < whole.Length, $"{sent.Length} of {whole.Length}");
+            using var opened = new MemoryStream();
+            using Stream packed = way == "br"
+                ? new BrotliStream(new MemoryStream(sent), CompressionMode.Decompress)
+                : new GZipStream(new MemoryStream(sent), CompressionMode.Decompress);
+            packed.CopyTo(opened);
+            sent = opened.ToArray();
+        }
+
+        Assert.Equal(whole, sent);
+        // Whatever is between the server and the browser has to keep them apart.
+        Assert.Equal(name.EndsWith("woff2", StringComparison.Ordinal) ? "" : "Accept-Encoding", context.Response.Headers.Vary.ToString());
     }
 
     [Theory]

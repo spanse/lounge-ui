@@ -151,7 +151,24 @@ test('adds one script to Jellyfin’s page, and says who may see it', async () =
   expect(data.match(/Lounge\/files\/start\.js/g)).toHaveLength(1);
   expect(headers.get('cache-control')).toBe('no-cache');
   expect((await call('/Lounge/Me')).status).toBe(401);
-  const file = await fetch(URL + '/Lounge/files/lounge.js');
-  expect(file.headers.get('content-type')).toContain('javascript');
   expect((await call('/Lounge/files/none.js')).status).toBe(404);
+});
+
+test('sends its script compressed, once and as the browser takes it', async () => {
+  const get = async (taken) => {
+    const answer = await fetch(URL + '/Lounge/files/lounge.js', { headers: { 'accept-encoding': taken } });
+    expect(answer.headers.get('content-type')).toContain('javascript');
+    expect(answer.headers.get('vary')).toMatch(/accept-encoding/i);
+    return { way: answer.headers.get('content-encoding'), size: Number(answer.headers.get('content-length')), text: await answer.text() };
+  };
+  const whole = await get('identity');
+  expect(whole).toMatchObject({ way: null, size: Buffer.byteLength(whole.text) });
+  for (const way of ['br', 'gzip']) {
+    const sent = await get(way);
+    // Jellyfin leaves what is compressed already alone. What it compresses itself has no length.
+    expect(sent.way).toBe(way);
+    expect(sent.text === whole.text, way).toBe(true);
+    expect(sent.size).toBeGreaterThan(0);
+    expect(sent.size).toBeLessThan(whole.size / 3);
+  }
 });

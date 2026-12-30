@@ -44,12 +44,25 @@ public class LoungeController(People people) : ControllerBase
         }
 
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-        return File(file, Path.GetExtension(name) switch
+        var type = Path.GetExtension(name) switch
         {
             ".js" => "text/javascript",
             ".css" => "text/css",
             ".woff2" => "font/woff2",
             _ => "text/plain"
-        });
+        };
+        // Fonts are compressed already.
+        if (type.StartsWith("text/", StringComparison.Ordinal))
+        {
+            Response.Headers.Vary = "Accept-Encoding";
+            var taken = Request.GetTypedHeaders().AcceptEncoding;
+            if (PageFiles.Ways.FirstOrDefault(w => taken.Any(t => t.Value == w && t.Quality != 0)) is { } way)
+            {
+                Response.Headers.ContentEncoding = way;
+                file = PageFiles.Pack(name, way);
+            }
+        }
+
+        return File(file, type);
     }
 }
