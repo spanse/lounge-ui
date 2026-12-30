@@ -35,6 +35,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether the later sources also add what the first does not list.</summary>
     public bool CompareAllSources { get; set; }
 
+    /// <summary>Gets or sets the languages Curator looks for in the sound, such as "en,ja". Any of them will do. Empty means the server's own.</summary>
+    public string AudioLanguages { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the languages Curator looks for in the subtitles.</summary>
+    public string SubtitleLanguages { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the size below which Curator calls a video small, such as 720.</summary>
+    public int LowResolution { get; set; } = 720;
+
+    /// <summary>Gets or sets the ids of the libraries that Curator does not check.</summary>
+    public string[] UncheckedLibraries { get; set; } = [];
+
     /// <summary>Gets or sets the administrator's keys for the sources that need one.</summary>
     public SourceKey[] SourceKeys { get; set; } = [];
 

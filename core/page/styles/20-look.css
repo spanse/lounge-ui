@@ -73,7 +73,7 @@
 #lounge .cap h2,
 #lounge .panel h1,
 #lounge .panel h2,
-#lounge .finds section > h2,
+#lounge .finds h2,
 #lounge .sources h2,
 #lounge .placard h2,
 #lounge .poster .name,
@@ -121,7 +121,7 @@
   line-height: 1.1;
 }
 #lounge .panel h2,
-#lounge .finds section > h2,
+#lounge .finds h2,
 #lounge .sources h2 {
   font-size: 26px;
 }

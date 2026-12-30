@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ public record GuideShow(string Name, string? Language, bool Ended, List<GuideEpi
     public string? Page(GuideEpisode e) => e.Url ?? (Url is null ? null : FormattableString.Invariant($"{Url}/season/{e.Season}/episode/{e.Number}"));
 }
 
-public record GuideFilm(string Title, int? Year, string? Language, int? Minutes, int? SetId);
+public record GuideFilm(string Title, int? Year, string? Language, int? Minutes, int? SetId, DateTime? Released = null);
 
 public record GuidePart(int Id, string Title, DateTime? Released, string? Url = null)
 {
@@ -35,10 +36,17 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
     private readonly HashSet<string> _refused = [];
 
     private const string TypeName = "MediaBrowser.Providers.Plugins.Tmdb.TmdbClientManager, MediaBrowser.Providers";
+    private const string OrderCall = "GetSeriesGroupAsync";
+
+    private static readonly TimeSpan _pause = TimeSpan.FromSeconds(1);
 
     private readonly SemaphoreSlim _turn = new(4);
     private readonly ConcurrentDictionary<string, Saved> _saved = Load(Path.Combine(folder, "guide.json"));
+
+    // What this check asked for, by key. The rest is dropped once it is old, as its title has gone.
+    private readonly ConcurrentDictionary<string, bool> _asked = new();
     private object? _client;
+    private CancellationToken _stop;
     private readonly ConcurrentDictionary<string, int> _misses = new();
     private Task<List<AnimeEntry>>? _anime;
     private KeySources? _keyed;
@@ -73,11 +81,13 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
 
     public static string FilmPage(int id) => FormattableString.Invariant($"https://www.themoviedb.org/movie/{id}");
 
-    /// <summary>Gets or sets how old a kept answer may be when a fresh check is requested by hand.</summary>
-    public TimeSpan? Freshness { get; set; }
+    /// <summary>Gets or sets a value indicating whether a check was asked for by hand, so that kept answers have to be recent.</summary>
+    public bool Fresh { get; set; }
 
-    public void Begin()
+    public void Begin(CancellationToken stop)
     {
+        _stop = stop;
+        _asked.Clear();
         _failures = 0;
         _failed.Clear();
         _refused.Clear();
@@ -93,10 +103,16 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
         }
     }
 
-    public void Save()
+    /// <summary>Keeps the answers. After a whole check, those that no title needs any more are dropped.</summary>
+    public void Save(bool whole)
     {
         // The list of anime ids is large, and only its answers are needed again.
         _anime = null;
+        foreach (var (key, _) in whole ? _saved.Where(s => !_asked.ContainsKey(s.Key) && DateTime.UtcNow - s.Value.At > TimeSpan.FromDays(30)).ToList() : [])
+        {
+            _saved.TryRemove(key, out _);
+        }
+
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, "guide.json");
         File.WriteAllText(file + ".new", JsonSerializer.Serialize(_saved));
@@ -122,17 +138,59 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
         return found is { Length: > 0 } ? found[0] : null;
     }
 
-    public async Task<GuideShow?> Show(int id, CancellationToken stop)
-        => await Tv(id, stop).ConfigureAwait(false) is { } show ? show with { Source = SourceChoice.Tmdb, Url = FormattableString.Invariant($"https://www.themoviedb.org/tv/{id}") } : null;
+    /// <summary>A series, numbered in the order that Jellyfin was told to use for it, such as "dvd". Null is the order it aired in.</summary>
+    public async Task<GuideShow?> Show(int id, string? order, CancellationToken stop)
+    {
+        if (await Tv(id, stop).ConfigureAwait(false) is not { } show)
+        {
+            return null;
+        }
+
+        show = show with { Source = SourceChoice.Tmdb, Url = FormattableString.Invariant($"https://www.themoviedb.org/tv/{id}") };
+        return string.IsNullOrEmpty(order) || await Order(id, order, show.Ended, stop).ConfigureAwait(false) is not { Count: > 0 } moved ? show : Reordered(show, moved);
+    }
+
+    // The pages stay those of the order it aired in.
+    private static GuideShow Reordered(GuideShow show, List<Place> moved)
+    {
+        var by = moved.DistinctBy(p => (p.AiredSeason, p.AiredNumber)).ToDictionary(p => (p.AiredSeason, p.AiredNumber));
+        return show with { Episodes = show.Episodes.Select(e => by.TryGetValue((e.Season, e.Number), out var p) ? e with { Season = p.Season, Number = p.Number, Url = show.Page(e) } : e.Season == 0 ? e : null).OfType<GuideEpisode>().DistinctBy(e => (e.Season, e.Number)).ToList() };
+    }
+
+    // An order that TMDb does not have for a series is left out, as Jellyfin does.
+    private Task<List<Place>?> Order(int id, string order, bool ended, CancellationToken stop) => Ask<List<Place>>($"order-{id}-{order}", _ => ended ? 30 : 2, async () =>
+    {
+        var l = new List<Place>();
+        var group = Method(OrderCall) is null ? null : await Call(OrderCall, stop, id, order).ConfigureAwait(false);
+        if (group?.Groups is not null)
+        {
+            foreach (var g in group.Groups)
+            {
+                foreach (var e in g.Episodes)
+                {
+                    l.Add(new Place((int)e.SeasonNumber, (int)e.EpisodeNumber, (int)g.Order, (int)e.Order + 1));
+                }
+            }
+        }
+
+        return l;
+    });
 
     public Task<GuideShow?> TvMaze(string? tvdb, string? imdb, string name, int? year, CancellationToken stop)
         => Ask<GuideShow>($"tvmaze-{tvdb}-{imdb}-{(tvdb is null ? name + year : string.Empty)}", s => s is { Ended: true } ? 30 : 2, () => new OpenSources(_web).TvMaze(tvdb, imdb, name, year, stop), SourceChoice.TvMaze);
 
     /// <summary>The film series on Wikidata that these films are part of.</summary>
-    public async Task<List<GuideSet>> Wikidata(IEnumerable<int> films, CancellationToken stop)
+    public async Task<List<GuideSet>> Wikidata(IReadOnlySet<int> films, CancellationToken stop)
     {
+        // In lots by their ids, so that one more film changes only the lot it is in.
+        var lots = 1;
+        while (films.Count > lots * 100)
+        {
+            lots *= 2;
+        }
+
         var all = new List<GuideSet>();
-        foreach (var some in films.Distinct().Order().Chunk(150))
+        foreach (var some in films.GroupBy(f => f % lots).OrderBy(g => g.Key).Select(g => g.Order().ToArray()))
         {
             all.AddRange(await Ask<List<GuideSet>>("wikidata-" + string.Join('-', some), _ => 7, async () => await new OpenSources(_web).Wikidata(some, stop).ConfigureAwait(false), SourceChoice.Wikidata).ConfigureAwait(false) ?? []);
         }
@@ -156,7 +214,12 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
 
     /// <summary>The anime series these films are part of, with every film in them.</summary>
     public async Task<List<GuideSet>> AnimeFilms(IReadOnlySet<int> films, CancellationToken stop)
-        => await Ask<List<GuideSet>>("anilist-films-" + string.Join('-', films.Order()), _ => 7, async () => await new AnimeSources(_web).Films(await AnimeIds(stop).ConfigureAwait(false), films, stop).ConfigureAwait(false), SourceChoice.AniList).ConfigureAwait(false) ?? [];
+    {
+        // Which films are anime is kept apart, so that other films do not make it ask again.
+        var anime = await Ask<int[]>("anime-films", _ => 7, async () => (await AnimeIds(stop).ConfigureAwait(false)).Select(e => e.Film).OfType<int>().Distinct().Order().ToArray(), SourceChoice.AniList).ConfigureAwait(false) ?? [];
+        var mine = anime.Where(films.Contains).ToHashSet();
+        return mine.Count == 0 ? [] : await Ask<List<GuideSet>>("anilist-films-" + string.Join('-', mine.Order()), _ => 7, async () => await new AnimeSources(_web).Films(await AnimeIds(stop).ConfigureAwait(false), mine, stop).ConfigureAwait(false), SourceChoice.AniList).ConfigureAwait(false) ?? [];
+    }
 
     /// <summary>A show from one of the sources that need a key.</summary>
     public Task<GuideShow?> Keyed(string source, SourceKey key, string? tvdb, string? imdb, CancellationToken stop)
@@ -182,7 +245,7 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
         {
             return false;
         }
-        catch (Exception e) when (e is not OperationCanceledException || !stop.IsCancellationRequested)
+        catch (Exception e) when (!Stopped(e, stop))
         {
             logger.LogWarning("Curator could not reach {Source}: {Message}", source, e.Message);
             return null;
@@ -232,9 +295,13 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
     public Task<GuideFilm?> Film(int id, CancellationToken stop) => Ask<GuideFilm>($"film-{id}", _ => 14, async () =>
     {
         var film = await Call("GetMovieAsync", stop, id).ConfigureAwait(false);
-        return film is null
-            ? null
-            : new GuideFilm((string?)film.Title ?? string.Empty, ((DateTime?)film.ReleaseDate)?.Year, (string?)film.OriginalLanguage, (int?)film.Runtime, film.BelongsToCollection is null ? null : (int?)film.BelongsToCollection.Id);
+        if (film is null)
+        {
+            return null;
+        }
+
+        var released = (DateTime?)film.ReleaseDate;
+        return new GuideFilm((string?)film.Title ?? string.Empty, released?.Year, (string?)film.OriginalLanguage, (int?)film.Runtime, film.BelongsToCollection is null ? null : (int?)film.BelongsToCollection.Id, released);
     });
 
     public async Task<GuideSet?> Set(int id, CancellationToken stop)
@@ -275,14 +342,15 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
         where T : class
     {
         T? old = null;
-        if (_saved.TryGetValue(key, out var kept))
+        _asked[key] = true;
+        if (_saved.TryGetValue(key, out var kept) && Read(kept, out old))
         {
-            old = kept.Answer is { } a ? a.Deserialize<T>() : null;
             var limit = TimeSpan.FromDays(days(old));
-            var fresh = source == SourceChoice.AniDb ? TimeSpan.FromDays(1) : Freshness;
 
+            // By hand, what can change any day is asked again. The rest is not, as a large library has thousands of films, and
             // AniDB bans clients that ask for the same thing twice in a day.
-            if (DateTime.UtcNow - kept.At < (fresh < limit && Freshness is not null ? fresh.Value : limit))
+            var fresh = limit > TimeSpan.FromDays(2) || source == SourceChoice.AniDb ? TimeSpan.FromDays(1) : TimeSpan.FromHours(1);
+            if (DateTime.UtcNow - kept.At < (Fresh ? fresh : limit))
             {
                 return old;
             }
@@ -304,7 +372,7 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
 
             return answer;
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (!Stopped(e, _stop))
         {
             if (source == SourceChoice.Tmdb)
             {
@@ -334,13 +402,48 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
         }
     }
 
-    // Fills the client's parameters by type, so an extra optional one in another release does no harm.
+    // A site that takes too long also ends in a cancelled call, which is not the end of the check.
+    private static bool Stopped(Exception e, CancellationToken stop) => e is OperationCanceledException && stop.IsCancellationRequested;
+
+    // An answer from an earlier version may have another form.
+    private static bool Read<T>(Saved kept, out T? answer)
+        where T : class
+    {
+        try
+        {
+            answer = kept.Answer?.Deserialize<T>();
+            return true;
+        }
+        catch (JsonException)
+        {
+            answer = null;
+            return false;
+        }
+    }
+
+    // A connection can fail once for no reason, so it gets a second try.
     private async Task<dynamic?> Call(string name, CancellationToken stop, params object[] values)
+    {
+        try
+        {
+            return await CallOnce(name, stop, values).ConfigureAwait(false);
+        }
+        catch (Exception e) when (!Down && !Stopped(e, stop) && e is HttpRequestException or OperationCanceledException or IOException)
+        {
+            await Task.Delay(_pause, stop).ConfigureAwait(false);
+            return await CallOnce(name, stop, values).ConfigureAwait(false);
+        }
+    }
+
+    private MethodInfo? Method(string name) => _client?.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+    // Fills the client's parameters by type, so an extra optional one in another release does no harm.
+    private async Task<dynamic?> CallOnce(string name, CancellationToken stop, params object[] values)
     {
         await _turn.WaitAsync(stop).ConfigureAwait(false);
         try
         {
-            var method = _client!.GetType().GetMethod(name) ?? throw new MissingMethodException(name);
+            var method = Method(name) ?? throw new MissingMethodException(name);
             var left = new Queue<object>(values);
             var args = method.GetParameters().Select(p =>
                 p.ParameterType == typeof(CancellationToken) ? stop
@@ -360,4 +463,7 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
     }
 
     public record Saved(DateTime At, JsonElement? Answer);
+
+    /// <summary>Where an episode goes in another order.</summary>
+    public record Place(int AiredSeason, int AiredNumber, int Season, int Number);
 }

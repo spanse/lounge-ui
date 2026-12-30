@@ -47,8 +47,7 @@ public sealed class KeySources(Web web)
         }
 
         var ended = show.TryGetProperty("status", out var status) && Text(status, "name") == "Ended";
-        var language = Text(show, "originalLanguage") switch { null => null, "eng" => "en", "jpn" => "ja", _ => "other" };
-        return new GuideShow(english ?? Text(show, "name") ?? string.Empty, language, ended, episodes, SourceChoice.Tvdb, url);
+        return new GuideShow(english ?? Text(show, "name") ?? string.Empty, Text(show, "originalLanguage"), ended, episodes, SourceChoice.Tvdb, url);
     }
 
     public async Task<GuideShow?> Omdb(SourceKey key, string? imdb, CancellationToken stop)
