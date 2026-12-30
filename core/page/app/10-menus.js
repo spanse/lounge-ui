@@ -9,7 +9,10 @@ function glide(e) {
   let box = e.target;
   while (
     box &&
-    !(box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.pop,.info,.l-guide,.l-rows') && box.scrollHeight > box.clientHeight + 1)
+    !(
+      box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.matches,.pop,.info,.l-guide,.l-rows') &&
+      box.scrollHeight > box.clientHeight + 1
+    )
   )
     box = box.id === 'lounge' ? null : box.parentElement;
   if (!box) return;

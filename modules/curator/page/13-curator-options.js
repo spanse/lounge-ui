@@ -1,13 +1,20 @@
-// Which sources to compare with. Nothing changes until it is saved, as that starts a check.
-class Sources extends Component {
+// What Curator looks for, and the sources it compares with. Nothing changes until it is saved, as that starts a check.
+const SIZES = [480, 720, 1080];
+class CuratorOptions extends Component {
   constructor(props) {
     super(props);
-    const { Shows, Films, All } = props.now;
-    this.state = { Shows, Films, All };
+    // known: every language there is, those in the library first. shelves: the libraries, and which of them are checked.
+    this.state = { ...props.now, known: null, shelves: null, seek: '' };
     this.box = createRef();
   }
-  componentDidMount() {
+  async componentDidMount() {
     this.box.current.scrollIntoView({ block: 'start' });
+    try {
+      const { Languages, Libraries } = await get('Lounge/Curator/Choices');
+      this.setState({ known: Languages, shelves: Libraries });
+    } catch (e) {
+      this.props.say('Could not load the languages and libraries.', e);
+    }
   }
   change(list, l) {
     this.setState({ [list]: l });
@@ -17,7 +24,7 @@ class Sources extends Component {
     const remove = !first;
     this.setState({ trying: s.Name });
     try {
-      const r = await this.props.onKey({ Name: s.Name, First: first, Second: second });
+      const r = await ask('Lounge/Curator/Key', { Name: s.Name, First: first, Second: second });
       const kept = r.Works !== false;
       this.setState((x) => ({
         trying: null,
@@ -152,12 +159,142 @@ class Sources extends Component {
       !used.length && h('p', null, 'Not checked while no source is on.'),
     );
   }
-  render({ onSave, onClose, busy }, { Shows, Films, All }) {
-    const text = (l) => l.map((s) => (s.On ? '' : '-') + s.Name).join(',');
+  // The languages of the sound or the subtitles, each a button that takes it away, and a menu with the others.
+  languages(name, key) {
+    const { [key]: chosen, known, seek } = this.state,
+      words = seek.trim().toLowerCase(),
+      left = (known || []).filter((t) => !chosen.some((c) => c.Code === t.Code) && t.Name.toLowerCase().includes(words)),
+      files = (t) => (key === 'Audio' ? t.Audio : t.Subtitles);
     return h(
       'div',
-      { class: 'sources glass', ref: this.box, role: 'group', 'aria-label': 'Sources' },
-      h('h2', null, 'Sources'),
+      { class: 'l-tongues' },
+      h('b', null, name),
+      chosen.map((t) =>
+        h(
+          'button',
+          {
+            key: t.Code,
+            class: 'second hv',
+            // With none at all there would be nothing to look for.
+            disabled: chosen.length < 2,
+            title: chosen.length < 2 ? 'At least one is needed.' : 'Remove',
+            'aria-label': 'Remove ' + t.Name + ' from ' + name.toLowerCase(),
+            onClick: () =>
+              this.change(
+                key,
+                chosen.filter((c) => c !== t),
+              ),
+          },
+          t.Name,
+          icon('close', 18),
+        ),
+      ),
+      h(
+        Menu,
+        {
+          name: 'Add a language for ' + name.toLowerCase(),
+          cls: 'pick',
+          label: [h('span', null, 'Add language'), icon('down', 18)],
+          tall: true,
+          off: !known,
+          onOpen: () => this.setState({ seek: '' }),
+        },
+        (shut) => [
+          h('input', {
+            key: 'seek',
+            class: 'l-seek',
+            type: 'text',
+            placeholder: 'Find a language',
+            'aria-label': 'Find a language',
+            autocomplete: 'off',
+            spellcheck: false,
+            value: seek,
+            onInput: (e) => this.setState({ seek: e.target.value }),
+          }),
+          left.map((t) =>
+            h(
+              'button',
+              {
+                key: t.Code,
+                class: 'hv',
+                onClick: () => {
+                  shut();
+                  this.change(key, chosen.concat({ Code: t.Code, Name: t.Name }));
+                },
+              },
+              t.Name,
+              files(t) > 0 && h('small', { class: 'l-files' }, plural(files(t), 'file')),
+            ),
+          ),
+          !left.length && h('p', { key: 'none' }, 'No language is called that.'),
+        ],
+      ),
+    );
+  }
+  render({ onSave, onClose }, { Shows, Films, All, Audio, Subtitles, Lines, shelves }) {
+    const text = (l) => l.map((s) => (s.On ? '' : '-') + s.Name).join(','),
+      codes = (l) => l.map((t) => t.Code).join(','),
+      only = (s) => s.On && shelves.filter((x) => x.On).length < 2,
+      Unchecked = shelves && shelves.filter((s) => !s.On).map((s) => s.Id);
+    return h(
+      'div',
+      { class: 'sources glass', ref: this.box, role: 'group', 'aria-label': 'Options' },
+      h('h2', null, 'What to look for'),
+      h(
+        'div',
+        { class: 'choose' },
+        h('h3', null, 'Languages'),
+        h('p', null, 'A title is listed when it has none of these.'),
+        this.languages('Audio', 'Audio'),
+        this.languages('Subtitles', 'Subtitles'),
+      ),
+      h(
+        'div',
+        { class: 'choose' },
+        h('h3', null, 'Low resolution'),
+        h(
+          'div',
+          { class: 'chips' },
+          SIZES.map((n) =>
+            h(
+              'button',
+              { key: n, class: Lines === n ? 'on' : '', 'aria-pressed': String(Lines === n), onClick: () => this.setState({ Lines: n }) },
+              'Below ' + n + 'p',
+            ),
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'choose' },
+        h('h3', null, 'Libraries'),
+        h('p', null, 'Only the lit ones are checked.'),
+        h(
+          'div',
+          { class: 'chips' },
+          shelves
+            ? shelves.map((s) =>
+                h(
+                  'button',
+                  {
+                    key: s.Id,
+                    class: s.On ? 'on' : '',
+                    'aria-pressed': String(s.On),
+                    disabled: only(s),
+                    title: only(s) ? 'At least one is needed.' : null,
+                    onClick: () =>
+                      this.change(
+                        'shelves',
+                        shelves.map((x) => (x === s ? { ...x, On: !x.On } : x)),
+                      ),
+                  },
+                  s.Name,
+                ),
+              )
+            : h('button', { style: { visibility: 'hidden' } }, 'Libraries'),
+        ),
+      ),
+      h('h2', null, 'Where to look it up'),
       this.list('Series', 'Shows'),
       this.list('Films', 'Films'),
       h(
@@ -183,7 +320,11 @@ class Sources extends Component {
         { class: 'acts' },
         h(
           'button',
-          { class: 'second hv', disabled: busy, onClick: () => onSave({ shows: text(Shows), films: text(Films), all: All }) },
+          {
+            class: 'second hv',
+            onClick: () =>
+              onSave({ Shows: text(Shows), Films: text(Films), All, Audio: codes(Audio), Subtitles: codes(Subtitles), Lines, Unchecked }),
+          },
           'Save and check again',
         ),
         h('button', { class: 'second hv', onClick: onClose }, 'Cancel'),

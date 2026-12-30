@@ -36,7 +36,7 @@ A module keeps its code, its files and its documentation together. The plugin bu
 
 These parts of Lounge use what a theme sets, and are not part of the module: `sounds.js` plays sounds, `tank.js` draws backgrounds and pointer trails, `start.js` shows the loading screen, and `settings.html` has the server's choice of theme.
 
-**[Curator](../modules/curator/README.md#in-this-folder)** has the library checks in `server/`, and its page in `page/`. The button that opens it is in `16-app-menu.js`, and its folder setting is in `settings.html`.
+**[Curator](../modules/curator/README.md#in-this-folder)** has the library checks in `server/`, and its page in `page/`. `16-app-menu.js` shows its button, and `16-app-library.js` asks what is new in it. Its folder setting is in `settings.html`.
 
 **[Picture of the day](../modules/picture-of-the-day/README.md#in-this-folder)** has the sources and the preparing of pictures in `server/`, and what is shown of it in `page/`. `16-app-background.js` puts it behind the page, and its Pexels key is in `settings.html`.
 

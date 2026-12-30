@@ -20,6 +20,7 @@ extend(
           s.q,
           s.admin,
           s.curator,
+          s.fresh,
           s.guide,
           s.radio,
           s.music,
@@ -227,20 +228,7 @@ extend(
             icon('settings'),
             'Settings',
           ),
-          s.admin &&
-            h(
-              'button',
-              {
-                class: 'hv' + (s.curator && !s.prefs ? ' on' : ''),
-                'aria-pressed': String(s.curator && !s.prefs),
-                onClick: () => {
-                  this.curating.find = '';
-                  this.setState({ curator: true, guide: false, radio: false, music: null, prefs: false, open: null, q: '' });
-                },
-              },
-              icon('curator'),
-              'Curator',
-            ),
+          s.admin && this.curatorButton(s),
           s.admin && h('button', { class: 'hv', onClick: () => go('#/dashboard') }, icon('dashboard'), 'Dashboard'),
         ),
       ];
@@ -282,63 +270,31 @@ extend(
     confirm() {
       const shut = () => this.setState({ asking: false });
       return h(
-        'div',
-        {
-          class: 'l-ask',
-          onClick: (e) => {
-            if (e.target === e.currentTarget) shut();
-          },
-        },
+        Dialog,
+        { name: 'There\u2019s nothing to watch in here, are you sure?', asks: true, onClose: shut },
         h(
           'div',
-          {
-            class: 'l-box',
-            role: 'alertdialog',
-            'aria-modal': 'true',
-            'aria-labelledby': 'l-ask',
-            onKeyDown: (e) => {
-              if (e.key !== 'Tab') return;
-              const all = e.currentTarget.querySelectorAll('button');
-              all[(Array.from(all).indexOf(document.activeElement) + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus();
-              e.preventDefault();
-            },
-          },
-          h('h2', { id: 'l-ask' }, 'There\u2019s nothing to watch in here, are you sure?'),
+          { class: 'acts' },
+          h('button', { class: 'play', onClick: shut }, 'Stay here'),
           h(
-            'div',
-            { class: 'acts' },
-            h(
-              'button',
-              {
-                class: 'play',
-                ref: (b) => {
-                  if (b && !this.asked) b.focus();
-                  this.asked = !!b;
-                },
-                onClick: shut,
+            'button',
+            {
+              class: 'second hv',
+              // Back leads to the page that is open now.
+              onClick: () => this.setState({ asking: false, menu: false, prefs: true }),
+            },
+            'Lounge settings',
+          ),
+          h(
+            'button',
+            {
+              class: 'second hv',
+              onClick: () => {
+                shut();
+                go('#/mypreferencesmenu');
               },
-              'Stay here',
-            ),
-            h(
-              'button',
-              {
-                class: 'second hv',
-                // Back leads to the page that is open now.
-                onClick: () => this.setState({ asking: false, menu: false, prefs: true }),
-              },
-              'Lounge settings',
-            ),
-            h(
-              'button',
-              {
-                class: 'second hv',
-                onClick: () => {
-                  shut();
-                  go('#/mypreferencesmenu');
-                },
-              },
-              'Jellyfin settings',
-            ),
+            },
+            'Jellyfin settings',
           ),
         ),
       );

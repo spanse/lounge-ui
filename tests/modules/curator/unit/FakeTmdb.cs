@@ -15,11 +15,17 @@ public class FakeTmdb
 
     public Dictionary<int, Collection> Sets { get; } = [];
 
+    /// <summary>Gets the other orders of the episodes of a series, such as that of the discs.</summary>
+    public Dictionary<(int Show, string Name), Order> Orders { get; } = [];
+
     /// <summary>Gets the TMDb ids behind ids from elsewhere.</summary>
     public Dictionary<string, int> Others { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether TMDb cannot be reached.</summary>
     public bool Down { get; set; }
+
+    /// <summary>Gets or sets how many of the next calls lose their connection.</summary>
+    public int Hiccups { get; set; }
 
     public int Calls { get; private set; }
 
@@ -46,6 +52,9 @@ public class FakeTmdb
     public Task<Season?> GetSeasonAsync(int tvShowId, int seasonNumber, string? language, string? imageLanguages, string? countryCode, CancellationToken cancellationToken)
         => Answer(Shows[tvShowId].Seasons.FirstOrDefault(s => s.SeasonNumber == seasonNumber));
 
+    // Jellyfin keeps this one to itself.
+    private Task<Order?> GetSeriesGroupAsync(int tvShowId, string displayOrder, string? language, string? imageLanguages, string? countryCode, CancellationToken cancellationToken) => Answer(Orders.GetValueOrDefault((tvShowId, displayOrder)));
+
     public Task<Movie?> GetMovieAsync(int tmdbId, string? language, string? imageLanguages, string? countryCode, CancellationToken cancellationToken) => Answer(Films.GetValueOrDefault(tmdbId));
 
     public Task<Collection?> GetCollectionAsync(int tmdbId, string? language, string? imageLanguages, string? countryCode, CancellationToken cancellationToken) => Answer(Sets.GetValueOrDefault(tmdbId));
@@ -60,7 +69,7 @@ public class FakeTmdb
         where T : class
     {
         Calls++;
-        return Down ? throw new HttpRequestException("No route to host") : Task.FromResult(answer);
+        return Down ? throw new HttpRequestException("No route to host") : Hiccups-- > 0 ? Task.FromException<T?>(new TaskCanceledException()) : Task.FromResult(answer);
     }
 
     public class Series
@@ -90,6 +99,27 @@ public class FakeTmdb
         public DateTime? AirDate { get; set; }
 
         public int? Runtime { get; set; }
+    }
+
+    public class Order
+    {
+        public List<Group> Groups { get; set; } = [];
+    }
+
+    public class Group
+    {
+        public int Order { get; set; }
+
+        public List<Place> Episodes { get; set; } = [];
+    }
+
+    public class Place
+    {
+        public int SeasonNumber { get; set; }
+
+        public int EpisodeNumber { get; set; }
+
+        public int Order { get; set; }
     }
 
     public class Movie

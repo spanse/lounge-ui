@@ -26,10 +26,13 @@ public sealed class DiskTests : IDisposable
 
     private Disk Read(params string[] known)
     {
-        var disk = new Disk();
+        var disk = Empty();
         disk.Read(_root, [.. known], CancellationToken.None);
         return disk;
     }
+
+    // Hidden things and folders with a file for it are left out, as Jellyfin itself decides.
+    private Disk Empty(params string[] roots) => new([_root, .. roots], (path, folder) => Path.GetFileName(path).StartsWith('.') || (folder && System.IO.File.Exists(Path.Combine(path, ".ignore"))));
 
     private string[] Unlisted(params string[] known) => Read(known).Unlisted.Select(f => Path.GetRelativePath(_root, f.Path)).Order().ToArray();
 
@@ -41,7 +44,7 @@ public sealed class DiskTests : IDisposable
         File("Cobalt/Cobalt.nfo");
         var found = Assert.Single(Read(known).Unlisted);
         Assert.Equal((Path.Combine(_root, "Cobalt"), Path.Combine(_root, "Cobalt/Cobalt.mkv")), (found.Top, found.Path));
-        Assert.Equal("2.5 GB", Disk.Bytes(found.Bytes));
+        Assert.Equal(("2.5 GB", "1.25 TB"), (Disk.Bytes(found.Bytes), Disk.Bytes(1_250_000_000_000)));
     }
 
     [Theory]
@@ -68,6 +71,108 @@ public sealed class DiskTests : IDisposable
         File("Amber/Amber.mkv");
         File("Amber/.ignore");
         Assert.Empty(Unlisted());
+    }
+
+    [Theory]
+    [InlineData("Shorts/Amber.mkv")]
+    [InlineData("Other/Amber/Amber.mkv")]
+    public void Reads_a_folder_of_titles_that_is_named_like_extras(string name)
+    {
+        // Right below the library's own folder Jellyfin does not take these for extras.
+        File(name);
+        Assert.Equal([name], Unlisted());
+    }
+
+    /* folders inside others and behind links */
+    [Fact]
+    public void Reads_a_library_inside_the_folder_of_another_once()
+    {
+        File("Amber.mkv");
+        File("Classics/Cobalt.mkv");
+        var inside = Path.Combine(_root, "Classics");
+        var disk = Empty(inside);
+        disk.Read(_root, [], CancellationToken.None);
+        disk.Read(inside, [], CancellationToken.None);
+        Assert.Equal([_root, inside], disk.Unlisted.Select(f => f.Root));
+    }
+
+    [Fact]
+    public void Follows_a_link_to_another_place_once()
+    {
+        var elsewhere = Directory.CreateTempSubdirectory("lounge-tests-").FullName;
+        try
+        {
+            File("Amber/Amber.nfo");
+            Directory.CreateDirectory(Path.Combine(elsewhere, "Cobalt"));
+            var film = Path.Combine(elsewhere, "Cobalt", "Cobalt.mkv");
+            System.IO.File.WriteAllBytes(film, [1]);
+            System.IO.File.SetLastWriteTimeUtc(film, DateTime.UtcNow.AddHours(-2));
+            Directory.CreateSymbolicLink(Path.Combine(_root, "Linked"), elsewhere);
+            Directory.CreateSymbolicLink(Path.Combine(_root, "Linked again"), elsewhere);
+            // One that leads back to where it is would never end.
+            Directory.CreateSymbolicLink(Path.Combine(_root, "Amber", "Around"), _root);
+            Assert.Equal("Cobalt.mkv", Path.GetFileName(Assert.Single(Unlisted())));
+        }
+        finally
+        {
+            Directory.Delete(elsewhere, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("/media/films/a.mkv", "/media/films", true)]
+    [InlineData("/media/films", "/media/films", true)]
+    [InlineData("/media/films-old/a.mkv", "/media/films", false)]
+    [InlineData(@"D:\Films\a.mkv", @"D:\", true)]
+    [InlineData("/a.mkv", "/", true)]
+    public void Knows_what_is_inside_a_folder(string path, string folder, bool inside) => Assert.Equal(inside, Disk.Within(path, folder));
+
+    /* folders without a video */
+    [Fact]
+    public void Lists_a_title_without_any_video()
+    {
+        File("Amber/Amber.mkv");
+        File("Cobalt/Cobalt.nfo");
+        File("Moss/Season 1/Moss.S01E01.mkv.part");
+        File("Pine/pine.rar", 60_000_000);
+        File("Slate/BDMV/index.bdmv");
+        File("Violet/Violet.jpg");
+        foreach (var d in Directory.GetDirectories(_root))
+        {
+            Directory.SetLastWriteTimeUtc(d, DateTime.UtcNow.AddHours(-2));
+        }
+
+        // The video may be on its way.
+        Directory.SetLastWriteTimeUtc(Path.Combine(_root, "Violet"), DateTime.UtcNow);
+        Assert.Equal([Path.Combine(_root, "Cobalt")], Read().Empty.Select(f => f.Path));
+    }
+
+    [Fact]
+    public void Keeps_subtitle_files_with_the_videos_they_are_for()
+    {
+        File("Amber/Amber.mkv");
+        File("Amber/Amber.en.srt");
+        File("Amber/Subs/Amber/2_English.srt");
+        File("Amber/Subs/Amber/2_English.txt");
+        var found = Read().Subtitles;
+        Assert.Equal([Path.Combine(_root, "Amber")], found.Keys);
+        Assert.Equal(["2_English.srt", "Amber.en.srt"], found.Values.Single().Select(f => Path.GetFileName(f)!).Order());
+    }
+
+    [Fact]
+    public void Knows_the_same_file_by_what_is_in_it()
+    {
+        var (a, b) = (File("a.mkv", 5_000_000), File("b.mkv", 5_000_000));
+        var bytes = new byte[5_000_000];
+        new Random(1).NextBytes(bytes);
+        System.IO.File.WriteAllBytes(a, bytes);
+        System.IO.File.WriteAllBytes(b, bytes);
+        Assert.True(Disk.AreSame(a, b));
+        // One that has another end, as two episodes of one size have.
+        bytes[^1]++;
+        System.IO.File.WriteAllBytes(b, bytes);
+        Assert.False(Disk.AreSame(a, b));
+        Assert.False(Disk.AreSame(a, Path.Combine(_root, "gone.mkv")));
     }
 
     [Theory]
@@ -132,7 +237,7 @@ public sealed class DiskTests : IDisposable
     public void Says_which_folders_could_not_be_read()
     {
         Assert.Equal([_root], Read().Unreadable);
-        var disk = new Disk();
+        var disk = Empty();
         disk.Read(Path.Combine(_root, "gone"), [], CancellationToken.None);
         Assert.Contains(Path.Combine(_root, "gone"), disk.Unreadable);
         Assert.Empty(disk.Roots);

@@ -364,6 +364,9 @@
   font-weight: 600;
   line-height: 1.25;
 }
+#lounge .l-box h2 + p {
+  margin-top: 12px;
+}
 #lounge .l-box .acts {
   align-items: center;
   justify-content: center;
