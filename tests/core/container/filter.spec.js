@@ -167,7 +167,7 @@ test.describe('in Flow', () => {
     await expect(total(lounge)).toHaveText('3 of 4 titles');
   });
 
-  test('turns to a title at random', async ({ lounge, page }) => {
+  test('turns to a title at random, and opens one in a view that does not turn', async ({ lounge, page }) => {
     await lounge.open();
     await page.keyboard.press('Home');
     await expect(now(lounge)).toHaveText('Amber (2020)');
@@ -175,6 +175,11 @@ test.describe('in Flow', () => {
     await choice(lounge, 'Random title').click();
     await expect(now(lounge)).not.toHaveText('Amber (2020)');
     await expect(lounge.root.locator('.title')).toHaveCount(0);
+    for (const view of ['Bookshelf', 'List'])
+      await lounge.root.getByRole('group', { name: 'View' }).getByRole('button', { name: view, exact: true }).click();
+    await quick(lounge, 'Filter').click();
+    await choice(lounge, 'Random title').click();
+    await expect(lounge.root.locator('.title .panel')).toContainText(/Amber|Cobalt|Moss|Slate/);
   });
 });
 

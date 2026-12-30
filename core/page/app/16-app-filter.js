@@ -120,7 +120,7 @@ extend(
       const list = this.list(),
         at = this.here(),
         n = (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
-      if (this.row.current) this.row.current.go(n);
+      if (/^(Flow|Bookshelf)$/.test(this.state.view)) this.jump(n);
       else this.openCard(list[n].id);
     }
     // Under the search box: what is used most, and the way to the rest.
