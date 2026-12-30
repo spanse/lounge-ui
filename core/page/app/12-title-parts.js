@@ -37,7 +37,8 @@ class AddTo extends Component {
             ...(what === 'playlist' ? { userId } : {}),
           });
       else if (what === 'playlist')
-        await send('POST', kind, null, { Name: name, Ids: ids, UserId: userId, MediaType: this.props.kind || 'Video' });
+        // Without the last one, Jellyfin shows it to everyone.
+        await send('POST', kind, null, { Name: name, Ids: ids, UserId: userId, MediaType: this.props.kind || 'Video', IsPublic: false });
       else await send('POST', kind, { name, ids: t.id });
       onDone('Added to ' + (list ? list.Name : name) + '.', what);
     } catch (e) {
@@ -94,14 +95,15 @@ const saveFiles = (items) => {
 };
 
 // What can be downloaded of a series: a season or everything. Each button says how much that is before it is pressed.
+// season: only that one.
 class Downloads extends Component {
   constructor() {
     super();
     this.state = { eps: null };
   }
   componentDidMount() {
-    const { t, userId, onDone, onError } = this.props;
-    get('Shows/' + t.id + '/Episodes', { userId, Fields: 'CanDownload,Path,MediaSources' }).then(
+    const { t, season, userId, onDone, onError } = this.props;
+    get('Shows/' + t.id + '/Episodes', { userId, ...(season ? { SeasonId: season } : {}), Fields: 'CanDownload,Path,MediaSources' }).then(
       (r) => !this.gone && this.setState({ eps: r.Items.filter((e) => e.CanDownload && e.LocationType !== 'Virtual') }),
       (e) => {
         if (this.gone) return;

@@ -48,6 +48,7 @@ tests/
 | [unit/lists.test.mjs](core/unit/lists.test.mjs) | Sorting, searching, and what each part of the menu lists |
 | [unit/filter.test.mjs](core/unit/filter.test.mjs) | What the filter lets through, what it offers, and the numbers beside its choices |
 | [unit/scenes.test.mjs](core/unit/scenes.test.mjs) | The scenes that a film can be started from, with and without chapters |
+| [unit/season.test.mjs](core/unit/season.test.mjs) | How far a season is, and marking all of it: what it offers, what it changes, and putting it back |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
@@ -60,7 +61,9 @@ tests/
 | [container/ultra-simple.spec.js](core/container/ultra-simple.spec.js) | Ultra Simple: what it leaves out, on a computer and a phone, and that all of it comes back |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
 | [container/scenes.spec.js](core/container/scenes.spec.js) | Starting a film from a scene, the extras of a film, a series and a season, and the ways to other sites |
-| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, and who may |
+| [container/seasons.spec.js](core/container/seasons.spec.js) | Marking, shuffling and downloading a whole season, adding it or an episode to a playlist, and putting back what was marked |
+| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, who may, and who can see them |
+| [container/collections.spec.js](core/container/collections.spec.js) | Renaming and deleting a collection, on a computer and a phone, and who may |
 | [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the ways to its own pages, the links from its menu, and libraries that Lounge does not show |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |

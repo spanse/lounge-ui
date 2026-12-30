@@ -178,27 +178,29 @@ class Menu extends Component {
     );
   }
 }
+// about: what else is said of an option, at the end of its row. beside: a button of its own, next to it.
 const Choice = ({ name, value, options, onPick, strong }) => {
   const now = options.find((o) => o.v === value) || options[0];
   return h(
     Menu,
     { name: name + ': ' + now.t, cls: 'pick' + (strong ? ' l-strong' : ''), label: [h('span', null, now.t), icon('down', 18)] },
     (shut) =>
-      options.map((o) =>
-        h(
+      options.map((o) => {
+        const row = h(
           'button',
           {
             key: o.v,
-            class: 'hv' + (o === now ? ' on' : ''),
+            class: 'hv' + (o.about ? ' l-said' : '') + (o === now ? ' on' : ''),
             'aria-pressed': String(o === now),
             onClick: () => {
               shut();
               onPick(o.v);
             },
           },
-          o.t,
-        ),
-      ),
+          o.about ? [h('span', null, o.t), h('span', { class: 'n' }, o.about)] : o.t,
+        );
+        return o.beside ? h('div', { key: o.v, class: 'l-with' }, row, o.beside) : row;
+      }),
   );
 };
 

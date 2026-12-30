@@ -340,6 +340,7 @@ class App extends Component {
           way: trial.of('devices') === 'title' && !s.ultra ? (play) => this.besidePlay(play) : null,
           inSet: s.only && s.only.set && !s.only.set.playlist && s.only.set,
           onChanged: () => this.recount(open),
+          onLoved: (e) => this.love(open, e),
           onPerson: (p) => this.openPerson(p, open),
           onGenre: (genre) => this.filter({ kind: 'all', picks: [], filters: {}, genre, q: '' }),
           onLists: () => this.refresh(),

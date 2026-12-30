@@ -28,7 +28,7 @@ const Frames = ({ shown, ultra, downloads }) => {
 class Episode extends Component {
   constructor() {
     super();
-    this.state = { info: null, choosing: false };
+    this.state = { info: null, level: null };
   }
   componentDidMount() {
     const { e, userId } = this.props,
@@ -72,22 +72,23 @@ class Episode extends Component {
     ].map(([n, v]) => [n, v || '\u2013']);
   }
   // What is not needed to watch it.
-  more() {
-    const { e, onPlay } = this.props,
-      { info, choosing } = this.state,
+  more(missing) {
+    const { e, userId, onPlay, onSave, onDone, onError } = this.props,
+      { info, level } = this.state,
       scenes = (info.Chapters || []).length > 1 ? scenesOf(info) : [],
       row = (key, text, act) => h('button', { key, class: 'hv', onClick: act }, text);
     return h(
       Menu,
-      { key: 'more', name: 'More for this episode', label: 'More...', up: true, onOpen: () => this.setState({ choosing: false }) },
+      { key: 'more', name: 'More for this episode', label: 'More...', up: true, onOpen: () => this.setState({ level: null }) },
       (shut) => {
         const last = (act) => () => {
-          shut();
-          act();
-        };
-        if (choosing)
+            shut();
+            act();
+          },
+          back = h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ level: null }) }, 'Back');
+        if (level === 'scenes')
           return [
-            h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ choosing: false }) }, 'Back'),
+            back,
             ...scenes.map((x) =>
               row(
                 x.at,
@@ -96,8 +97,15 @@ class Episode extends Component {
               ),
             ),
           ];
+        if (level === 'playlist')
+          return [
+            back,
+            h(AddTo, { key: 'to', what: 'playlist', t: { id: e.Id }, userId, onError, onDone: (text) => last(() => onDone(text))() }),
+          ];
         return [
-          scenes.length > 0 && row('scenes', 'Start from a scene', () => this.setState({ choosing: true })),
+          scenes.length > 0 && row('scenes', 'Start from a scene', () => this.setState({ level: 'scenes' })),
+          row('s', (e.UserData || {}).IsFavorite ? 'Remove from favourites' : 'Add to favourites', last(onSave)),
+          !missing && row('p', 'Add to playlist', () => this.setState({ level: 'playlist' })),
           row(
             'j',
             'Open in Jellyfin',
@@ -151,7 +159,7 @@ class Episode extends Component {
             'div',
             { class: 'l-also' },
             info.CanDownload && !missing && h('button', { class: 'second hv', onClick: () => saveFiles([info]) }, 'Download'),
-            this.more(),
+            this.more(missing),
           ),
       ),
       info &&

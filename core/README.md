@@ -45,7 +45,8 @@ There is no JavaScript build step. The files in `page/app/` are one script in pa
 | `08-loudness.js` | How loud each number on the volume slider is |
 | `09-pictures.js`, `10-menus.js` | Posters, and small menus |
 | `11-flow.js`, `11-shelf.js` | The Flow and Bookshelf views |
-| `12-title.js`, `12-title-….js` | The Title Page, its pieces, scenes and extras, and an opened episode |
+| `12-title.js`, `12-title-….js` | The Title Page, its pieces, scenes and extras, a whole season, and an opened episode |
+| `12-list-menu.js` | What can be done with a whole collection or playlist |
 | `13-playlist.js` | The page of a playlist, and changing what is in it |
 | `13-episodes.js` | Episodes away from their series, for a search and the favourites |
 | `14-sorting.js`, `14-filter.js`, `15-memory.js` | Sorting, what the library can be narrowed to, and what is remembered |

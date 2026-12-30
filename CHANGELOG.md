@@ -16,6 +16,11 @@
 - **Scenes** is new on the page of a film, under **More...**: its chapters with a picture and a name, each of which starts the film there. A film without chapters has a picture every few minutes, if the server has made those that the player shows over its bar. Those of an episode are under its own **More...**
 - **Extras** is new beside it, with everything that comes with a film, a series or a season, such as deleted scenes and interviews.
 - **Details** leads to a title's pages on IMDb and other sites, and has its tagline. What critics think is beside the rating, when Jellyfin knows it.
+- **A season has a menu of its own**, behind the three dots beside its button. It marks every episode as watched or not, shuffles the season, downloads it, or adds it to a playlist. **Put back as it was** undoes a mark, with what was watched when and where each episode was stopped. The list of seasons says how far each one is.
+- **An opened episode can become a favourite, or be added to a playlist**, under its own **More...**
+- Marking an episode as watched no longer moves the row of episodes.
+- **Collections can be renamed and deleted**, behind the three dots at the top of a collection. What is in one stays in the library.
+- **A playlist says who can see it**, everyone on the server or only its owner, and that can be changed behind its three dots. A new playlist is only seen by whoever makes it, as on Jellyfin's own page. Those made in Lounge could be seen by everyone before.
 - **Open in Jellyfin** leads from a film, series, episode, collection or playlist to Jellyfin's own page about it, for whatever Lounge does not have. It is under **More...**, and behind the three dots of a collection or playlist.
 - **The links that an administrator adds to Jellyfin's menu** are in Lounge's menu too, at the end.
 - **An account that has only home videos, books or Live TV** can open them from Ultra Simple too. There was nothing to choose there before.

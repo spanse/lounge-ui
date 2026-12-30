@@ -1,4 +1,4 @@
-// What the page of a playlist asks of the rest.
+// What the page of a playlist asks of the rest, and what can be done with a whole playlist or collection.
 extend(
   App,
   class {
@@ -50,37 +50,61 @@ extend(
                 (e) => console.warn('Lounge could not read the pictures of that playlist.', e),
               );
         },
+        ...this.changes(queue.list, queue),
+        onShare: async (open) => {
+          const was = queue.open;
+          queue.open = open;
+          this.touch();
+          try {
+            await send('POST', 'Playlists/' + queue.list.id, null, { IsPublic: open });
+            this.say(seenBy(queue) + ' can see it now.');
+          } catch (e) {
+            queue.open = was;
+            this.touch();
+            this.say('Could not save that change.', e);
+          }
+        },
+        onLost: (e) => {
+          this.leaveList(queue.list);
+          this.say('Could not read that playlist again.', e);
+        },
+      });
+    }
+    listActions(set, shut, cls) {
+      const { admin, curate } = this.state;
+      return h(ListActions, { one: set, may: { rename: admin, remove: curate }, shut, cls, ...this.changes(set) });
+    }
+    // Renaming and deleting. queue: what is being saved in it, if it is a playlist that is open.
+    changes(list, queue) {
+      const { userId } = this.props,
+        path = (list.playlist ? 'Playlists/' : 'Items/') + list.id;
+      return {
         onRename: async (name) => {
           try {
-            await send('POST', 'Playlists/' + queue.list.id, null, { Name: name });
-            queue.list.t = name;
-            this.setState((x) => (x.only && x.only.set === queue.list ? { only: { ...x.only, name } } : null));
+            // Of a collection the server wants to hear everything again, and forgets what is left out.
+            await send('POST', path, null, list.playlist ? { Name: name } : { ...(await get(path, { userId })), Name: name });
+            list.t = name;
+            this.setState((x) => (x.only && x.only.set === list ? { only: { ...x.only, name } } : null));
             this.refresh();
           } catch (e) {
             this.say('Could not rename it.', e);
           }
         },
         onDelete: async () => {
-          const { id, t } = queue.list;
+          const { id, t, playlist } = list,
+            { sets, playlists } = this.state.data;
           try {
-            await queue.work;
+            if (queue) await queue.work;
             await send('DELETE', 'Items/' + id);
-            this.state.data.playlists.delete(id);
+            (playlist ? playlists : sets).delete(id);
             this.touch();
-            this.leavePlaylist(id);
+            this.leaveList(list);
             this.say(t + ' was deleted.');
           } catch (e) {
             this.say('Could not delete it.', e);
           }
         },
-        onLost: (e) => {
-          this.leavePlaylist(queue.list.id);
-          this.say('Could not read that playlist again.', e);
-        },
-      });
-    }
-    listActions(one, shut, cls) {
-      return h(ListActions, { one, may: {}, shut, cls });
+      };
     }
     // The menu and the cards count along with what is changed.
     counts(queue) {
@@ -89,11 +113,11 @@ extend(
       list.count = queue.count();
       list.ticks = queue.ticks();
     }
-    leavePlaylist(id) {
+    leaveList({ id, playlist }) {
       const { only, data } = this.state;
       if (!only || !only.set || only.set.id !== id) return;
       // The last one takes its place in the menu with it.
-      if (data.playlists.size) this.leave();
+      if ((playlist ? data.playlists : data.sets).size) this.leave();
       else this.filter({ kind: 'all' });
     }
   },

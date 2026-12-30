@@ -1,0 +1,80 @@
+/* The season that is shown, and beside it what can be done with all of it. */
+#lounge .tabs .l-season {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 16px;
+}
+#lounge .tabs .l-season .l-field {
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+#lounge .tabs .l-season .round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-left: 8px;
+  border-radius: 24px;
+}
+/* A row of a menu with something said at its end */
+#lounge .pop .l-said {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+#lounge .pop .l-said .n {
+  flex: none;
+  margin-left: 20px;
+}
+/* A row with a button of its own beside it */
+#lounge .pop .l-with {
+  display: flex;
+  align-items: center;
+}
+#lounge .pop .l-with > :first-child {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+#lounge .pop .tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  margin: 0 2px 0 10px;
+  padding: 0;
+  border-radius: 20px;
+}
+#lounge .pop .tick:not(.on) svg {
+  opacity: 0.55;
+}
+#lounge .pop .tick.on {
+  color: var(--ink);
+  background: var(--pill);
+}
+@media (max-width: 1480px) {
+  #lounge .tabs .l-season {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 1240px) {
+  /* It has a row of its own, and its menus open to the right. */
+  #lounge .tabs .l-season {
+    order: -1;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  #lounge .tabs .l-season .pop {
+    right: auto;
+    left: 0;
+  }
+}

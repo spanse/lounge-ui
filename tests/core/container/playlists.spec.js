@@ -146,6 +146,43 @@ test.describe('on a computer', () => {
     await expect(lounge.row('Playlists')).toHaveCount(0);
   });
 
+  test('can be shown to everyone, or only to oneself', async ({ lounge }) => {
+    const total = lounge.root.locator('.l-total'),
+      menu = lounge.root.locator('.l-playlist .pop'),
+      note = lounge.root.locator('.note'),
+      // Someone who may not see it is told that it does not exist.
+      seen = async () => (await call('/Playlists/' + list.Id, { token: (await signIn(VIEWER)).token })).status,
+      choose = async (who) => {
+        await button(lounge, 'More for this playlist').click();
+        await menu.getByRole('button', { name: 'Who can see it' }).click();
+        await menu.getByRole('button', { name: who, exact: true }).click();
+      };
+    await openList(lounge);
+    await expect(total).toContainText('Only you can see it');
+    expect(await seen()).toBe(404);
+    await button(lounge, 'More for this playlist').click();
+    await menu.getByRole('button', { name: 'Who can see it' }).click();
+    await expect(menu.getByRole('button')).toHaveText(['Back', 'Everyone on this server', 'Only you']);
+    await expect(menu.getByRole('button', { name: 'Only you' })).toHaveAttribute('aria-pressed', 'true');
+    await menu.getByRole('button', { name: 'Everyone on this server' }).click();
+    await expect(note).toHaveText('Everyone can see it now.');
+    await expect(total).toContainText('Everyone can see it');
+    expect(await seen()).toBe(200);
+    await choose('Only you');
+    await expect(note).toHaveText('Only you can see it now.');
+    expect(await seen()).toBe(404);
+    // Nothing else about it has changed.
+    expect(await kept()).toEqual(['Moss', 'Slate S01E01', 'Amber', 'Cobalt']);
+  });
+
+  test('say so when someone else can see them as well', async ({ lounge }) => {
+    const { token } = await signIn(ADMIN),
+      { id } = await signIn(VIEWER);
+    await must('/Playlists/' + list.Id, { token, method: 'POST', body: { Users: [{ UserId: id, CanEdit: false }] } });
+    await openList(lounge);
+    await expect(lounge.root.locator('.l-total')).toContainText('You and 1 other can see it');
+  });
+
   test('show up as soon as the first one is made', async ({ lounge }) => {
     const { token } = await signIn(ADMIN);
     await must('/Items/' + list.Id, { token, method: 'DELETE' });
@@ -166,6 +203,7 @@ test.describe('on a computer', () => {
     test('can only be opened and played', async ({ lounge }) => {
       await openList(lounge);
       await expect(lounge.root.locator('.l-playlist-top button')).toHaveText(['Play all']);
+      await expect(lounge.root.locator('.l-total')).not.toContainText('can see it');
       await expect(lounge.root.locator('.l-item').first().getByRole('button')).toHaveText(['Play', 'Open']);
     });
   });
@@ -182,6 +220,7 @@ test.describe('for someone it was shared with only to watch', () => {
     await openList(lounge);
     await expect(button(lounge, 'Shuffle')).toBeVisible();
     await expect(button(lounge, 'Edit')).toHaveCount(0);
+    await expect(lounge.root.locator('.l-total')).not.toContainText('can see it');
   });
 });
 

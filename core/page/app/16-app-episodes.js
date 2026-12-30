@@ -31,6 +31,12 @@ extend(
           .map((t) => t.loved.filter((e) => !seen || seen.includes(e.UserData.Played ? 'Watched' : 'Unwatched')));
       return [].concat(...dear);
     }
+    // On the page of its series, an episode became a favourite, or is no longer one.
+    love(t, e) {
+      const others = (t.loved || []).filter((x) => x.Id !== e.Id);
+      t.loved = e.UserData.IsFavorite ? others.concat(e).sort(byNumber) : others;
+      this.touch();
+    }
     // Whether the titles share their place with people, episodes or music, with a button for each of them.
     shared() {
       const s = bare(this.state);

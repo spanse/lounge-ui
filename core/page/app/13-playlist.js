@@ -6,16 +6,20 @@ class Queue {
     this.userId = userId;
     this.items = [];
     this.can = false; // whether this account may change it
+    this.open = undefined; // whether everyone on the server can see it, if that is known
+    this.others = 0; // how many others it is shared with by name, which only other apps can do
     this.editing = false;
     this.chosen = null; // the row that the buttons for changing are about
     this.shown = PAGE;
     this.work = Promise.resolve();
   }
   async read() {
-    const [items, may] = await Promise.all([
+    const at = 'Playlists/' + this.list.id;
+    const [items, may, about] = await Promise.all([
       playlistItems(this.userId, this.list.id),
       // Someone it was not shared with is not found, which is an answer too.
-      get('Playlists/' + this.list.id + '/Users/' + this.userId).catch(() => ({})),
+      get(at + '/Users/' + this.userId).catch(() => ({})),
+      get(at).catch(() => ({})),
     ]);
     // The same film can be in it twice, so its id is not enough to tell two rows apart.
     const seen = new Map();
@@ -25,6 +29,8 @@ class Queue {
       return { ...i, key: i.Id + '-' + n };
     });
     this.can = !!may.CanEdit;
+    this.open = about.OpenAccess;
+    this.others = (about.Shares || []).length;
     this.chosen = null;
   }
   // Removed rows stay where they are until the page is left, so that they can be put back.
@@ -279,9 +285,19 @@ class Playlist extends Component {
     );
   }
   more() {
-    const { queue, onRename, onDelete } = this.props;
+    const { queue, onRename, onDelete, onShare } = this.props,
+      { list, can, open, others } = queue;
     return h(Menu, { key: 'more', name: 'More for this playlist', cls: 'round', label: icon('more') }, (shut) =>
-      h(ListActions, { one: queue.list, may: { rename: queue.can, remove: queue.can }, shut, onRename, onDelete }),
+      h(ListActions, {
+        one: list,
+        may: { rename: can, remove: can },
+        open: can ? open : undefined,
+        others,
+        shut,
+        onRename,
+        onDelete,
+        onShare,
+      }),
     );
   }
   render({ queue, ultra, pane, onPlay, onShuffle }) {
@@ -329,7 +345,10 @@ class Playlist extends Component {
             ? queue.chosen
               ? 'Changes are saved at once'
               : 'Choose what to move or remove'
-            : length(queue.ticks()) && length(queue.ticks()) + ' in all',
+            : joined([
+                length(queue.ticks()) && length(queue.ticks()) + ' in all',
+                can && !ultra && queue.open !== undefined && seenBy(queue) + ' can see it',
+              ]),
         ),
       ),
       h(

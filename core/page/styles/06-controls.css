@@ -71,7 +71,7 @@
 #lounge .pop button.on {
   background: rgba(255, 255, 255, 0.2);
 }
-#lounge .pop .bad {
+#lounge .pop button.bad {
   color: #ffb3a8;
 }
 #lounge .pop p {

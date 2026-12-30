@@ -3,6 +3,7 @@
 const TRIAL = {
   devices: { name: 'Devices and Together', versions: { menu: 'In the menu', title: 'Beside Play' } },
   filter: { name: 'Filter', versions: { under: 'Under Search', beside: 'Beside Search' } },
+  season: { name: 'A whole season', versions: { dots: 'Three dots beside it', ticks: 'Ticks in the list' } },
   scenes: { name: 'Scenes of a film', versions: { tab: 'Behind More...', first: 'Always shown' } },
 };
 const TRIED = 'lounge-trial';

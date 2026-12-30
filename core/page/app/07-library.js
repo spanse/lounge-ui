@@ -175,6 +175,9 @@ async function loadProgress(userId, titles) {
 // The episode to go on with. One that Jellyfin no longer lists, as it was not watched for a long time, is known from the episodes.
 const upNext = (t) => t.next || (t.eps && t.eps.now) || null;
 
+// Specials have no place of their own among the seasons, so they are not sorted apart.
+const byNumber = (a, b) => (a.ParentIndexNumber || 1) - (b.ParentIndexNumber || 1) || (a.IndexNumber || 0) - (b.IndexNumber || 0);
+
 // Adds up every series from its episodes: how many are left, how long they run, when one was last watched and which is next, how
 // sharp most of them are, and which are favourites. Specials are left out of the sums, as they rarely count towards finishing a
 // show. only: the id of the one series to add up.
@@ -203,7 +206,7 @@ async function loadEpisodes(userId, titles, only) {
       sum = { total: l.length, left: 0, ticks: 0, begun: false, now: null },
       sharp = l.map(quality),
       count = (q) => sharp.filter((x) => x === q).length;
-    l.sort((a, b) => (a.ParentIndexNumber || 1) - (b.ParentIndexNumber || 1) || (a.IndexNumber || 0) - (b.IndexNumber || 0));
+    l.sort(byNumber);
     let seen = '',
       after = false;
     for (const e of l) {
@@ -227,7 +230,7 @@ async function loadEpisodes(userId, titles, only) {
     const t = titles.get(id);
     t.eps = sum;
     t.quality = QUALITIES.filter(count).sort((a, b) => count(b) - count(a))[0] || null;
-    t.loved = every.filter((e) => (e.UserData || {}).IsFavorite);
+    t.loved = every.filter((e) => (e.UserData || {}).IsFavorite).sort(byNumber);
     if (seen) t.seen = seen;
   }
 }

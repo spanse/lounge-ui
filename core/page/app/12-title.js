@@ -45,6 +45,7 @@ class Title extends Component {
       saving: false,
       sure: false,
       opened: null,
+      was: {}, // the episodes of a season, as they were before all of them were marked here
     };
   }
   componentDidMount() {
@@ -60,10 +61,12 @@ class Title extends Component {
       this.load();
     } else if (prev.stamp !== stamp) {
       // What was picked has been played with, and from then on Jellyfin remembers it, along with any change in the player.
-      if (this.played) this.setState({ picks: {} });
+      const { played } = this;
+      if (played) this.setState({ picks: {}, was: {} });
       this.played = false;
       this.loadTarget();
-      if (this.state.season) this.openSeason(this.state.season);
+      if (this.state.seasons) this.recountSeasons();
+      if (this.state.season) this.openSeason(this.state.season, null, !played);
     }
   }
   same(t) {
@@ -86,14 +89,11 @@ class Title extends Component {
       },
     );
     try {
-      const [info, seasons] = await Promise.all([
-        get('Items/' + t.id, { userId }),
-        t.film ? null : get('Shows/' + t.id + '/Seasons', { userId, Fields: 'SpecialFeatureCount' }),
-      ]);
+      const [info, seasons] = await Promise.all([get('Items/' + t.id, { userId }), t.film ? null : this.readSeasons()]);
       if (!this.same(t)) return;
       this.setState({ info, scenes: t.film ? scenesOf(info) : [] });
       if (seasons) {
-        const l = seasons.Items,
+        const l = seasons,
           next = this.props.at || upNext(t),
           at = next && l.find((s) => s.Id === next.SeasonId),
           first = at || l.find((s) => s.IndexNumber !== 0) || l[0];
@@ -140,8 +140,8 @@ class Title extends Component {
       if (this.same(t)) this.setState({ target: {} });
     }
   }
-  // ep: the id of the episode in it to open.
-  async openSeason(id, ep) {
+  // ep: the id of the episode in it to open. stay: something was only marked, so the row stays where it is.
+  async openSeason(id, ep, stay) {
     const { t, userId, onError } = this.props;
     const change = this.state.eps && this.state.season !== id;
     if (change) this.closeEpisode();
@@ -150,8 +150,8 @@ class Title extends Component {
       const eps = (await get('Shows/' + t.id + '/Episodes', { userId, SeasonId: id, Fields: 'Overview' })).Items;
       if (!this.same(t) || this.state.season !== id) return;
       this.setState({ eps }, () => {
-        // While an episode is open, the row stays where it is.
-        if (this.state.opened) return;
+        // The same while an episode is open.
+        if (stay || this.state.opened) return;
         const now = this.rail.current && this.rail.current.querySelector(ep ? '[data-ep="' + ep + '"]' : '.now');
         if (this.rail.current) this.rail.current.scrollLeft = now ? now.offsetLeft - 60 : 0;
         if (ep && now) this.setState({ opened: ep }, () => this.showEpisode());
@@ -160,6 +160,85 @@ class Title extends Component {
     } catch (e) {
       onError('Could not load the episodes. Try again in a moment.', e);
     }
+  }
+  async readSeasons() {
+    const { t, userId } = this.props;
+    return (await get('Shows/' + t.id + '/Seasons', { userId, Fields: 'SpecialFeatureCount' })).Items;
+  }
+  // How far each has got. Once a season has changed again, putting it back would undo that as well, so it is no longer offered.
+  async recountSeasons() {
+    const { t } = this.props;
+    try {
+      const seasons = await this.readSeasons(),
+        same = ([id, past]) => {
+          const u = (seasons.find((s) => s.Id === id) || {}).UserData || {};
+          return past && u.Played === past.played && (past.played || !u.PlayedPercentage);
+        };
+      if (this.same(t)) this.setState(({ was }) => ({ seasons, was: Object.fromEntries(Object.entries(was).filter(same)) }));
+    } catch (e) {
+      console.warn('Lounge could not count the episodes of the seasons.', e);
+    }
+  }
+  // Every episode of a season at once. The page shows it before the server has done it. Each is marked by itself: after a season is
+  // marked as a whole, Jellyfin goes on answering with how an episode was before.
+  async markSeason(season, played) {
+    const { t, userId, onError } = this.props,
+      date = new Date(),
+      done = [];
+    let eps = [];
+    try {
+      const all = this.state.season === season.Id && this.state.eps;
+      eps = (all || (await get('Shows/' + t.id + '/Episodes', { userId, SeasonId: season.Id })).Items)
+        .filter((e) => e.LocationType !== 'Virtual')
+        .map((e) => ({ id: e.Id, e, u: e.UserData }));
+    } catch (x) {
+      onError('Could not save that change.', x);
+      return;
+    }
+    const todo = eps.filter(({ u }) => (played ? !u.Played || u.PlaybackPositionTicks : begun(u))),
+      before = season.UserData,
+      // Marked twice, it is still put back to how it was at first.
+      past = this.state.was[season.Id] || { before, lost: eps.some(({ u }) => begun(u)), eps: [] },
+      more = todo.filter(({ id }) => !past.eps.some((one) => one.id === id)),
+      remember = (what) => this.setState(({ was }) => ({ was: { ...was, [season.Id]: what } }));
+    eps.forEach(({ e, u }) => (e.UserData = { ...u, Played: played, PlaybackPositionTicks: 0 }));
+    season.UserData = marked(before, played, eps.length);
+    remember({ ...past, played, eps: past.eps.concat(more) });
+    if (played) sounds.say('watched');
+    this.inTurn(async () => {
+      try {
+        await fewAtOnce(todo, async (one) => {
+          await (played ? api().markPlayed(userId, one.id, date) : api().markUnplayed(userId, one.id));
+          done.push(one);
+        });
+      } catch (x) {
+        // All of it, or nothing.
+        eps.forEach(({ e, u }) => (e.UserData = u));
+        season.UserData = before;
+        if (this.same(t)) remember(past.eps.length ? past : undefined);
+        onError('Could not save that change.', x);
+        await fewAtOnce(done, (one) => restore(userId, one)).catch(() => {});
+      }
+    });
+  }
+  // As it was, with what was watched when, and where each episode was stopped.
+  putBack(season) {
+    const { userId, onError } = this.props,
+      { [season.Id]: past, ...was } = this.state.was;
+    past.eps.forEach(({ id, u }) => {
+      const e = (this.state.eps || []).find((x) => x.Id === id);
+      if (e) e.UserData = u;
+    });
+    season.UserData = past.before;
+    this.setState({ was });
+    this.inTurn(() => fewAtOnce(past.eps, (one) => restore(userId, one)).catch((x) => onError('Could not put all of it back.', x)));
+  }
+  // One after the other, as a season can be put back before all of it was marked. The page is read again after the last.
+  async inTurn(act) {
+    const { onChanged } = this.props,
+      mine = (this.turn = Promise.resolve(this.turn).then(act));
+    await mine;
+    if (this.turn === mine) onChanged();
   }
   async markEpisode(e) {
     const { userId, onError, onChanged } = this.props,
@@ -174,6 +253,25 @@ class Title extends Component {
     } catch (x) {
       u.Played = was;
       this.forceUpdate();
+      onError('Could not save that change.', x);
+    }
+  }
+  // It is among the favourites from then on, or no longer.
+  async saveEpisode(e) {
+    const { userId, say, onError, onLoved } = this.props,
+      was = !!(e.UserData || {}).IsFavorite,
+      now = (IsFavorite) => {
+        e.UserData = { ...e.UserData, IsFavorite };
+        this.forceUpdate();
+        onLoved(e);
+      };
+    now(!was);
+    if (!was) sounds.say('favourite');
+    try {
+      await api().updateFavoriteStatus(userId, e.Id, !was);
+      say(was ? 'Removed from your favourites.' : 'Added to your favourites.');
+    } catch (x) {
+      now(was);
       onError('Could not save that change.', x);
     }
   }
@@ -286,6 +384,12 @@ class Title extends Component {
         onClose: () => this.closeEpisode(),
         choices: (info) => this.choices(info),
         onPlay: (at) => this.play({ id: e.Id, at }),
+        onSave: () => this.saveEpisode(e),
+        onError: this.props.onError,
+        onDone: (text) => {
+          this.props.say(text);
+          this.props.onLists();
+        },
       })
     );
   }
@@ -745,7 +849,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, ultra, downloads, onSave, onWatched, onPlay, way }, s) {
+  render({ t, phone, ultra, downloads, userId, say, onError, onLists, onSave, onWatched, onPlay, way }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = tabs.includes(s.tab) ? s.tab : tabs[0],
@@ -881,16 +985,25 @@ class Title extends Component {
               ),
           s.seasons &&
             s.seasons.length > 0 &&
-            h(Field, {
-              name: 'Season',
-              pic: 'series',
-              strong: true,
-              value: s.season,
-              options: s.seasons.map((x) => ({ v: x.Id, t: x.Name })),
+            h(Seasons, {
+              t,
+              seasons: s.seasons,
+              season: s.season,
+              eps: s.eps,
+              was: s.was,
+              ultra,
+              downloads,
+              userId,
+              say,
+              onError,
+              onLists,
               onPick: (id) => {
                 this.setState({ tab: null });
                 this.openSeason(id);
               },
+              onMark: (season, played) => this.markSeason(season, played),
+              onPutBack: (season) => this.putBack(season),
+              onShuffle: (season) => onPlay({ id: season.Id, at: 0, shuffle: true }),
             }),
         ),
         h('div', { class: 'section' }, this.section(tab)),
