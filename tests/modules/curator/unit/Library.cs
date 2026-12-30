@@ -52,6 +52,9 @@ public sealed class Library : IDisposable
 
     public bool IsScanning { get; set; }
 
+    /// <summary>Gets the ids of the titles whose match was chosen by hand.</summary>
+    public Dictionary<Guid, Dictionary<string, string>> Picked { get; } = [];
+
     /// <summary>Gets or sets what happens when the tracks of a title are read.</summary>
     public Action? OnRead { get; set; }
 
@@ -241,7 +244,7 @@ public sealed class Library : IDisposable
     public Checks Start()
     {
         var guide = new Guide(Services, NullLogger<Guide>.Instance, Full("kept"));
-        var wanted = new Wanted(Tongue.All(Settings.AudioLanguages, "en", Languages), Tongue.All(Settings.SubtitleLanguages, "en", Languages), Settings.LowResolution, HasAgeLimit);
+        var wanted = new Wanted(Tongue.All(Settings.AudioLanguages, "en", Languages), Tongue.All(Settings.SubtitleLanguages, "en", Languages), Settings.LowResolution, HasAgeLimit, Picked);
         return new Checks(Manager, Media, Languages, guide, new HostPaths(null, []), new SourceChoice(Settings), wanted, NullLogger.Instance, (_, _, _) => { }, CancellationToken.None);
     }
 

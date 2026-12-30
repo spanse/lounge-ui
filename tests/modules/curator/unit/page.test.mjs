@@ -224,7 +224,7 @@ test('names the languages and the size that were looked for', () => {
   ];
   const seen = (more) => {
     const page = draw(l, { find: 'amber', everywhere: true }, more);
-    return [Object.keys(page.menu()), all(page.now(), (n) => n.type === 'h2').map((n) => n.children[0])];
+    return [Object.keys(page.menu()), all(page.now(), (n) => n.type === 'h2').map((n) => text(n.children[0]))];
   };
   assert.deepEqual(plain(seen({})), [
     ['No English audio', 'No English subtitles', 'Low resolution'],
@@ -510,11 +510,18 @@ test('offers the matches of the server, and uses the one that is chosen', async 
     matches.map((m) => said(m, 't')[0]),
     ['Cobalt Road1999', 'Cobalt Road2011'],
   );
-  assert.equal(all(matches[0], (n) => n.type === 'img')[0].props.src, 'https://image.tmdb.org/t/p/w185/a.jpg');
+  const picture = all(matches[0], (n) => n.type === 'img')[0].props,
+    target = { style: {} };
+  assert.equal(picture.src, 'https://image.tmdb.org/t/p/w185/a.jpg');
+  picture.onError({ target });
+  assert.equal(target.style.display, 'none');
   assert.ok(all(now(), by('play'))[0].props.disabled);
   matches[1].props.onClick();
   await all(now(), by('play'))[0].props.onClick();
-  assert.deepEqual(sent.at(-1), ['Items/RemoteSearch/Apply/a?replaceAllImages=true', found[1]]);
+  assert.deepEqual(sent.slice(-2), [
+    ['Items/RemoteSearch/Apply/a?replaceAllImages=true', found[1]],
+    ['Lounge/Curator/Picked?id=a'],
+  ]);
   assert.deepEqual([used, closed], ['Cobalt Road (2011)', true]);
   answer = () => ({});
 });

@@ -46,7 +46,7 @@ const KINDS = [
       numbers: ['Episodes do not match the show'],
       film: ['Film in a series library', 'Move it to a library for films.'],
       episode: ['Episode in a film library', 'Move it to a library for series.'],
-      misread: ['Episode number misread', 'The file or folder name has another number.'],
+      misread: ['Episode number misread', 'Names such as S01E02 are always read right.'],
       seasons: ['Season number misread', 'The folder name has another number.'],
       filed: ['Episodes under the wrong season', "Name the season folders Season 01 and so on, directly in the show's folder."],
       clash: ['Different episodes with the same number'],

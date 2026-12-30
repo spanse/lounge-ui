@@ -109,7 +109,14 @@
   margin: 0;
   font-weight: 600;
 }
+/* What to do about it wraps before the name does. */
+#lounge .l-topic b {
+  flex: none;
+  max-width: 80%;
+  font-weight: 600;
+}
 #lounge .l-topic .n {
+  flex: none;
   margin-left: 10px;
   font-size: 16px;
 }

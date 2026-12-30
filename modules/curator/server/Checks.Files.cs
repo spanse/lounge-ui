@@ -85,7 +85,7 @@ public partial class Checks
     }
 
     // Under half as long as it should be, and as the others in its season are.
-    private static IEnumerable<Episode> CutOff(Show show, List<Episode> files)
+    private IEnumerable<Episode> CutOff(Show show, List<Episode> files)
     {
         var minutes = (show.Guide?.Episodes ?? []).Where(e => e.Minutes is > 0).DistinctBy(e => (e.Season, e.Number)).ToDictionary(e => (e.Season, e.Number), e => e.Minutes!.Value);
         foreach (var season in files.Where(e => e.RunTimeTicks is > 0 && Number(e) is { Season: > 0 }).GroupBy(e => Number(e)!.Value.Season).Where(g => g.Count() > 2))
@@ -124,7 +124,7 @@ public partial class Checks
         {
             var real = TimeSpan.FromTicks(ticks).TotalMinutes;
             // With no year in the name the match is a guess, so a smaller difference counts.
-            var guess = film.VideoType == VideoType.VideoFile && Years(film.Path).Length == 0 && (real < minutes * 0.85 || real > minutes * 1.25);
+            var guess = !IsPicked(film) && film.VideoType == VideoType.VideoFile && Years(film.Path).Length == 0 && (real < minutes * 0.85 || real > minutes * 1.25);
             if (guess || real < minutes * 0.6 || real > minutes * 1.6)
             {
                 // Then the match is the likelier mistake.

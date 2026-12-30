@@ -1,3 +1,5 @@
+using Emby.Naming.Common;
+using Emby.Naming.TV;
 using Jellyfin.Plugin.Lounge.Curator;
 using MediaBrowser.Model.Entities;
 using Xunit;
@@ -25,6 +27,7 @@ public class RulesTests
     [InlineData("The.Spiders.Web.1973.1080p", "The Spiders Web")]
     [InlineData("Uncut Stones (2019)", "Uncut Stones")]
     [InlineData("The Limited Edition", "The Limited Edition")]
+    [InlineData("Dr. Harbour vs. The Sea (2019)", "Dr Harbour vs The Sea")]
     public void Finds_the_title_in_a_name(string name, string title) => Assert.Equal(title, Rules.CleanName(name));
 
     [Theory]
@@ -98,7 +101,6 @@ public class RulesTests
     {
         Assert.Equal(21, Rules.AbsoluteInFile("Show - S02E01 - 021 - Title.mkv"));
         Assert.All(["Show s01e01&e02", "Show S01E01-E02", "Show S01E01E02", "Show 1x01-1x02"], n => Assert.Equal(2, Rules.LastInFile(n + ".mkv")));
-        Assert.Equal(12, Rules.NumberInFile("Show - 12 - Title.mkv"));
         Assert.Equal("2", Rules.HalfInFile("Show S01E01 pt2.mkv"));
         Assert.Equal("II", Rules.HalfInFile("Show S01E01 Part II.mkv"));
         Assert.Null(Rules.HalfInFile("Show S01E01 Party.mkv"));
@@ -115,6 +117,55 @@ public class RulesTests
 
     [Fact]
     public void Has_no_number_when_nothing_gives_one() => Assert.Null(Rules.NumberOf("/s/Show/Pilot.mkv", 1, null));
+
+    [Theory]
+    // How the video was made, a year or an anniversary is no episode.
+    [InlineData("Show/Show 1080p.mkv", "S01E1080", null)]
+    [InlineData("Show/Show 4K.mkv", "S01E04", null)]
+    [InlineData("Show/Season 1/Pilot - 1080p.mkv", "S01E108", null)]
+    [InlineData("Show/Show.Special.2012.1080p.BluRay.x264-GRP.mkv", "S20E12", null)]
+    [InlineData("Show/Season 0/Show Special 2012.mkv", "S00E2012", null)]
+    [InlineData("Show/Show 60th Anniversary.mkv", "S01E60", null)]
+    [InlineData("Show/Season 1/02 1080p.mkv", "S01E1080", "S01E02")]
+    [InlineData("Show/Season 1/02 The Title 1080p.mkv", "S01E1080", "S01E02")]
+    [InlineData("Show/Show - 04 - The Harbour 2012.mkv", "S20E12", "S01E04")]
+    // Nor is a number that belongs to the name of the show.
+    [InlineData("The 100 (2014)/Season 1/The 100 Unaired.mkv", "S01E100", null)]
+    [InlineData("The 100 (2014)/Season 1/The 100 02.mkv", "S01E100", "S01E02")]
+    [InlineData("Show 24 (2001)/Season 1/Show 24 - 02 [1080p].mkv", "S01E24", "S01E02")]
+    [InlineData("24 (2001)/Season 1/24 Redemption.mkv", "S01E24", null)]
+    [InlineData("24 (2001)/Season 1/24 - 02 - Title.mkv", "S01E24", "S01E02")]
+    [InlineData("Show 1962/Season 1/Show 1962 02.mkv", "S01E1962", "S01E02")]
+    // Or the season, or a title.
+    [InlineData("Show/Season 2/Show 2nd Season - 05.mkv", "S02E02", "S02E05")]
+    [InlineData("Show/Season 2/Season 2 - 05.mkv", "S02E02", "S02E05")]
+    [InlineData("Show/Season 1/Show E02 Area 51.mkv", "S01E51", "S01E02")]
+    [InlineData("Show/Season 1/Show - 05 - The Harbour Part 2.mkv", "S01E02", "S01E05")]
+    // These are right.
+    [InlineData("Show/Season 1/Show 02 1080p.mkv", "S01E02", "S01E02")]
+    [InlineData("Show/Season 1/Show 1080.mkv", "S01E1080", "S01E1080")]
+    [InlineData("Show/Season 1/Show - 1080 [1080p].mkv", "S01E1080", "S01E1080")]
+    [InlineData("Show/Season 1/Show 2 of 6.mkv", "S01E02", "S01E02")]
+    [InlineData("Show/Season 1/Show Part 2.mkv", "S01E02", "S01E02")]
+    [InlineData("Show/Season 1/Show 05 - The Harbour - 2.mkv", "S01E05", "S01E05")]
+    [InlineData("Show/Season 1/Show 07 - 42 [1080p].mkv", "S01E07", "S01E07")]
+    [InlineData("Show/Season 1/Show - 1 - 02 - Title.mkv", "S01E02", "S01E02")]
+    [InlineData("Show/Season 1/Show.102.Title.mkv", "S01E02", "S01E02")]
+    [InlineData("24 (2001)/Season 1/24 - Title.mkv", "S01E24", "S01E24")]
+    [InlineData("24 (2001)/Season 1/24.mkv", "S01E24", "S01E24")]
+    [InlineData("The Animated Show/Season 1/An Animated Series 01 1080p.mkv", "S01E01", "S01E01")]
+    public void Tells_when_Jellyfin_misreads_a_number(string file, string shown, string? own)
+    {
+        // Jellyfin's own reader, so that this also tells when it learns to read a name.
+        var path = "/s/" + file;
+        var folder = Path.GetDirectoryName(path)!;
+        var read = new EpisodeResolver(new NamingOptions()).Resolve(path, false);
+        var season = read?.SeasonNumber ?? SeasonPathParser.Parse(folder, Path.GetDirectoryName(folder), true, true).SeasonNumber;
+        static string? Code(int? season, int? episode) => episode is null ? null : $"S{season ?? 1:00}E{episode:00}";
+        Assert.Equal(shown, Code(season, read?.EpisodeNumber));
+        var number = Rules.NumberOf(path, season, read?.EpisodeNumber);
+        Assert.Equal(own, Code(number?.Season, number?.Episode));
+    }
 
     [Theory]
     [InlineData("Show NCOP.mkv", 90.0, true)]

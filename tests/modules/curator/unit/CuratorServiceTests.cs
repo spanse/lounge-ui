@@ -113,6 +113,25 @@ public sealed class CuratorServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Remembers_a_match_that_was_chosen_by_hand()
+    {
+        var film = _library.Film("Cobalt", 2021, "Films/Copper Canyon (2021)/Copper Canyon (2021).mkv");
+        film.ProviderIds["TmdbCollection"] = "5";
+        using (var curator = Start())
+        {
+            Assert.Equal("name", Text(Assert.Single(await Check(curator)), "Group"));
+            curator.Pick(film.Id);
+            Assert.Empty(await Check(curator));
+        }
+
+        // Another film of the same collection is another match.
+        using var again = Start();
+        Assert.Empty(await Check(again));
+        film.ProviderIds["Tmdb"] = _library.Film("Moss").ProviderIds["Tmdb"];
+        Assert.Contains(await Check(again), f => Text(f, "Title") == "Cobalt" && Text(f, "Group") is "name" or "differ");
+    }
+
+    [Fact]
     public async Task Has_the_details_of_a_whole_list_looked_up_and_checks_again()
     {
         foreach (var name in new[] { "Cobalt", "Moss", "Umber" })

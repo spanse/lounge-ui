@@ -88,6 +88,22 @@ public static partial class Rules
     [GeneratedRegex(@"(?:^| - )(\d{1,4})(?:v\d)?(?: - |\. +)(.+)$")]
     private static partial Regex AfterNumber();
 
+    // How a video was made, when, and which anniversary it is for: numbers that are never an episode's.
+    [GeneratedRegex(Before + @"(?:\d{3,4}[pi]|\d{1,2}k|\d{2,3} ?fps|(?:8|10|12)-?bit|[xh][ .]?26[456]|19[1-9]\d|20[0-4]\d|\d+(?:st|nd|rd|th)(?:[ ._-]+(?:" + SeasonWord + "))?)" + After, RegexOptions.IgnoreCase)]
+    private static partial Regex Unrelated();
+
+    // The season in front of a number, as in "Season 2 - 05" and "S2 05".
+    [GeneratedRegex(Before + "(?:(?:" + SeasonWord + @")[ ._-]*|s)(?<s>\d{1,2})(?=[ ._-]+\d{1,4}" + After + ")", RegexOptions.IgnoreCase)]
+    private static partial Regex SeasonFirst();
+
+    // Every number in a name. It is the episode's own where it stands alone, as in "05 - Title", "05. Title" and, if no other
+    // comes before it, "Show - 05 [1080p]". So it is behind its word, as in "E05" and "Episode 5".
+    [GeneratedRegex(@"(?:^| - )(?:(?<own>(?<n>\d{1,4}))(?:v\d)?(?= - |\. +\S)|(?<last>(?<n>\d{1,4}))(?:v\d)?(?= *(?:[\[\(]|$)))|" + Before + @"(?:e|ep[ ._-]?|episode[ ._-]*)(?<own>(?<n>\d{1,4}))(?:v\d)?" + After + @"|(?<!\d)(?<n>\d{1,4})(?!\d)", RegexOptions.IgnoreCase)]
+    private static partial Regex AnyNumber();
+
+    [GeneratedRegex(@"(?<!\d)\d{1,9}(?!\d)")]
+    private static partial Regex Run();
+
     [GeneratedRegex(@"(?<![\p{L}])(NCOP|NCED|creditless|textless)", RegexOptions.IgnoreCase)]
     private static partial Regex Credits();
 
@@ -111,13 +127,11 @@ public static partial class Rules
     /// <summary>Letters and digits only, without accents, so "Fire Fox" and "Firefox" are the same.</summary>
     public static string Squash(string? text) => string.Concat(Words(text));
 
-    public static List<string> Words(string? text)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            return [];
-        }
+    public static List<string> Words(string? text) => string.IsNullOrEmpty(text) ? [] : Word().Matches(Plain(text)).Select(m => m.Value).ToList();
 
+    // In small letters, without accents and apostrophes.
+    private static string Plain(string text)
+    {
         var plain = new StringBuilder(text.Length);
         foreach (var c in text.Replace("&", " and ", StringComparison.Ordinal).Normalize(NormalizationForm.FormD))
         {
@@ -127,14 +141,14 @@ public static partial class Rules
             }
         }
 
-        return Word().Matches(plain.ToString()).Select(m => m.Value).ToList();
+        return plain.ToString();
     }
 
     /// <summary>The part of a file or folder name that is the title: everything before the year or the release details.</summary>
     public static string CleanName(string name)
     {
         var spaced = YearFirst(name)?.Title ?? name.Replace('.', ' ').Replace('_', ' ');
-        string Cut(string s) => s[..TitleEnd(s)].Trim(' ', '-');
+        string Cut(string s) => string.Join(' ', s[..TitleEnd(s)].Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '-');
         return Cut(Group().Replace(spaced, string.Empty)) is var title && title.Any(char.IsLetter) ? title : Cut(spaced);
     }
 
@@ -267,12 +281,10 @@ public static partial class Rules
 
     private static int Whole(Match m, string name) => int.Parse(m.Groups[name].Value, CultureInfo.InvariantCulture);
 
-    /// <summary>The episode number in a name like "Show - 12 - Title".</summary>
-    public static int? NumberInFile(string file) => AfterNumber().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
-
     /// <summary>
     /// The season and episode a file has by its own name and folder, or by Jellyfin where they say nothing. Jellyfin can take
-    /// "Part 2" in a title for the number, or put every season's folder in season 1.
+    /// "Part 2" in a title for the number, "Show 1080p" for episode 1080, "Special.2012" for season 20, episode 12, or put
+    /// every season's folder in season 1. Null if nothing in the name is a number.
     /// </summary>
     public static (int Season, int Episode)? NumberOf(string path, int? season, int? episode)
     {
@@ -281,15 +293,56 @@ public static partial class Rules
             return code;
         }
 
-        if (episode is null)
+        if (episode is not { } shown)
         {
             return null;
         }
 
-        var own = SeasonInFolder(Path.GetFileName(Path.GetDirectoryName(path)) ?? string.Empty) ?? season ?? 1;
+        var folder = SeasonInFolder(Path.GetFileName(Path.GetDirectoryName(path)) ?? string.Empty);
+        var own = folder ?? season ?? 1;
         // "301 - Title" is season 3, episode 1.
-        var number = NumberInFile(path);
-        return (own, number is null || number == (own * 100) + episode ? episode.Value : number.Value);
+        bool IsJoined(int n) => n == ((season ?? own) * 100) + shown;
+        bool IsShown(int n) => n == shown || n == (own * 100) + shown || IsJoined(n);
+
+        var name = Group().Replace(Plain(Path.GetFileNameWithoutExtension(path)).Replace('_', ' '), string.Empty);
+        var after = AfterShow(name, path);
+        var bare = SeasonFirst().Replace(Unrelated().Replace(after, " "), m => Whole(m, "s") == own ? " " : m.Value).TrimStart(' ', '.', '-');
+        var found = AnyNumber().Matches(bare).Select((m, i) => (N: Whole(m, "n"), IsSure: m.Groups["own"].Success || (i == 0 && m.Groups["last"].Success), IsFirst: m.Index == 0)).ToList();
+        if (found.Count == 0 && after.Length < name.Length)
+        {
+            // "24 - Title" can also be the last episode of "24".
+            found = AnyNumber().Matches(name).Where(m => m.Groups["own"].Success).Select(m => (N: Whole(m, "n"), IsSure: true, IsFirst: true)).ToList();
+        }
+
+        var sure = found.Where(f => f.IsSure).ToList();
+        if ((sure.Count > 0 ? sure : found).Any(f => IsShown(f.N)))
+        {
+            return (own, shown);
+        }
+
+        // The number is not one that the name gives, so it was read from something else in there, or not from the name at all.
+        var all = Run().Matches(name).Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
+        own = folder ?? (all.Any(IsJoined) ? 1 : own);
+        return sure.Count > 0 ? (own, sure[0].N)
+            : !all.Any(n => IsShown(n) || (n > 999 && n / 10 == shown)) ? (own, shown)
+            : found.Count > 0 && found[0].IsFirst ? (own, found[0].N) : null;
+    }
+
+    // What follows the show's name, which can have a number of its own, such as "The 100".
+    private static string AfterShow(string name, string path)
+    {
+        var words = Word().Matches(name);
+        var home = Path.GetDirectoryName(path);
+        foreach (var folder in new[] { home, Path.GetDirectoryName(home) })
+        {
+            var show = Words(CleanName(Path.GetFileName(folder) ?? string.Empty));
+            if (show.Count > 0 && show.Count < words.Count && show.SequenceEqual(words.Take(show.Count).Select(w => w.Value)))
+            {
+                return name[(words[show.Count - 1].Index + words[show.Count - 1].Length)..];
+            }
+        }
+
+        return name;
     }
 
     /// <summary>

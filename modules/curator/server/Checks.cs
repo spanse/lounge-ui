@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Dto;
@@ -15,9 +16,10 @@ namespace Jellyfin.Plugin.Lounge.Curator;
 
 /// <summary>
 /// What a library should have, by the settings: the languages of the sound and the subtitles, any of which will do, the size
-/// below which a video is small, and whether age ratings matter because an account has an age limit.
+/// below which a video is small, and whether age ratings matter because an account has an age limit. Picked has the ids of
+/// each title whose match was chosen by hand.
 /// </summary>
-public record Wanted(Tongue[] Audio, Tongue[] Subtitles, int Lines = 720, bool Ratings = false);
+public record Wanted(Tongue[] Audio, Tongue[] Subtitles, int Lines = 720, bool Ratings = false, IReadOnlyDictionary<Guid, Dictionary<string, string>>? Picked = null);
 
 /// <summary>Reads the library once and runs every rule over it. It changes nothing.</summary>
 public partial class Checks(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, Guide guide, HostPaths paths, SourceChoice sources, Wanted wanted, ILogger logger, Action<string, int, int> progress, CancellationToken stop)
@@ -41,6 +43,9 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
 
     // How many numbers of a show are claimed by files that hold different episodes.
     private readonly Dictionary<Show, int> _misread = [];
+
+    // The number each file has by its own name, which most checks ask for again.
+    private readonly ConcurrentDictionary<Guid, (int Season, int Episode)?> _numbers = new();
     private readonly HashSet<Guid> _mismatched = [];
 
     // Titles that a rule could not deal with.
@@ -436,7 +441,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         }
 
         // Files without any number may be all of these episodes, or none.
-        if (have.Count == 0 && held.Count == 0 && real.Count(e => e.IndexNumber is null) > 2)
+        if (have.Count == 0 && held.Count == 0 && real.Count(e => Number(e) is null) > 2)
         {
             if (main is null)
             {
@@ -478,7 +483,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         }
 
         // Specials are numbered loosely, so a name match also counts as having it.
-        var names = show.Episodes.Where(e => e.ParentIndexNumber is null or 0 || e.IndexNumber is null).SelectMany(e => new[] { e.Name, Path.GetFileNameWithoutExtension(e.Path) }).Select(Squash).Where(n => n.Length > 0).ToList();
+        var names = show.Episodes.Where(e => e.ParentIndexNumber is null or 0 || !IsNumbered(e)).SelectMany(e => new[] { e.Name, Path.GetFileNameWithoutExtension(e.Path) }).Select(Squash).Where(n => n.Length > 0).ToList();
         var specials = aired.Where(Extra).Where(e => e.Season == 0 && !have.Contains((0, e.Number)) && !held.Contains((0, e.Number)) && !(Squash(e.Name) is { Length: > 5 } n && names.Any(x => x.Contains(n, StringComparison.Ordinal)))).ToList();
         if (show.Episodes.Count == 0)
         {
@@ -501,7 +506,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     }
 
     // The missing episodes that are probably in the file of the one before, as that is about twice as long as the others.
-    private static Dictionary<GuideEpisode, Episode> InLongFiles(List<Episode> real, List<GuideEpisode> missing, Func<GuideEpisode, (int Season, int Episode)> own)
+    private Dictionary<GuideEpisode, Episode> InLongFiles(List<Episode> real, List<GuideEpisode> missing, Func<GuideEpisode, (int Season, int Episode)> own)
     {
         var found = new Dictionary<GuideEpisode, Episode>();
         foreach (var season in real.Where(e => e.RunTimeTicks is > 0 && Number(e) is { Season: > 0 }).GroupBy(e => Number(e)!.Value.Season).Where(g => g.Count() > 2))
@@ -535,7 +540,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     }
 
     // Names that also count from the first season, such as "S02E01 - 021", say exactly which episode a file is.
-    private static Gaps? Straight(List<Episode> real, List<GuideEpisode> aired, HashSet<(int, int)> crowded)
+    private Gaps? Straight(List<Episode> real, List<GuideEpisode> aired, HashSet<(int, int)> crowded)
     {
         var regular = aired.Where(e => e.Season > 0).OrderBy(e => e.Season).ThenBy(e => e.Number).ToList();
         var counted = real.Select(e => AbsoluteInFile(e.Path)).OfType<int>().Where(n => n > 0 && n <= regular.Count).ToHashSet();
@@ -558,9 +563,26 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         return new Gaps(regular.Where(e => !held.Contains((e.Season, e.Number))).ToList(), unknown, true, e => (e.Season, e.Number));
     }
 
-    private static (int Season, int Episode)? Number(Episode e) => NumberOf(e.Path, e.ParentIndexNumber, e.IndexNumber);
+    private (int Season, int Episode)? Number(Episode e) => _numbers.GetOrAdd(e.Id, _ => NumberOf(e.Path, e.ParentIndexNumber, e.IndexNumber));
 
-    private static IEnumerable<(int Season, int Episode)> Numbers(Episode e)
+    // In "Show 301" the 3 is the season. Jellyfin shows such a file as episode 301, which it only is if there is one.
+    private void SplitNumbers(Show show)
+    {
+        var listed = (show.Guide?.Episodes ?? []).Select(e => (e.Season, e.Number)).ToHashSet();
+        foreach (var folder in show.Episodes.Where(e => CodeInFile(Path.GetFileName(e.Path)) is null).GroupBy(e => Path.GetDirectoryName(e.Path)))
+        {
+            var season = SeasonInFolder(Path.GetFileName(folder.Key) ?? string.Empty);
+            var files = folder.Select(e => (e.Id, Own: _numbers[e.Id] = NumberOf(e.Path, e.ParentIndexNumber, e.IndexNumber))).Where(f => f.Own is { Season: > 0 })
+                .Select(f => (f.Id, Own: f.Own!.Value, Split: (Season: f.Own.Value.Episode / 100, Episode: f.Own.Value.Episode % 100))).ToList();
+            if (files.Count > 0 && !files.Any(f => listed.Contains(f.Own)) && files.Count(f => listed.Contains(f.Split)) > files.Count * 0.8
+                && (season is null ? files.DistinctBy(f => f.Split.Season).Count() > 1 : files.All(f => f.Split.Season == season)))
+            {
+                files.ForEach(f => _numbers[f.Id] = f.Split);
+            }
+        }
+    }
+
+    private IEnumerable<(int Season, int Episode)> Numbers(Episode e)
     {
         if (Number(e) is not { } first)
         {
@@ -721,7 +743,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private bool CheckYears(Show show)
     {
         var main = show.Main;
-        if (!HasMatch(main) || main.ProductionYear is not { } shown || Years(Path.GetFileName(main.Path)).Length > 0)
+        if (!HasMatch(main) || IsPicked(main) || main.ProductionYear is not { } shown || Years(Path.GetFileName(main.Path)).Length > 0)
         {
             return false;
         }
@@ -779,7 +801,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         var homes = show.Seasons.ToDictionary(s => s.Id);
         var filed = show.Episodes.Where(e => !IsCredits(e.Path, e.RunTimeTicks) && homes.TryGetValue(e.SeasonId, out var s)
             // Specials are often kept with the season they belong to.
-            && (s.IndexNumber is null ? e.IndexNumber is not null : e.ParentIndexNumber is > 0 and var n && n != s.IndexNumber)).ToList();
+            && (s.IndexNumber is null ? IsNumbered(e) : e.ParentIndexNumber is > 0 and var n && n != s.IndexNumber)).ToList();
         if (filed.Count > 0)
         {
             var f = Of(show, filed);
@@ -812,7 +834,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
                 var name = ShownInFiles(show) ?? CleanName(folder);
                 Add(Kind.Match, s, "none", show.Episodes, new Finding { Named = Named(s)! with { Name = name }, Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
             }
-            else if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null, show.Guide?.Name) is { } other)
+            else if (!_otherYear.Contains(s.Id) && !IsPicked(s) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null, show.Guide?.Name) is { } other)
             {
                 // Shows are often stored under another name, so this is only a hint.
                 Add(Kind.Match, s, "name", [], new Finding { Unsure = true, Parts = [new Part("Shown as", Titled(s.Name, s.ProductionYear)), new Part("Folder", other.Name)], Links = Matched(s) });
@@ -833,7 +855,8 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             Add(Kind.Details, show, key, episodes.Count, f);
         }
 
-        var blank = show.Episodes.Where(e => string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
+        // Without a number, or with a wrong one, nothing can be found. Those are listed for that.
+        var blank = show.Episodes.Where(e => IsNumbered(e) && string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
         if (blank.Count > 0 && HasMatch(show.Main) && !_otherYear.Contains(show.Main.Id))
         {
             AddBare("about", blank);
@@ -874,7 +897,8 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             Add(Kind.Match, show, "seasons", moved.Count, new Finding { Parts = moved.Select(s => (s, Folder: SeasonInFolder(Path.GetFileName(s.Path))!.Value)).OrderBy(x => x.Folder).Select(x => new Part(SeasonName(x.Folder), $"shown as {x.s.IndexNumber}")).ToList(), Entries = moved.Select(s => new Entry(Path.GetFileName(s.Path), paths.Outside(s.Path))).ToList() });
         }
 
-        var bare = show.Seasons.Except(moved).Except(CheckSeasons(show)).Where(s => !s.HasImage(ImageType.Primary) && show.Episodes.Any(e => e.SeasonId == s.Id)).ToList();
+        // Not of a season that is only there because of a misread number, or for want of one.
+        var bare = show.Seasons.Except(moved).Except(CheckSeasons(show)).Where(s => s.IndexNumber is not null && !s.HasImage(ImageType.Primary) && show.Episodes.Any(e => e.SeasonId == s.Id && (e.IndexNumber is null || IsNumbered(e)))).ToList();
         if (bare.Count > 0)
         {
             Add(Kind.Artwork, show, "seasons", bare.Count, new Finding { Items = Ids(bare), Parts = bare.OrderBy(s => s.IndexNumber).Select(s => s.Name).Distinct().Select(n => new Part(n)).ToList(), Entries = bare.Select(s => new Entry(s.Name, s.Path is null ? null : paths.Outside(s.Path))).ToList() });
@@ -884,7 +908,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private static List<(string Key, GuideEpisode Episode)> Keys(Show show) => (show.Guide?.Episodes ?? []).Select(e => (Key: TitleKey(e.Name), Episode: e)).Where(e => e.Key.Length > 2).ToList();
 
     // A file named after the day it aired holds what aired that day.
-    private static Dictionary<Guid, List<GuideEpisode>> Held(Show show)
+    private Dictionary<Guid, List<GuideEpisode>> Held(Show show)
     {
         var titles = Keys(show);
         var days = (show.Guide?.Episodes ?? []).Where(e => e.Season > 0 && e.Aired is not null).ToLookup(e => e.Aired!.Value.Date);
@@ -895,12 +919,16 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private static string Codes(IEnumerable<GuideEpisode> l) => string.Join(", ", l.Select(o => $"S{o.Season:00}E{o.Number:00}"));
 
     // A single long file without a number in a series library is most likely a film.
-    private static Episode? IsFilm(Show show)
-        => show.Episodes is [{ IndexNumber: null, RunTimeTicks: > TimeSpan.TicksPerMinute * 60 } only] && CodeInFile(Path.GetFileName(only.Path)) is null && DayInFile(Path.GetFileName(only.Path)) is null ? only : null;
+    private Episode? IsFilm(Show show)
+        => show.Episodes is [{ RunTimeTicks: > TimeSpan.TicksPerMinute * 60 } only] && Number(only) is null && DayInFile(Path.GetFileName(only.Path)) is null ? only : null;
+
+    // Jellyfin has a number for it, and that is not something else in its name.
+    private bool IsNumbered(Episode e) => e.IndexNumber is not null && Number(e) is not null;
 
     // Compares each episode's title with the one in its file name, and finds files that claim the same number.
     private void CheckEpisodeTitles(Show show)
     {
+        SplitNumbers(show);
         var titled = show.Episodes.Select(e => (Episode: e, InFile: TitleInFile(e.Path))).Where(x => x.InFile is not null).ToList();
         var known = titled.Where(x => !string.IsNullOrEmpty(x.Episode.Overview)).ToList();
 
@@ -941,18 +969,20 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
 
         var clash = ByNumber(show).Where(g => g.DistinctBy(e => e.Path).Count() > 1 && !AreCopies(g) && !AreHalves(g)).SelectMany(g => g).ToList();
 
-        // Files whose own name or folder gives another number.
-        var other = show.Episodes.Where(e => e.IndexNumber is not null && !IsCredits(e.Path, e.RunTimeTicks)).Select(e => (Episode: e, Own: Number(e)!.Value)).Where(x => x.Own != (x.Episode.ParentIndexNumber ?? 1, x.Episode.IndexNumber!.Value)).OrderBy(x => x.Own).ToList();
+        // Files whose own name or folder gives another number, or none at all.
+        var film = IsFilm(show);
+        var other = show.Episodes.Where(e => e.IndexNumber is not null && e != film && !IsCredits(e.Path, e.RunTimeTicks)).Select(e => (Episode: e, Own: Number(e), Shown: (Season: e.ParentIndexNumber ?? 1, Episode: e.IndexNumber!.Value))).Where(x => x.Own != x.Shown).OrderBy(x => x.Own is null).ThenBy(x => x.Own).ToList();
         if (other.Count > 0)
         {
             var parts = new List<Part>();
-            foreach (var g in other.GroupBy(x => (x.Own.Season, Shown: x.Episode.ParentIndexNumber ?? 1)))
+            foreach (var g in other.GroupBy(x => (x.Own?.Season, Shown: x.Shown.Season)))
             {
-                parts.AddRange(g.Key.Season != g.Key.Shown ? [new Part(SeasonName(g.Key.Season), $"shown as {SeasonName(g.Key.Shown).ToLowerInvariant()}, {Plural(g.Count(), "file")}")]
-                    : g.Select(x => new Part($"S{x.Own.Season:00}E{x.Own.Episode:00}", $"shown as E{x.Episode.IndexNumber:00}")));
+                parts.AddRange(g.Key.Season is not { } own ? g.GroupBy(x => x.Shown).Select(n => new Part("No number", $"shown as S{n.Key.Season:00}E{n.Key.Episode:00}{(n.Count() > 1 ? $", {n.Count():N0} files" : string.Empty)}"))
+                    : own != g.Key.Shown ? [new Part(SeasonName(own), $"shown as {SeasonName(g.Key.Shown).ToLowerInvariant()}, {Plural(g.Count(), "file")}")]
+                    : g.Select(x => new Part($"S{own:00}E{x.Own!.Value.Episode:00}", $"shown as E{x.Shown.Episode:00}")));
             }
 
-            Add(Kind.Match, show, "misread", other.Count, new Finding { Total = show.Episodes.Count, Parts = parts, Entries = other.Select(x => new Entry(Path.GetFileName(x.Episode.Path), paths.Outside(x.Episode.Path), SeasonName(x.Own.Season))).ToList() });
+            Add(Kind.Match, show, "misread", other.Count, new Finding { Total = show.Episodes.Count, Parts = parts, Entries = other.Select(x => new Entry(Path.GetFileName(x.Episode.Path), paths.Outside(x.Episode.Path), x.Own is { } own ? SeasonName(own.Season) : "No number")).ToList() });
         }
 
         if (clash.Count > 0)
@@ -962,8 +992,8 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         }
     }
 
-    private static IEnumerable<IGrouping<(int, int), Episode>> ByNumber(Show show)
-        => show.Episodes.Where(e => e.IndexNumber is not null && !IsCredits(e.Path, e.RunTimeTicks)).GroupBy(e => Number(e)!.Value);
+    private IEnumerable<IGrouping<(int, int), Episode>> ByNumber(Show show)
+        => show.Episodes.Where(e => IsNumbered(e) && !IsCredits(e.Path, e.RunTimeTicks)).GroupBy(e => Number(e)!.Value);
 
     // Four or more files with one number were most likely misread, not copies.
     private static bool AreCopies(IEnumerable<Episode> l) => l.ToList() is var all && all.Count < 4 && all.All(a => all.All(b => a == b || SameEpisode(a.Path, b.Path)));
@@ -992,7 +1022,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         {
             // A folder with several films in it says nothing about this one.
             var folder = _folders[home].Count() == 1 && !_libraries.ContainsKey(home) ? Path.GetFileName(home) : null;
-            var why = FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, bare, folder, listing?.Title);
+            var why = IsPicked(film) ? null : FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, bare, folder, listing?.Title);
             var other = why is not null ? new Part("File name", why.Name)
                 : listing?.Year is { } year && film.ProductionYear is { } shown && Math.Abs(year - shown) > 1 ? new Part("TMDb match", Titled(listing.Title, year))
                 : null;
@@ -1341,18 +1371,18 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     {
         var l = episodes.ToList();
         var parts = SeasonsOf(show, l);
-        var loose = l.Count(e => e.IndexNumber is null);
+        var loose = l.Count(e => Number(e) is null);
         if (loose > 0 && parts.Count > 0)
         {
             parts.Add(new Part("No number", Plural(loose, "file")));
         }
 
-        return new Finding { Parts = parts, Total = show.Episodes.Count, Entries = l.OrderBy(e => e.ParentIndexNumber ?? 1).ThenBy(e => e.Path, StringComparer.Ordinal).Select(e => new Entry(Path.GetFileName(e.Path), paths.Outside(e.Path), e.IndexNumber is null ? "No number" : SeasonName(e.ParentIndexNumber ?? 1))).ToList() };
+        return new Finding { Parts = parts, Total = show.Episodes.Count, Entries = l.Select(e => (File: e, Season: Number(e)?.Season)).OrderBy(x => x.Season is null).ThenBy(x => x.Season).ThenBy(x => x.File.Path, StringComparer.Ordinal).Select(x => new Entry(Path.GetFileName(x.File.Path), paths.Outside(x.File.Path), x.Season is { } n ? SeasonName(n) : "No number")).ToList() };
     }
 
-    private static List<Part> SeasonsOf(Show show, IEnumerable<Episode> episodes)
+    private List<Part> SeasonsOf(Show show, IEnumerable<Episode> episodes)
     {
-        static IEnumerable<(int, int)> Of(IEnumerable<Episode> l) => l.Select(Number).OfType<(int, int)>();
+        IEnumerable<(int, int)> Of(IEnumerable<Episode> l) => l.Select(Number).OfType<(int, int)>();
         return Seasons(Of(episodes), Of(show.Episodes));
     }
 
@@ -1371,6 +1401,9 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
 
     // Any source of details will do, and plugins add more of them. The collection a film is in is no match for the film.
     private static bool HasMatch(BaseItem item) => item.ProviderIds.Any(i => i.Key != "TmdbCollection" && !string.IsNullOrWhiteSpace(i.Value));
+
+    // Someone chose this match, whatever the file is called.
+    private bool IsPicked(BaseItem item) => wanted.Picked?.GetValueOrDefault(item.Id)?.Any(p => item.ProviderIds.GetValueOrDefault(p.Key) == p.Value) == true;
 
     // One library's folder can be inside another's.
     private string? Root(string? path) => path is null ? null : _libraries.Keys.Where(r => Disk.Within(path, r)).MaxBy(r => r.Length);

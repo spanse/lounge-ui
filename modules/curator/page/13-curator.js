@@ -413,7 +413,7 @@ class Curator extends Component {
         h(
           'div',
           { class: 'l-topic' },
-          h('h2', null, name, h('span', { class: 'n' }, set.length.toLocaleString()), about && h('small', null, about)),
+          h('h2', null, h('b', null, name), h('span', { class: 'n' }, set.length.toLocaleString()), about && h('small', null, about)),
           !mixed && [
             set.length > 1 &&
               set.some((f) => f.Fetches) &&
@@ -446,7 +446,7 @@ class Curator extends Component {
       h(
         'section',
         { key: 'lists' },
-        h('div', { class: 'l-topic' }, h('h2', null, 'Hidden lists', h('span', { class: 'n' }, ids.length))),
+        h('div', { class: 'l-topic' }, h('h2', null, h('b', null, 'Hidden lists'), h('span', { class: 'n' }, ids.length))),
         h(
           'div',
           { class: 'list glass' },

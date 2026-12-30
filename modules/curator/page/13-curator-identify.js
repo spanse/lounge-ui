@@ -52,6 +52,8 @@ class Identify extends Component {
     try {
       // Answered once everything about it has been fetched, which takes a while for a long series.
       await send('POST', 'Items/RemoteSearch/Apply/' + f.ItemId, { replaceAllImages: true }, r);
+      // Then the name of the file is no longer held against this match.
+      send('POST', 'Lounge/Curator/Picked', { id: f.ItemId }).catch((e) => console.warn('Lounge could not keep that choice.', e));
       onUsed(f, name);
       if (!this.gone) onClose();
     } catch (e) {
@@ -71,11 +73,18 @@ class Identify extends Component {
         disabled: this.state.busy,
         onClick: () => this.setState({ picked: n }),
       },
-      // The full size of these is far more than is needed here.
       h(
         'span',
         { class: 'poster' },
-        r.ImageUrl && h('img', { src: r.ImageUrl.replace('/t/p/original/', '/t/p/w185/'), alt: '', loading: 'lazy', draggable: false }),
+        r.ImageUrl &&
+          h('img', {
+            // The full size is far more than is needed here.
+            src: r.ImageUrl.replace('/t/p/original/', '/t/p/w185/'),
+            alt: '',
+            loading: 'lazy',
+            draggable: false,
+            onError: (e) => (e.target.style.display = 'none'),
+          }),
       ),
       h(
         'span',

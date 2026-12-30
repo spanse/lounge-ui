@@ -65,7 +65,7 @@ public partial class Checks
 
                 // Two files with one match but unlike names are more likely a wrong match than two copies.
                 var film = files[0].Film;
-                var differ = files.Any(x => FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, Path.GetFileNameWithoutExtension(x.File.Path), null, _filmGuide.GetValueOrDefault(film.Id)?.Title) is not null);
+                var differ = files.Any(x => !IsPicked(x.Film) && FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, Path.GetFileNameWithoutExtension(x.File.Path), null, _filmGuide.GetValueOrDefault(film.Id)?.Title) is not null);
                 var group = differ ? "differ"
                     : same.Any(t => t.Count(v => files.Any(x => x.File.Id == v.Id)) > 1) ? "same"
                     : g.GroupBy(f => LibraryOf(f.Path)).Any(l => l.Count() > 1) ? "films"

@@ -403,6 +403,78 @@ public sealed class ChecksTests : IDisposable
     }
 
     [Fact]
+    public async Task Does_not_take_the_resolution_for_an_episode()
+    {
+        // Jellyfin found no details for it, as there is no such episode, and may have put it in no season.
+        var show = _library.Show("Slate", 4);
+        _library.Fill(show, (1, 4));
+        var loose = _library.Episode(show, 1, 1080, "Slate Interview 1080p.mkv");
+        _library.Seasons(show).Single().IndexNumber = null;
+        (loose.ParentIndexNumber, loose.Overview) = (null, string.Empty);
+        _library.Episode(show, 1, 4, "Slate Reunion 1080p.mkv").IndexNumber = 1080;
+        var report = await _library.Check();
+        Assert.Equal(["episodes-some", "match-misread"], report.Findings.Where(f => f.Group != "filed").Select(Name).Order());
+        var f = report.Findings.Single(f => f.Group == "misread");
+        Assert.Equal([new Part("No number", "shown as S01E1080, 2 files")], f.Parts);
+        Assert.Equal(["No number", "No number"], f.Entries.Select(e => e.Under));
+        Assert.Equal(3, report.Findings.SingleOrDefault(f => f.Group == "filed")?.Count);
+    }
+
+    [Fact]
+    public async Task Knows_a_film_among_series_with_a_year_in_its_name()
+    {
+        // Jellyfin takes 2012 for season 20, episode 12.
+        var show = _library.Show("Slate", 3);
+        _library.Episode(show, 20, 12, "Slate.2012.1080p.mkv", folder: ".").RunTimeTicks = TimeSpan.FromMinutes(100).Ticks;
+        _library.Seasons(show).Single().ImageInfos = [];
+        Assert.Equal(["match-film"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Lists_files_by_the_season_in_their_own_name()
+    {
+        var show = _library.Show("Slate", 2, 2);
+        _library.Fill(show);
+        var other = _library.Episode(show, 1, 1080, "Slate Interview 1080p.mkv");
+        foreach (var e in _library.Episodes(show).Where(e => e.ParentIndexNumber == 2).Append(other))
+        {
+            (_library.Streams(e)[0].Width, _library.Streams(e)[0].Height) = (640, 480);
+        }
+
+        var f = await Only(Kind.Quality);
+        Assert.Equal([new Part("Season 2", "All 2 episodes", true), new Part("No number", "1 file")], f.Parts);
+        Assert.Equal(["Season 2", "Season 2", "No number"], f.Entries.Select(e => e.Under));
+    }
+
+    [Fact]
+    public async Task Reads_numbers_that_begin_with_the_season()
+    {
+        var show = _library.Show("Slate", 4, 4);
+        foreach (var n in new[] { 201, 202, 204 })
+        {
+            _library.Episode(show, 2, n, $"Slate {n}.mkv");
+        }
+
+        var report = await _library.Check();
+        Assert.Equal([new Part("Season 1", "All 4 episodes", true), new Part("Season 2", "Episode 3")], report.Findings.Single(f => f.Kind == Kind.Episodes).Parts);
+        var f = report.Findings.Single(f => f.Kind == Kind.Match);
+        Assert.Equal(("match-misread", 3), (Name(f), f.Count));
+        Assert.Equal(new Part("S02E01", "shown as E201"), f.Parts[0]);
+    }
+
+    [Fact]
+    public async Task Leaves_an_episode_whose_number_is_that_high()
+    {
+        var show = _library.Show("Slate", 120);
+        for (var n = 101; n < 120; n++)
+        {
+            _library.Episode(show, 1, n, $"Slate {n}.mkv");
+        }
+
+        Assert.Equal(["episodes-some"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
     public async Task Takes_two_folders_of_a_series_as_one()
     {
         // Also when each is known by an id from elsewhere, as long as one has both.
@@ -418,6 +490,40 @@ public sealed class ChecksTests : IDisposable
         Set(_library, _library.Film("Amber"), ("Amber Returns", new DateTime(2022, 1, 1)));
         _library.Film("Cobalt", 2021, "Films/Amber Returns (2022)/Amber Returns (2022).mkv");
         Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Films);
+    }
+
+    [Theory]
+    [InlineData("match-name")]
+    [InlineData("match-length")]
+    [InlineData("duplicates-differ")]
+    public async Task Does_not_question_a_match_that_was_chosen_by_hand(string problem)
+    {
+        _problems[problem](_library);
+        foreach (var film in _library.Films)
+        {
+            _library.Picked[film.Id] = new() { ["Tmdb"] = film.ProviderIds["Tmdb"] };
+        }
+
+        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Match || f.Group == "differ");
+
+        // Until it has another one.
+        foreach (var film in _library.Films)
+        {
+            _library.Picked[film.Id] = new() { ["Tmdb"] = "12345" };
+        }
+
+        Assert.Contains((await _library.Check()).Findings, f => Name(f) == problem);
+    }
+
+    [Fact]
+    public async Task Does_not_question_a_series_that_was_chosen_by_hand()
+    {
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        show.Name = _library.Tmdb.Shows[Library.Id(show)].Name = "Copper Canyon";
+        Assert.Equal(["match-name"], (await _library.Check()).Findings.Select(Name));
+        _library.Picked[show.Id] = new() { ["Tmdb"] = show.ProviderIds["Tmdb"] };
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
     }
 
     [Fact]

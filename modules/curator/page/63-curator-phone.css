@@ -73,6 +73,9 @@
   flex-wrap: wrap;
   margin-bottom: 6px;
 }
+#lounge .l-phone .l-topic b {
+  max-width: calc(100% - 50px);
+}
 #lounge .l-phone .l-topic small {
   width: 100%;
   margin: 2px 0 0;

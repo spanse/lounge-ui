@@ -31,8 +31,8 @@ public class Choice
 }
 
 /// <summary>
-/// Runs the checks in the background, keeps the last result, and remembers what has been hidden and seen. On request it has
-/// Jellyfin look up or read again what a finding is about.
+/// Runs the checks in the background, keeps the last result, and remembers what has been hidden, seen and matched by hand. On
+/// request it has Jellyfin look up or read again what a finding is about.
 /// </summary>
 public sealed class CuratorService : IDisposable
 {
@@ -58,6 +58,9 @@ public sealed class CuratorService : IDisposable
 
     // When each administrator last looked.
     private readonly Dictionary<Guid, DateTime> _looked;
+
+    // The ids each title had right after its match was chosen by hand.
+    private readonly Dictionary<Guid, Dictionary<string, string>> _picked;
     private CancellationTokenSource _check = new();
     private Report? _report;
     private Report? _last;
@@ -87,6 +90,7 @@ public sealed class CuratorService : IDisposable
         _report = _last is not null && _last.Version == Report.Current ? _last : null;
         _hidden = Read<HashSet<string>>("hidden.json") ?? [];
         _looked = Read<Dictionary<Guid, DateTime>>("looked.json") ?? [];
+        _picked = Read<Dictionary<Guid, Dictionary<string, string>>>("picked.json") ?? [];
         library.ItemAdded += OnChange;
         library.ItemUpdated += OnChange;
         library.ItemRemoved += OnChange;
@@ -242,6 +246,19 @@ public sealed class CuratorService : IDisposable
             {
                 _edition = Edition();
                 Write("hidden.json", _hidden);
+            }
+        }
+    }
+
+    /// <summary>Remembers that a title's match was chosen by hand. Another name on its file then says nothing, until it gets another match.</summary>
+    public void Pick(Guid id)
+    {
+        if (_library.GetItemById(id) is { } item)
+        {
+            lock (_lock)
+            {
+                _picked[id] = item.ProviderIds.Where(p => p.Key != "TmdbCollection").ToDictionary();
+                Keep("picked.json", _picked);
             }
         }
     }
@@ -409,7 +426,13 @@ public sealed class CuratorService : IDisposable
         {
             var settings = Plugin.Instance!.Configuration;
             _guide.Fresh = fresh;
-            var wanted = new Wanted(Tongues(settings.AudioLanguages), Tongues(settings.SubtitleLanguages), settings.LowResolution, _users.GetUsers().Any(u => u.MaxParentalRatingScore is not null));
+            Dictionary<Guid, Dictionary<string, string>> picked;
+            lock (_lock)
+            {
+                picked = new(_picked);
+            }
+
+            var wanted = new Wanted(Tongues(settings.AudioLanguages), Tongues(settings.SubtitleLanguages), settings.LowResolution, _users.GetUsers().Any(u => u.MaxParentalRatingScore is not null), picked);
             var checks = new Checks(_library, _media, _languages, _guide, new HostPaths(settings.HostPaths), new SourceChoice(settings), wanted, _logger, (step, done, total) => _progress = (step, done, total), stop);
             var report = await checks.Run().ConfigureAwait(false);
             whole = true;

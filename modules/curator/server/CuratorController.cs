@@ -69,6 +69,15 @@ public class CuratorController(CuratorService curator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult Scan([FromQuery] string key) => curator.Scan(key) ? NoContent() : NotFound();
 
+    /// <summary>Told after a match was chosen by hand, which Jellyfin itself does not keep.</summary>
+    [HttpPost("Picked")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public ActionResult Picked([FromQuery] Guid id)
+    {
+        curator.Pick(id);
+        return NoContent();
+    }
+
     [HttpGet("Languages")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<object> Languages() => Ok(curator.Languages());
