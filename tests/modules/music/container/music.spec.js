@@ -65,7 +65,7 @@ const deck = (lounge) => lounge.root.locator('.l-deck');
 const playing = (lounge) => deck(lounge).locator('.l-what b');
 const song = (lounge, name) => lounge.root.locator('.l-song', { hasText: name });
 const press = (lounge, name) => deck(lounge).getByRole('button', { name, exact: true }).click();
-const rows = (lounge) => lounge.root.locator('.l-rows .l-song b');
+const rows = (lounge) => lounge.root.locator('.l-queue-rows .l-song b');
 const titled = (lounge) => rows(lounge).evaluateAll((all) => all.map((el) => el.textContent));
 const hears = async (lounge, name) => {
   await expect(playing(lounge)).toHaveText(name, { timeout: 20000 });
@@ -203,7 +203,7 @@ test('plays a song as often in a row as it is in the queue', async ({ lounge, pa
   }
   await queue(lounge);
   await expect(rows(lounge)).toHaveText(['Bob Two 1', 'Bob Two 1', 'Bob Two 1', 'Bob Two 2', 'Bob Two 3', 'Bob Two 4']);
-  const all = lounge.root.locator('.l-rows .l-song');
+  const all = lounge.root.locator('.l-queue-rows .l-song');
   // The first time Jellyfin's player is given the new queue, and after that it goes on by itself.
   for (const [n, name] of [
     [1, 'Bob Two 1'],

@@ -47,6 +47,7 @@ tests/
 | [unit/lists.test.mjs](core/unit/lists.test.mjs) | Sorting, searching, and what each part of the menu lists |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
+| [unit/names.test.mjs](core/unit/names.test.mjs) | No two modules give the same class a look, as both would get it |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
 | [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, letters, and Back |
 | [container/controls.spec.js](core/container/controls.spec.js) | Buttons, sliders and scroll bars: size, look, and an answer to every use |

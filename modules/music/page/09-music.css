@@ -477,7 +477,7 @@
   left: auto;
   right: 0;
 }
-#lounge .l-rows {
+#lounge .l-queue-rows {
   position: relative;
   flex: 1;
   min-height: 0;
