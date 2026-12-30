@@ -19,6 +19,7 @@
 - **A season has a menu of its own**, behind the three dots beside its button. It marks every episode as watched or not, shuffles the season, downloads it, or adds it to a playlist. **Put back as it was** undoes a mark, with what was watched when and where each episode was stopped. The list of seasons says how far each one is.
 - **An opened episode can become a favourite, or be added to a playlist**, under its own **More...**
 - Marking an episode as watched no longer moves the row of episodes.
+- A menu near the right edge of a title's page no longer makes the page scroll sideways.
 - **Collections can be renamed and deleted**, behind the three dots at the top of a collection. What is in one stays in the library.
 - **A playlist says who can see it**, everyone on the server or only its owner, and that can be changed behind its three dots. A new playlist is only seen by whoever makes it, as on Jellyfin's own page. Those made in Lounge could be seen by everyone before.
 - **Open in Jellyfin** leads from a film, series, episode, collection or playlist to Jellyfin's own page about it, for whatever Lounge does not have. It is under **More...**, and behind the three dots of a collection or playlist.

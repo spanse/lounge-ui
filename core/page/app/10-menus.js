@@ -122,11 +122,15 @@ class Menu extends Component {
       pop.style.top = Math.max(least, Math.min(box.top, most - pop.offsetHeight)) + 'px';
       return;
     }
-    // It is still growing as it opens, so this goes by the size that it will have.
-    const over = box.left + pop.offsetLeft + pop.offsetWidth - (window.innerWidth - 16),
+    // The page of a title scrolls, and a menu that went past its edge would make it scroll sideways too.
+    const page = this.box.current.closest('.title'),
+      edge = page ? page.getBoundingClientRect().left + page.clientWidth : window.innerWidth - 16,
+      // It is still growing as it opens, so this goes by the size that it will have.
+      over = box.left + pop.offsetLeft + pop.offsetWidth - edge,
       room = this.props.up ? box.top - 22 : window.innerHeight - box.top - pop.offsetTop - 16;
     if (over > 0) pop.style.marginLeft = -over + 'px';
-    pop.style.maxHeight = Math.max(140, Math.min(this.props.tall ? 760 : 320, room)) + 'px';
+    // Seven rows, or as many as fit.
+    pop.style.maxHeight = Math.max(140, Math.min(this.props.tall ? 760 : 344, room)) + 'px';
   }
   flip() {
     if (this.state.on) {

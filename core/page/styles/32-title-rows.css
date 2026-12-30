@@ -230,7 +230,7 @@
     gap: 0 28px;
   }
 }
-@media (max-width: 1320px) {
+@media (max-width: 1340px) {
   #lounge .title {
     grid-template-columns: 210px minmax(0, 1fr);
     gap: 0 20px;

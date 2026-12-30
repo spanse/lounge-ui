@@ -1,6 +1,6 @@
 // A title's own page: what can be done with a film, a series and an episode.
 import { ADMIN, call, must, signIn } from '../../support/server.js';
-import { expect, test } from '../../support/page.js';
+import { expect, test, withBar } from '../../support/page.js';
 import { change, data, library, longStory, muchToSay, watchPage } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
@@ -183,6 +183,23 @@ test('adds a film to a new playlist', async ({ lounge }) => {
   expect(made).toHaveLength(1);
   expect((await must(`/Playlists/${made[0].Id}/Items?userId=${id}`, { token })).Items.map((i) => i.Name)).toEqual(['Amber (2020)']);
   await call('/Items/' + made[0].Id, { token, method: 'DELETE' });
+});
+
+test('a menu at the edge does not make the page scroll sideways', async ({ lounge, page }) => {
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await lounge.open();
+  await lounge.openTitle('Amber');
+  await withBar(page);
+  await lounge.root.locator('.title .panel > .acts').getByRole('button', { name: 'More...' }).click();
+  await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+  const menu = lounge.root.locator('.title .pop');
+  await expect(menu).toBeVisible();
+  for (const width of [1366, 1345, 1300, 1280, 1245]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await lounge.root.locator('.title').evaluate((el) => el.scrollWidth - el.clientWidth), 'in a window of ' + width).toBe(0);
+    // Nor is there anything to scroll to in the menu.
+    expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  }
 });
 
 test('asks before it deletes anything', async ({ lounge }) => {

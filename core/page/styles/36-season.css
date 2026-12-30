@@ -73,7 +73,7 @@
   background: var(--pill);
 }
 /* With the tray open, everything in the row of a series still has its own place. What is in it gets smaller in a narrower window. */
-@media (max-width: 1680px) {
+@media (max-width: 1799px) {
   #lounge .tabs .l-name {
     display: none;
   }
@@ -81,7 +81,7 @@
     padding-left: 6px;
   }
 }
-@media (max-width: 1599px) {
+@media (max-width: 1640px) {
   #lounge .tabs .l-tray {
     --lid: 80px;
   }
@@ -98,31 +98,39 @@
     font-size: 16px;
   }
 }
-@media (max-width: 1400px) {
+@media (max-width: 1420px) {
   #lounge .tabs .l-tray {
-    --lid: 72px;
+    --lid: 70px;
+  }
+  #lounge .tabs .l-tray.open,
+  #lounge .tabs .l-tray.shut {
+    padding-right: 5px;
   }
   #lounge .tabs .l-tray .l-open {
-    width: 72px;
+    width: 70px;
   }
   #lounge .l-tab {
     margin-right: 6px;
-    padding: 0 12px;
+    padding: 0 11px;
   }
   #lounge .tabs .l-tray .l-tab {
-    padding: 0 8px;
+    padding: 0 7px;
   }
   #lounge .app:not(.l-phone) .tabs .pick.l-strong {
-    padding: 0 12px 0 16px;
+    padding: 0 10px 0 14px;
+    font-size: 17px;
+  }
+  #lounge .app:not(.l-phone) .tabs .pick.l-strong svg {
+    margin-left: 5px;
   }
   #lounge .app:not(.l-phone) .l-season .round {
     width: 44px;
     height: 44px;
-    margin-left: 6px;
+    margin-left: 4px;
   }
 }
 /* Two rows: the season above the tabs, and in the smallest windows beside the first of them. */
-@media (max-width: 1270px) {
+@media (max-width: 1279px) {
   #lounge .tabs {
     flex-wrap: wrap;
     align-content: space-between;
@@ -139,7 +147,7 @@
     left: 0;
   }
 }
-@media (max-width: 1084px) {
+@media (max-width: 1110px) {
   #lounge .app:not(.l-phone) .tabs::after {
     content: '';
     width: 100%;

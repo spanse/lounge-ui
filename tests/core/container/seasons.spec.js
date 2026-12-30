@@ -2,7 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, must, signIn } from '../../support/server.js';
 import { change, data, library } from '../../support/library.js';
-import { expect, test } from '../../support/page.js';
+import { expect, test, withBar } from '../../support/page.js';
 
 test.use({ choices: { view: 'Grid' } });
 const more = (lounge) => lounge.root.getByRole('button', { name: 'More for this season' });
@@ -202,6 +202,7 @@ test.describe('with ticks in the list of seasons', () => {
 test('nothing in the row of a series lies over anything else, however wide the window is', async ({ lounge, page }) => {
   await lounge.open();
   await lounge.openTitle('Slate');
+  await withBar(page);
   await lounge.root.locator('.tabs').getByRole('button', { name: 'More...' }).click();
   const all = lounge.root.locator('.title .tabs').locator('.l-tab, .l-open, .pick, .round');
   await expect(all).toHaveCount(8);
@@ -214,6 +215,7 @@ test('nothing in the row of a series lies over anything else, however wide the w
         const r = a.getBoundingClientRect();
         return [
           r.right > edge && name(a) + ' leaves the panel',
+          a.matches('.pick') && a.firstChild.scrollWidth > a.firstChild.clientWidth && name(a) + ' is cut',
           r.bottom > section + 4 && name(a) + ' is under the episodes',
           ...buttons.slice(i + 1).map((b) => {
             const q = b.getBoundingClientRect();
@@ -226,7 +228,7 @@ test('nothing in the row of a series lies over anything else, however wide the w
         ].filter(Boolean);
       });
     });
-  for (const width of [1010, 1024, 1085, 1100, 1241, 1271, 1280, 1301, 1321, 1366, 1401, 1481, 1541, 1600, 1681, 1920]) {
+  for (const width of [1010, 1024, 1110, 1111, 1200, 1279, 1280, 1340, 1341, 1366, 1420, 1421, 1541, 1600, 1640, 1641, 1799, 1800, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await crowded(), 'in a window of ' + width).toEqual([]);
   }
