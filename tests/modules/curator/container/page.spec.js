@@ -263,8 +263,10 @@ test.describe('on a phone', () => {
       lounge.root.locator('.finds *, .main > .bar *, .l-box, .l-box *').evaluateAll((all) =>
         all
           .filter((el) => {
-            const box = el.getBoundingClientRect();
-            return box.right > innerWidth + 1 || (el.matches('button, a') && box.height && box.height < 40);
+            const box = el.getBoundingClientRect(),
+              row = el.closest('.found'),
+              edge = row ? row.getBoundingClientRect().right : innerWidth;
+            return box.right > edge + 1 || (el.matches('button, a') && box.height && box.height < 40);
           })
           .map((el) => el.className + ' ' + el.textContent.slice(0, 30)),
       );

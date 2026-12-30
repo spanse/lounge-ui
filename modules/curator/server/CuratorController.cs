@@ -78,9 +78,10 @@ public class CuratorController(CuratorService curator) : ControllerBase
         return NoContent();
     }
 
-    [HttpGet("Languages")]
+    /// <summary>What the options can choose from.</summary>
+    [HttpGet("Choices")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult<object> Languages() => Ok(curator.Languages());
+    public ActionResult<object> Choices() => new { Languages = curator.Languages(), Libraries = curator.Libraries() };
 
     [HttpPost("Settings")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

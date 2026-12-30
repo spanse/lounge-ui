@@ -16,18 +16,26 @@ namespace Jellyfin.Plugin.Lounge.Curator;
 
 /// <summary>
 /// What a library should have, by the settings: the languages of the sound and the subtitles, any of which will do, the size
-/// below which a video is small, and whether age ratings matter because an account has an age limit. Picked has the ids of
-/// each title whose match was chosen by hand.
+/// below which a video is small, whether age ratings matter because an account has an age limit, and which language the
+/// server fetches details in. Picked has the ids of each title whose match was chosen by hand, and Unchecked the libraries to
+/// leave out.
 /// </summary>
-public record Wanted(Tongue[] Audio, Tongue[] Subtitles, int Lines = 720, bool Ratings = false, IReadOnlyDictionary<Guid, Dictionary<string, string>>? Picked = null);
+public record Wanted(Tongue[] Audio, Tongue[] Subtitles, int Lines = 720, bool Ratings = false, string? Details = null, IReadOnlyDictionary<Guid, Dictionary<string, string>>? Picked = null, string[]? Unchecked = null);
 
 /// <summary>Reads the library once and runs every rule over it. It changes nothing.</summary>
 public partial class Checks(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, Guide guide, HostPaths paths, SourceChoice sources, Wanted wanted, ILogger logger, Action<string, int, int> progress, CancellationToken stop)
 {
     private readonly Report _report = new() { At = DateTime.UtcNow, Version = Report.Current, Audio = wanted.Audio.Select(t => t.Name).ToArray(), Subtitles = wanted.Subtitles.Select(t => t.Name).ToArray(), Lines = wanted.Lines };
 
-    // Each library by the folders it is in.
+    // Each library by the folders it is in, and the folders of those that are not checked.
     private readonly Dictionary<string, VirtualFolderInfo> _libraries = new(Disk.Paths);
+    private readonly HashSet<string> _outside = new(Disk.Paths);
+
+    // The films in those, by their ids on TMDb.
+    private int[] _elsewhere = [];
+
+    // What Jellyfin was told to leave as it is.
+    private HashSet<Guid> _locked = [];
     private readonly Dictionary<Guid, IReadOnlyList<MediaStream>> _streams = [];
 
     // The other files that Jellyfin shows as versions of a title.
@@ -35,6 +43,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private readonly List<Show> _shows = [];
     private List<Movie> _films = [];
     private Dictionary<Guid, GuideFilm> _filmGuide = [];
+
     // The films in each folder.
     private ILookup<string, Movie>? _folders;
 
@@ -87,6 +96,10 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         public string Name => Main.Name;
     }
 
+    /// <summary>The libraries there are rules for: those with films and series that are not turned off.</summary>
+    public static IEnumerable<VirtualFolderInfo> Checkable(ILibraryManager library)
+        => library.GetVirtualFolders().Where(f => f.CollectionType is null or CollectionTypeOptions.movies or CollectionTypeOptions.tvshows or CollectionTypeOptions.mixed && f.LibraryOptions?.Enabled != false);
+
     /// <summary>Gets a value indicating whether a library scan began while the library was being read. Then much looks missing that is not.</summary>
     public bool Halfway { get; private set; }
 
@@ -124,7 +137,6 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             }).ConfigureAwait(false);
         }
 
-        await CheckFilmSets().ConfigureAwait(false);
         foreach (var film in _films)
         {
             await Try(film, () =>
@@ -134,6 +146,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             }).ConfigureAwait(false);
         }
 
+        await CheckFilmSets().ConfigureAwait(false);
         await CheckFilmCopies().ConfigureAwait(false);
         await CheckTracks().ConfigureAwait(false);
         AddNotes();
@@ -168,16 +181,16 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     /* --------------------------------------------------------------- reading */
     private void ReadLibrary()
     {
-        foreach (var f in library.GetVirtualFolders())
+        var mine = Checkable(library).Where(f => wanted.Unchecked?.Contains(f.ItemId) != true).ToList();
+        foreach (var f in mine)
         {
-            if (f.CollectionType is null or CollectionTypeOptions.movies or CollectionTypeOptions.tvshows or CollectionTypeOptions.mixed)
+            foreach (var l in f.Locations)
             {
-                foreach (var l in f.Locations)
-                {
-                    _libraries[Path.TrimEndingDirectorySeparator(l)] = f;
-                }
+                _libraries[Path.TrimEndingDirectorySeparator(l)] = f;
             }
         }
+
+        _outside.UnionWith(library.GetVirtualFolders().SelectMany(f => f.Locations).Select(Path.TrimEndingDirectorySeparator).Where(l => !_libraries.ContainsKey(l)));
 
         // Seasons without a folder of their own have no path.
         List<T> All<T>(BaseItemKind kind)
@@ -188,7 +201,9 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             where T : BaseItem
             => library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [kind], Recursive = true, IsVirtualItem = false, GroupByPresentationUniqueKey = false, DtoOptions = new DtoOptions(true) }).OfType<T>().DistinctBy(i => i.Id).ToList();
 
-        _films = ReadVersions(All<Movie>(BaseItemKind.Movie));
+        var films = Every<Movie>(BaseItemKind.Movie).ToLookup(f => Root(f.Path) is not null);
+        _films = ReadVersions(films[true].ToList());
+        _elsewhere = films[false].Select(f => int.TryParse(Id(f, "Tmdb"), CultureInfo.InvariantCulture, out var id) ? id : 0).ToArray();
         var episodes = ReadVersions(All<Episode>(BaseItemKind.Episode)).ToLookup(e => e.SeriesId);
         var seasons = Every<Season>(BaseItemKind.Season).ToLookup(s => s.SeriesId);
         var series = All<Series>(BaseItemKind.Series);
@@ -201,6 +216,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             _shows.Add(new Show { Main = parts[0], Parts = parts, Episodes = parts.SelectMany(s => episodes[s.Id]).ToList(), Seasons = parts.SelectMany(s => seasons[s.Id]).ToList() });
         }
 
+        _locked = _films.Concat<BaseItem>(series).Concat(_shows.SelectMany(s => s.Episodes)).Where(i => i.IsLocked).Select(i => i.Id).ToHashSet();
         var all = _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).SelectMany(Versions).DistinctBy(v => v.Id).ToList();
         for (var i = 0; i < all.Count; i++)
         {
@@ -260,7 +276,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         }
 
         // Jellyfin itself says what it was told to leave out.
-        var disk = new Disk(_libraries.Keys, (path, folder) => library.IgnoreFile(new FileSystemMetadata { Exists = true, FullName = path, Name = Path.GetFileName(path), Extension = Path.GetExtension(path), IsDirectory = folder }, null!));
+        var disk = new Disk([.. _libraries.Keys, .. _outside], (path, folder) => library.IgnoreFile(new FileSystemMetadata { Exists = true, FullName = path, Name = Path.GetFileName(path), Extension = Path.GetExtension(path), IsDirectory = folder }, null!));
         var n = 0;
         foreach (var root in _libraries.Keys)
         {
@@ -598,8 +614,12 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
 
     private async Task CheckFilmSets()
     {
-        var mine = _films.Select(f => (Film: f, Tmdb: int.TryParse(Id(f, "Tmdb"), CultureInfo.InvariantCulture, out var id) ? id : (int?)null)).ToList();
-        var have = mine.Where(f => f.Tmdb is not null).Select(f => f.Tmdb!.Value).ToHashSet();
+        // A film that is certainly something else says nothing about what is missing.
+        var wrong = _report.Findings.Where(f => f.Kind == Kind.Match && !f.Unsure).Select(f => f.ItemId).ToHashSet();
+        var films = _films.Where(f => !wrong.Contains(f.Id.ToString("N"))).ToList();
+        var mine = films.Select(f => (Film: f, Tmdb: int.TryParse(Id(f, "Tmdb"), CultureInfo.InvariantCulture, out var id) ? id : (int?)null)).ToList();
+        var ids = mine.Select(f => f.Tmdb).OfType<int>().ToHashSet();
+        var have = ids.Concat(_elsewhere).ToHashSet();
 
         // Films whose series an earlier source had, and every film those sources listed.
         var done = new HashSet<Guid>();
@@ -609,7 +629,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             var sets = new List<(string Key, GuideSet Set, List<Movie> Films)>();
             if (source == SourceChoice.Tmdb)
             {
-                foreach (var g in _films.Where(f => _filmGuide.GetValueOrDefault(f.Id)?.SetId is not null).GroupBy(f => _filmGuide[f.Id].SetId!.Value))
+                foreach (var g in films.Where(f => _filmGuide.GetValueOrDefault(f.Id)?.SetId is not null).GroupBy(f => _filmGuide[f.Id].SetId!.Value))
                 {
                     if (await guide.Set(g.Key, stop).ConfigureAwait(false) is { } set)
                     {
@@ -619,24 +639,24 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             }
             else
             {
-                foreach (var set in source == SourceChoice.Wikidata ? await guide.Wikidata(have, stop).ConfigureAwait(false) : await guide.AnimeFilms(have, stop).ConfigureAwait(false))
+                foreach (var set in source == SourceChoice.Wikidata ? await guide.Wikidata(ids, stop).ConfigureAwait(false) : await guide.AnimeFilms(ids, stop).ConfigureAwait(false))
                 {
-                    var ids = set.Parts.Select(p => p.Id).ToHashSet();
+                    var parts = set.Parts.Select(p => p.Id).ToHashSet();
                     var name = set.Url![(set.Url!.LastIndexOf('/') + 1)..];
-                    sets.Add((source == SourceChoice.Wikidata ? name : source + name, set, mine.Where(f => f.Tmdb is { } id && ids.Contains(id)).Select(f => f.Film).ToList()));
+                    sets.Add((source == SourceChoice.Wikidata ? name : source + name, set, mine.Where(f => f.Tmdb is { } id && parts.Contains(id)).Select(f => f.Film).ToList()));
                 }
             }
 
             // The smallest first, as a film can be in a series and in the franchise around it. Each film is told of once.
             var told = new HashSet<int>();
-            foreach (var (key, set, films) in sets.OrderBy(s => s.Set.Parts.Count))
+            foreach (var (key, set, held) in sets.OrderBy(s => s.Set.Parts.Count))
             {
-                if (films.Count == 0 || (!sources.All && films.All(f => done.Contains(f.Id))))
+                if (held.Count == 0 || (!sources.All && held.All(f => done.Contains(f.Id))))
                 {
                     continue;
                 }
 
-                CheckFilmSet(key, set, films, have, p => !listed.Contains(p.Id) && told.Add(p.Id));
+                CheckFilmSet(key, set, held, have, p => !listed.Contains(p.Id) && told.Add(p.Id));
             }
 
             done.UnionWith(sets.Where(s => s.Set.Parts.Count > 1).SelectMany(s => s.Films).Select(f => f.Id));
@@ -855,8 +875,20 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             Add(Kind.Details, show, key, episodes.Count, f);
         }
 
+        // Added before their titles were known, and not looked up again since.
+        var called = (show.Guide?.Episodes ?? []).DistinctBy(e => (e.Season, e.Number)).ToDictionary(e => (e.Season, e.Number), e => e.Name);
+        var early = show.Episodes.Where(e => IsPlaceholder(e.Name) && IsNumbered(e) && called.GetValueOrDefault(Number(e)!.Value) is { Length: > 0 } title && !IsPlaceholder(title)).ToList();
+        if (early.Count > 0 && IsInEnglish(show.Main) && HasMatch(show.Main) && !_mismatched.Contains(show.Main.Id))
+        {
+            AddBare("placeholder", early);
+        }
+        else
+        {
+            early.Clear();
+        }
+
         // Without a number, or with a wrong one, nothing can be found. Those are listed for that.
-        var blank = show.Episodes.Where(e => IsNumbered(e) && string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
+        var blank = show.Episodes.Except(early).Where(e => IsNumbered(e) && string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
         if (blank.Count > 0 && HasMatch(show.Main) && !_otherYear.Contains(show.Main.Id))
         {
             AddBare("about", blank);
@@ -866,6 +898,16 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         if (unnamed.Count > 0 && HasMatch(show.Main))
         {
             AddBare("filename", unnamed);
+        }
+
+        // The files of a season that has not begun are of something else, or have the wrong number.
+        var ahead = (show.Guide?.Episodes ?? []).Where(e => e.Season > 0).GroupBy(e => e.Season).Select(g => (Season: g.Key, First: g.Min(e => e.Aired))).Where(s => IsAhead(s.First)).ToDictionary(s => s.Season, s => s.First);
+        var unaired = show.Episodes.Where(e => Number(e) is { } n && ahead.ContainsKey(n.Season)).ToList();
+        if (unaired.Count > 0 && !_mismatched.Contains(show.Main.Id))
+        {
+            var f = Of(show, unaired);
+            f.Parts = unaired.Select(e => Number(e)!.Value.Season).Distinct().Order().Select(n => new Part(SeasonName(n), Date: ahead[n])).ToList();
+            Add(Kind.Match, show, "early", unaired.Count, f);
         }
 
         var credits = show.Episodes.Where(e => IsCredits(e.Path, e.RunTimeTicks)).ToList();
@@ -904,6 +946,13 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             Add(Kind.Artwork, show, "seasons", bare.Count, new Finding { Items = Ids(bare), Parts = bare.OrderBy(s => s.IndexNumber).Select(s => s.Name).Distinct().Select(n => new Part(n)).ToList(), Entries = bare.Select(s => new Entry(s.Name, s.Path is null ? null : paths.Outside(s.Path))).ToList() });
         }
     }
+
+    // Not a matter of a few days, by which some countries are earlier than others.
+    private static bool IsAhead(DateTime? released) => released > DateTime.UtcNow.Date.AddDays(7);
+
+    // Whether Jellyfin fetches the details of a title in English, which is what the listings are in.
+    private bool IsInEnglish(BaseItem title)
+        => new[] { title.PreferredMetadataLanguage, _libraries[Root(title.Path)!].LibraryOptions?.PreferredMetadataLanguage, wanted.Details, "en" }.First(l => !string.IsNullOrWhiteSpace(l))!.StartsWith("en", StringComparison.OrdinalIgnoreCase);
 
     private static List<(string Key, GuideEpisode Episode)> Keys(Show show) => (show.Guide?.Episodes ?? []).Select(e => (Key: TitleKey(e.Name), Episode: e)).Where(e => e.Key.Length > 2).ToList();
 
@@ -1031,6 +1080,12 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
                 _mismatched.Add(film.Id);
                 Add(Kind.Match, film, "name", [film], new Finding { Unsure = why is not { ByYear: true }, Parts = [new Part("Shown as", Titled(film.Name, film.ProductionYear)), other], Links = Matched(film) });
             }
+            else if (IsAhead(listing?.Released))
+            {
+                // With no year in the name, Jellyfin can take a film for the new one of the same name.
+                _mismatched.Add(film.Id);
+                Add(Kind.Match, film, "early", [film], new Finding { Parts = [new Part("Shown as", Titled(film.Name, film.ProductionYear)), new Part("Out on", Date: listing!.Released)], Links = Matched(film) });
+            }
 
             if (string.IsNullOrWhiteSpace(film.Overview))
             {
@@ -1095,7 +1150,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private Track Look(IEnumerable<Video> copies, MediaStreamType type)
     {
         var videos = copies.SelectMany(Versions).ToList();
-        var tracks = videos.SelectMany(v => _streams[v.Id]).Where(s => s.Type == type).ToList();
+        var tracks = videos.SelectMany(v => _streams[v.Id]).Where(s => s.Type == type && !IsCommentary(s)).ToList();
         bool IsWanted(MediaStream s) => (type == MediaStreamType.Audio ? wanted.Audio : wanted.Subtitles).Any(t => t.Has(s));
         if (type == MediaStreamType.Audio && tracks.Count == 0)
         {
@@ -1151,7 +1206,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
 
     private void Tracks(List<List<Video>> titles, string? language, Action<string, string, string, List<Video>, bool, List<Entry>?> found)
     {
-        List<Video> none = [], maybe = [], odd = [], bare = [], partial = [], stranded = [], unlabelled = [], unlabelledSubtitles = [], discs = [], unused = [];
+        List<Video> none = [], maybe = [], odd = [], bare = [], partial = [], stranded = [], unlabelled = [], unlabelledSubtitles = [], discs = [], unused = [], others = [];
         List<Entry> aside = [];
 
         // An unlabelled track in a title from elsewhere may be in that language.
@@ -1165,6 +1220,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
                 continue;
             }
 
+            others.AddRange(copies.Where(v => Versions(v).Any(f => First(f, own) is not null)));
             Track audio = Look(copies, MediaStreamType.Audio), subtitles = Look(copies, MediaStreamType.Subtitle);
 
             // The label is missing on many files, so an unlabelled track only counts when the title is from elsewhere.
@@ -1212,7 +1268,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
             if (l.Count > 0)
             {
                 // The heading already says when there is no label at all.
-                var what = key is "discs" or "unused" ? string.Empty : Languages(l, kind == Kind.Audio || key == "audio" ? MediaStreamType.Audio : MediaStreamType.Subtitle);
+                var what = key is "discs" or "unused" ? string.Empty : key == "first" ? $"Plays {Some(l.SelectMany(Versions).Select(v => First(v, own)).OfType<string>().Distinct().ToList(), 3)} first" : Languages(l, kind == Kind.Audio || key == "audio" ? MediaStreamType.Audio : MediaStreamType.Subtitle);
                 found(kind, key, kind == Kind.Unchecked && what.EndsWith(": not labelled", StringComparison.Ordinal) ? string.Empty : what, l, unsure, files);
             }
         }
@@ -1220,6 +1276,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         Say(none, Kind.Audio, "none");
         Say(odd, Kind.Audio, "label", true);
         Say(maybe, Kind.Audio, "maybe", true);
+        Say(others, Kind.Other, "first");
         Say(unused, Kind.Subtitles, "unused", false, aside);
         Say(stranded, Kind.Subtitles, "stranded");
         Say(partial, Kind.Subtitles, "partial", true);
@@ -1228,6 +1285,20 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         Say(unlabelledSubtitles, Kind.Unchecked, "subtitles");
         Say(discs, Kind.Unchecked, "discs");
     }
+
+    // What a file starts with where that is a dub of what is there in its own language, or someone who talks about it. Jellyfin
+    // plays the default track, whatever language an account prefers, unless the account says otherwise.
+    private string? First(Video v, bool own)
+    {
+        var tracks = _streams[v.Id].Where(s => s.Type == MediaStreamType.Audio).ToList();
+        var first = tracks.Where(s => s.IsDefault).ToList();
+        bool IsWanted(MediaStream s) => wanted.Audio.Any(t => t.Has(s));
+        bool IsOdd(MediaStream s) => IsCommentary(s) || (own && !IsUnlabelled(s) && !IsWanted(s));
+        return first.Count > 0 && first.All(IsOdd) && tracks.Any(s => !IsCommentary(s) && (!own || IsWanted(s))) ? Named(first[0]) : null;
+    }
+
+    private string Named(MediaStream track)
+        => IsCommentary(track) ? "commentary" : IsUnlabelled(track) ? "not labelled" : languages.FindLanguageInfo(track.Language) is { } known ? Tongue.Plain(known.DisplayName) : track.Language;
 
     // Subtitle files for a video that Jellyfin does not read. It only takes those right beside the video whose name starts with
     // the video's own. Each comes with the name that would make it work.
@@ -1279,7 +1350,7 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     private string Languages(IEnumerable<Video> l, MediaStreamType type)
     {
         var tracks = l.SelectMany(Versions).SelectMany(i => _streams[i.Id]).Where(s => s.Type == type).ToList();
-        var names = tracks.GroupBy(s => IsUnlabelled(s) ? "not labelled" : languages.FindLanguageInfo(s.Language) is { } known ? Tongue.Plain(known.DisplayName) : s.Language).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
+        var names = tracks.GroupBy(Named).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
         return type == MediaStreamType.Audio ? $"Audio: {Some(names, 4)}" : names.Count == 0 ? "No subtitles" : $"Subtitles: {Some(names, 4)}";
     }
 
@@ -1349,6 +1420,11 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         f.ItemId = title.Id.ToString("N");
         f.Named ??= Named(title);
         f.Items = f.Items.Length > 0 ? f.Items : kind == Kind.Artwork || (kind == Kind.Details && key != "number") ? [title.Id] : [];
+        if (kind == Kind.Details && f.Items.Length > 0 && f.Items.All(_locked.Contains))
+        {
+            (f.Items, f.Detail) = ([], "Locked in Jellyfin. Unlock it with Edit details before anything can be fetched");
+        }
+
         f.Library = LibraryOf(title.Path);
         f.Count = count;
         f.Folders = folders.Select(paths.Outside).ToArray();
@@ -1405,8 +1481,8 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
     // Someone chose this match, whatever the file is called.
     private bool IsPicked(BaseItem item) => wanted.Picked?.GetValueOrDefault(item.Id)?.Any(p => item.ProviderIds.GetValueOrDefault(p.Key) == p.Value) == true;
 
-    // One library's folder can be inside another's.
-    private string? Root(string? path) => path is null ? null : _libraries.Keys.Where(r => Disk.Within(path, r)).MaxBy(r => r.Length);
+    // One library's folder can be inside another's. Null for what is in none of those that are checked.
+    private string? Root(string? path) => path is not null && _libraries.Keys.Concat(_outside).Where(r => Disk.Within(path, r)).MaxBy(r => r.Length) is { } root && _libraries.ContainsKey(root) ? root : null;
 
     private string LibraryOf(string path) => Root(path) is { } r ? _libraries[r].Name : string.Empty;
 

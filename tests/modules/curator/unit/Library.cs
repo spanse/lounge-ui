@@ -44,7 +44,7 @@ public sealed class Library : IDisposable
     /// <summary>Gets the library of the films, as an item.</summary>
     public CollectionFolder FilmFolder { get; } = new() { Id = Guid.NewGuid(), Name = "Films" };
 
-    /// <summary>Gets libraries beside those for films and series.</summary>
+    /// <summary>Gets libraries beside those for films and series. Their folders have to be there.</summary>
     public List<VirtualFolderInfo> MoreLibraries { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether an account has an age limit.</summary>
@@ -244,7 +244,7 @@ public sealed class Library : IDisposable
     public Checks Start()
     {
         var guide = new Guide(Services, NullLogger<Guide>.Instance, Full("kept"));
-        var wanted = new Wanted(Tongue.All(Settings.AudioLanguages, "en", Languages), Tongue.All(Settings.SubtitleLanguages, "en", Languages), Settings.LowResolution, HasAgeLimit, Picked);
+        var wanted = new Wanted(Tongue.All(Settings.AudioLanguages, "en", Languages), Tongue.All(Settings.SubtitleLanguages, "en", Languages), Settings.LowResolution, HasAgeLimit, "en-US", Picked, Settings.UncheckedLibraries);
         return new Checks(Manager, Media, Languages, guide, new HostPaths(null, []), new SourceChoice(Settings), wanted, NullLogger.Instance, (_, _, _) => { }, CancellationToken.None);
     }
 

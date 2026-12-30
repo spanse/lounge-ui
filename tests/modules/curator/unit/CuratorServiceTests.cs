@@ -31,6 +31,7 @@ public sealed class CuratorServiceTests : IDisposable
         _settings = Plugin.Instance!.Configuration;
         (_settings.ShowSources, _settings.FilmSources) = (_library.Settings.ShowSources, _library.Settings.FilmSources);
         (_settings.AudioLanguages, _settings.SubtitleLanguages, _settings.LowResolution, _settings.SourceKeys) = (string.Empty, string.Empty, 720, []);
+        _settings.UncheckedLibraries = [];
     }
 
     private IApplicationPaths Paths => Fake.Of<IApplicationPaths>(new()
@@ -149,6 +150,33 @@ public sealed class CuratorServiceTests : IDisposable
         Assert.Equal("Umber", Text(Assert.Single(await Check(curator, true)), "Title"));
         Assert.Equal(["Cobalt", "Moss"], _refreshed.Select(r => r.Item.Name));
         Assert.All(_refreshed, r => Assert.Equal((false, MetadataRefreshMode.FullRefresh, false), (r.Whole, r.Options.MetadataRefreshMode, r.Options.ReplaceAllMetadata)));
+    }
+
+    [Fact]
+    public async Task Remembers_what_was_looked_up_in_vain()
+    {
+        _library.Film("Cobalt").Overview = null;
+        string key;
+        using (var curator = Start())
+        {
+            var f = Assert.Single(await Check(curator));
+            Assert.Null(Text(f, "Tried"));
+            curator.Fetch(key = Text(f, "Key")!);
+            Assert.NotNull(Text(Assert.Single(await Check(curator, true)), "Tried"));
+        }
+
+        using var again = Start();
+        Assert.NotNull(Text(Assert.Single(await Check(again)), "Tried"));
+
+        // Not where there is more to look up since.
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        _library.Episodes(show).First().Overview = null;
+        key = Text((await Check(again)).Single(f => Text(f, "Title") == "Slate"), "Key")!;
+        again.Fetch(key);
+        await Check(again, true);
+        _library.Episodes(show).Last().Overview = null;
+        Assert.Null(Text((await Check(again)).Single(f => Text(f, "Title") == "Slate"), "Tried"));
     }
 
     [Fact]
@@ -421,6 +449,23 @@ public sealed class CuratorServiceTests : IDisposable
         Assert.Equal(["ja"], state.GetProperty("Settings").GetProperty("Audio").EnumerateArray().Skip(1).Select(l => Text(l, "Code")));
         // The server's own, as none is chosen.
         Assert.Equal(["en"], state.GetProperty("Settings").GetProperty("Subtitles").EnumerateArray().Select(l => Text(l, "Code")));
+    }
+
+    [Fact]
+    public async Task Checks_only_the_chosen_libraries()
+    {
+        _library.Film("Cobalt").ImageInfos = [];
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        show.ImageInfos = [];
+        using var curator = Start();
+        Assert.Equal(2, (await Check(curator)).Count);
+        Assert.Equal([("Films", true), ("Shows", true)], curator.Libraries().Select(l => (l.Name, l.On)));
+        var films = curator.Libraries()[0].Id;
+        curator.Choose(new() { Shows = _settings.ShowSources, Films = _settings.FilmSources, Unchecked = [films, "nonsense"] });
+        Assert.Equal("Slate", Text(Assert.Single(await Check(curator, true)), "Title"));
+        Assert.Equal([films], _settings.UncheckedLibraries);
+        Assert.Equal([false, true], curator.Libraries().Select(l => l.On));
     }
 
     [Fact]

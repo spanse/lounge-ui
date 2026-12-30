@@ -331,6 +331,14 @@
 #lounge .choose + h2 {
   margin-top: 30px;
 }
+#lounge .sources .chips {
+  flex-wrap: wrap;
+  padding: 4px 0 0;
+  overflow: visible;
+}
+#lounge .sources .chips button {
+  margin-bottom: 8px;
+}
 #lounge .l-tongues {
   display: flex;
   flex-wrap: wrap;
@@ -354,6 +362,9 @@
   margin-left: 8px;
 }
 /* The last one still says what is looked for, but it cannot be taken away. */
+#lounge .sources .chips button:disabled {
+  opacity: 1;
+}
 #lounge .sources .l-tongues > .second:disabled {
   opacity: 1;
   background: rgba(255, 255, 255, 0.12);
@@ -502,15 +513,21 @@
   padding-top: 4px;
 }
 #lounge .found small {
-  margin-left: 10px;
+  margin: 0 10px;
   font-size: 16px;
   font-weight: 500;
 }
+/* Marks go on to the next line where there is no room, and take none of their own beside the title. */
 #lounge .found .unsure {
+  display: inline-block;
+  max-width: 100%;
+  margin: -2px 10px -2px 0;
   padding: 2px 10px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.2);
-  white-space: nowrap;
+}
+#lounge .found .unsure:first-child {
+  margin-left: 10px;
 }
 #lounge .found .head svg {
   transition: transform 0.2s;

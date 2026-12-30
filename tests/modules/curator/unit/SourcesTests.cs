@@ -265,7 +265,7 @@ public sealed class SourcesTests : IDisposable
         var tmdb = new FakeTmdb { Films = { [1] = new() { Title = "Amber", ReleaseDate = new DateTime(2020, 5, 1), Runtime = 100 } } };
         var guide = Guide(tmdb);
         var film = await guide.Film(1, default);
-        Assert.Equal(new GuideFilm("Amber", 2020, null, 100, null), film);
+        Assert.Equal(new GuideFilm("Amber", 2020, null, 100, null, new DateTime(2020, 5, 1)), film);
         guide.Save(true);
         tmdb.Down = true;
         Assert.Equal(film, await Guide(tmdb).Film(1, default));

@@ -15,7 +15,7 @@ public record GuideShow(string Name, string? Language, bool Ended, List<GuideEpi
     public string? Page(GuideEpisode e) => e.Url ?? (Url is null ? null : FormattableString.Invariant($"{Url}/season/{e.Season}/episode/{e.Number}"));
 }
 
-public record GuideFilm(string Title, int? Year, string? Language, int? Minutes, int? SetId);
+public record GuideFilm(string Title, int? Year, string? Language, int? Minutes, int? SetId, DateTime? Released = null);
 
 public record GuidePart(int Id, string Title, DateTime? Released, string? Url = null)
 {
@@ -295,9 +295,13 @@ public sealed class Guide(IServiceProvider services, ILogger<Guide> logger, stri
     public Task<GuideFilm?> Film(int id, CancellationToken stop) => Ask<GuideFilm>($"film-{id}", _ => 14, async () =>
     {
         var film = await Call("GetMovieAsync", stop, id).ConfigureAwait(false);
-        return film is null
-            ? null
-            : new GuideFilm((string?)film.Title ?? string.Empty, ((DateTime?)film.ReleaseDate)?.Year, (string?)film.OriginalLanguage, (int?)film.Runtime, film.BelongsToCollection is null ? null : (int?)film.BelongsToCollection.Id);
+        if (film is null)
+        {
+            return null;
+        }
+
+        var released = (DateTime?)film.ReleaseDate;
+        return new GuideFilm((string?)film.Title ?? string.Empty, released?.Year, (string?)film.OriginalLanguage, (int?)film.Runtime, film.BelongsToCollection is null ? null : (int?)film.BelongsToCollection.Id, released);
     });
 
     public async Task<GuideSet?> Set(int id, CancellationToken stop)

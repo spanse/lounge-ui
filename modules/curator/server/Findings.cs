@@ -72,6 +72,9 @@ public class Finding
     /// <summary>Gets or sets what Jellyfin can look up again to put this right, such as the episodes without a description.</summary>
     public Guid[] Items { get; set; } = [];
 
+    /// <summary>Gets or sets when Jellyfin last looked all of that up, without finding what is missing.</summary>
+    public DateTime? Tried { get; set; }
+
     /// <summary>Gets or sets what Jellyfin can read the files of again: the series, or else the library.</summary>
     public Guid? Place { get; set; }
 

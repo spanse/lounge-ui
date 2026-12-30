@@ -18,12 +18,13 @@ const PATHS = [
   ['GET', ''],
   ['GET', '/New'],
   ['GET', '/Entries?key=a'],
-  ['GET', '/Languages'],
+  ['GET', '/Choices'],
   ['POST', '/Check'],
   ['POST', '/Fetch?key=a'],
   ['POST', '/Scan?key=a'],
   ['POST', '/Settings', { Shows: 'TMDb', Films: 'TMDb', Audio: 'en', Subtitles: 'en' }],
   ['POST', '/Hidden?key=a&hidden=true'],
+  ['POST', '/Picked?id=00000000000000000000000000000001'],
   ['POST', '/Key', { Name: 'Trakt', First: 'a', Second: '' }],
 ];
 for (const [method, path, body] of PATHS)
@@ -109,7 +110,7 @@ test('keeps the order of the sources and what to look for, without names it does
 });
 
 test('names every language, by a name that says all', async () => {
-  const all = await must('/Lounge/Curator/Languages', { token });
+  const all = (await must('/Lounge/Curator/Choices', { token })).Languages;
   expect(all.length).toBeGreaterThan(100);
   expect(all.map((t) => t.Name)).toEqual(expect.arrayContaining(['English', 'Japanese', 'Spanish']));
   expect(new Set(all.map((t) => t.Code)).size).toBe(all.length);

@@ -46,6 +46,7 @@ const KINDS = [
       numbers: ['Episodes do not match the show'],
       film: ['Film in a series library', 'Move it to a library for films.'],
       episode: ['Episode in a film library', 'Move it to a library for series.'],
+      early: ['Not out yet', 'The match is wrong, or the file is.'],
       misread: ['Episode number misread', 'Names such as S01E02 are always read right.'],
       seasons: ['Season number misread', 'The folder name has another number.'],
       filed: ['Episodes under the wrong season', "Name the season folders Season 01 and so on, directly in the show's folder."],
@@ -62,6 +63,7 @@ const KINDS = [
       about: ['No description'],
       number: ['No episode number', 'Add the number to the file name, such as S01E02.'],
       filename: ['File name shown as the title', 'Edit the title, or fetch the details again.'],
+      placeholder: ['Placeholder shown as the title', 'Such as Episode 5 or TBA. The title is known by now.'],
       genres: ['No genres'],
       rating: ['No age rating', 'Age limits cannot judge these.'],
     },
@@ -132,6 +134,7 @@ const KINDS = [
       length: ['Length differs from the film'],
       short: ['Shorter than it should be', 'The file may be cut off.'],
       place: ["In another film's folder"],
+      first: ['Wrong audio plays first', 'The default track is a dub or a commentary.'],
       parts: ['Unfinished downloads'],
       gone: ['File missing from disk', 'Scan the files to remove these entries.'],
       credits: ['Openings and endings listed as episodes'],
@@ -178,7 +181,7 @@ const kindName = (k, wanted) => {
   return l && l.length !== 1 ? SEVERAL[k[0]] : worded(k[1], wanted);
 };
 // Groups whose parts are two things to compare, not seasons or names.
-const COMPARED = /^(match-(name|numbers|none|length|episode)|duplicates-differ|other-(length|place))$/;
+const COMPARED = /^(match-(name|numbers|none|length|episode|early)|duplicates-differ|other-(length|place))$/;
 const UNITS = {
   'upcoming-films': 'film',
   'unseen-packed': 'folder',
@@ -193,6 +196,7 @@ const UNITS = {
   'match-filed': 'episode',
   'details-about': 'episode',
   'details-filename': 'episode',
+  'details-placeholder': 'episode',
   'artwork-seasons': 'season',
   'other-short': 'episode',
   'other-gone': 'entry',
@@ -211,12 +215,13 @@ const SKIPPED = {
 };
 // Where another match can help, and where the files may be other ones by now, by kind and group.
 const IDENTIFY =
-  /^(match-(none|name|length|numbers|shift|titles)|details-about|duplicates-differ|other-length|unchecked-(shows|films|numbers))$/;
+  /^(match-(none|name|length|numbers|shift|titles|early)|details-about|duplicates-differ|other-length|unchecked-(shows|films|numbers))$/;
 const EDIT = /^(match|details|artwork|unchecked)-/;
 const SCAN = /^(?!upcoming|artwork|unchecked|details-(?!number))/;
 // What is replaced when details are fetched. Elsewhere only what is missing is filled in.
 const REPLACED = {
   'details-filename': 'All details of these episodes are replaced.',
+  'details-placeholder': 'All details of these episodes are replaced.',
   'artwork-frame': 'Each frame is replaced where a poster is found.',
 };
 const NEW_FOR = 7 * 86400000;

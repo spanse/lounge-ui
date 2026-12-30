@@ -44,6 +44,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the size below which Curator calls a video small, such as 720.</summary>
     public int LowResolution { get; set; } = 720;
 
+    /// <summary>Gets or sets the ids of the libraries that Curator does not check.</summary>
+    public string[] UncheckedLibraries { get; set; } = [];
+
     /// <summary>Gets or sets the administrator's keys for the sources that need one.</summary>
     public SourceKey[] SourceKeys { get; set; } = [];
 

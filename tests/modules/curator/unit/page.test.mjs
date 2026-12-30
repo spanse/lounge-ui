@@ -170,7 +170,7 @@ test('what is said about some groups is about groups that exist', () => {
       );
   }
   const covers = (rule) => PROBLEMS.filter((p) => rule.test(p)).length;
-  assert.deepEqual([COMPARED, IDENTIFY].map(covers), [8, 12]);
+  assert.deepEqual([COMPARED, IDENTIFY].map(covers), [9, 13]);
   assert.ok(covers(EDIT) > 10 && covers(SCAN) > 30);
 });
 
@@ -194,6 +194,18 @@ for (const problem of PROBLEMS)
     assert.ok(heading.startsWith(words), heading);
     assert.doesNotMatch(text(page.body), /undefined|null|NaN|\[object|[{}]/);
   });
+
+test('says what was fetched in vain', () => {
+  const page = draw([
+    finding({ Key: 'a', Title: 'Amber', Tried: newly() }),
+    finding({ Key: 'b', Title: 'Cobalt' }),
+    finding({ Key: 'c', Title: 'Moss', Tried: newly(), Solved: true }),
+  ]);
+  assert.deepEqual(
+    page.rows().map((r) => /Nothing found/.test(r.text)),
+    [true, false, false],
+  );
+});
 
 test('counts a title once in the menu, however many problems it has', () => {
   const page = draw([finding({ ItemId: 'a' }), finding({ ItemId: 'a', Group: 'frame' }), finding({ ItemId: 'b' })]);
@@ -518,10 +530,7 @@ test('offers the matches of the server, and uses the one that is chosen', async 
   assert.ok(all(now(), by('play'))[0].props.disabled);
   matches[1].props.onClick();
   await all(now(), by('play'))[0].props.onClick();
-  assert.deepEqual(sent.slice(-2), [
-    ['Items/RemoteSearch/Apply/a?replaceAllImages=true', found[1]],
-    ['Lounge/Curator/Picked?id=a'],
-  ]);
+  assert.deepEqual(sent.slice(-2), [['Items/RemoteSearch/Apply/a?replaceAllImages=true', found[1]], ['Lounge/Curator/Picked?id=a']]);
   assert.deepEqual([used, closed], ['Cobalt Road (2011)', true]);
   answer = () => ({});
 });
@@ -560,15 +569,39 @@ test('saves the options the way the server reads them', async () => {
       { Code: 'de', Name: 'German', Audio: 1, Subtitles: 0 },
       { Code: 'nl', Name: 'Dutch', Audio: 0, Subtitles: 0 },
     ],
+    shelves: [
+      { Id: 'a', Name: 'Anime', On: true },
+      { Id: 'b', Name: 'Shows', On: true },
+    ],
   });
   const [audio] = all(now(), (n) => n.props?.name === 'Add a language for audio');
   let shut = 0;
   const offered = audio.children[0](() => shut++);
   assert.deepEqual(plain(all(offered, (n) => n.type === 'button').map(text)), ['German1 file', 'Dutch']);
   all(offered, (n) => n.type === 'button')[0].props.onClick();
+  press('Anime');
   press('Save and check again');
   assert.equal(shut, 1);
-  assert.deepEqual(plain(saved), { Shows: 'AniList,TMDb,-TVmaze', Films: 'TMDb', All: true, Audio: 'en,de', Subtitles: 'ja', Lines: 1080 });
+  assert.deepEqual(plain(saved), {
+    Shows: 'AniList,TMDb,-TVmaze',
+    Films: 'TMDb',
+    All: true,
+    Audio: 'en,de',
+    Subtitles: 'ja',
+    Lines: 1080,
+    Unchecked: ['a'],
+  });
+  // With none at all there would be nothing to check.
+  const [last] = all(now(), (n) => n.type === 'button' && text(n) === 'Shows');
+  assert.ok(last.props.disabled);
+});
+
+test('leaves the libraries as they are when they could not be loaded', () => {
+  let saved;
+  const panel = new CuratorOptions({ now: CHOSEN, onSave: (o) => (saved = o) });
+  const [button] = all(panel.render(panel.props, panel.state), (n) => n.type === 'button' && text(n) === 'Save and check again');
+  button.props.onClick();
+  assert.equal(saved.Unchecked, null);
 });
 
 test('keeps at least one language', () => {

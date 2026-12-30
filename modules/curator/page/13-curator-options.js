@@ -3,16 +3,17 @@ const SIZES = [480, 720, 1080];
 class CuratorOptions extends Component {
   constructor(props) {
     super(props);
-    // known: every language there is, those in the library first.
-    this.state = { ...props.now, known: null, seek: '' };
+    // known: every language there is, those in the library first. shelves: the libraries, and which of them are checked.
+    this.state = { ...props.now, known: null, shelves: null, seek: '' };
     this.box = createRef();
   }
   async componentDidMount() {
     this.box.current.scrollIntoView({ block: 'start' });
     try {
-      this.setState({ known: await get('Lounge/Curator/Languages') });
+      const { Languages, Libraries } = await get('Lounge/Curator/Choices');
+      this.setState({ known: Languages, shelves: Libraries });
     } catch (e) {
-      this.props.say('Could not load the languages.', e);
+      this.props.say('Could not load the languages and libraries.', e);
     }
   }
   change(list, l) {
@@ -230,9 +231,11 @@ class CuratorOptions extends Component {
       ),
     );
   }
-  render({ onSave, onClose }, { Shows, Films, All, Audio, Subtitles, Lines }) {
+  render({ onSave, onClose }, { Shows, Films, All, Audio, Subtitles, Lines, shelves }) {
     const text = (l) => l.map((s) => (s.On ? '' : '-') + s.Name).join(','),
-      codes = (l) => l.map((t) => t.Code).join(',');
+      codes = (l) => l.map((t) => t.Code).join(','),
+      only = (s) => s.On && shelves.filter((x) => x.On).length < 2,
+      Unchecked = shelves && shelves.filter((s) => !s.On).map((s) => s.Id);
     return h(
       'div',
       { class: 'sources glass', ref: this.box, role: 'group', 'aria-label': 'Options' },
@@ -259,6 +262,36 @@ class CuratorOptions extends Component {
               'Below ' + n + 'p',
             ),
           ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'choose' },
+        h('h3', null, 'Libraries'),
+        h('p', null, 'Only the lit ones are checked.'),
+        h(
+          'div',
+          { class: 'chips' },
+          shelves
+            ? shelves.map((s) =>
+                h(
+                  'button',
+                  {
+                    key: s.Id,
+                    class: s.On ? 'on' : '',
+                    'aria-pressed': String(s.On),
+                    disabled: only(s),
+                    title: only(s) ? 'At least one is needed.' : null,
+                    onClick: () =>
+                      this.change(
+                        'shelves',
+                        shelves.map((x) => (x === s ? { ...x, On: !x.On } : x)),
+                      ),
+                  },
+                  s.Name,
+                ),
+              )
+            : h('button', { style: { visibility: 'hidden' } }, 'Libraries'),
         ),
       ),
       h('h2', null, 'Where to look it up'),
@@ -289,7 +322,8 @@ class CuratorOptions extends Component {
           'button',
           {
             class: 'second hv',
-            onClick: () => onSave({ Shows: text(Shows), Films: text(Films), All, Audio: codes(Audio), Subtitles: codes(Subtitles), Lines }),
+            onClick: () =>
+              onSave({ Shows: text(Shows), Films: text(Films), All, Audio: codes(Audio), Subtitles: codes(Subtitles), Lines, Unchecked }),
           },
           'Save and check again',
         ),

@@ -130,12 +130,22 @@ public static partial class Rules
     [GeneratedRegex(@"\b(signs?|sings|songs?|forced|forcés?|forzad[oa]s?|forzati|erzwungen)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Partial();
 
+    [GeneratedRegex(@"comment(?:ary|aries|aire)|kommenta+r|comentario|commento|комментари|コメンタリー", RegexOptions.IgnoreCase)]
+    private static partial Regex Commentary();
+
+    // What an episode is called until its title is known.
+    [GeneratedRegex(@"^(?:tb[acd]|to be (?:announced|determined|confirmed)|episode #?\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Placeholder();
+
     /* ------------------------------------------------------------- languages */
     public static bool IsUnlabelled(MediaStream s) => _unlabelled.Contains(s.Language?.Trim() ?? string.Empty);
 
     /// <summary>Subtitles that cover only on-screen text and songs do not let anyone follow the dialogue. Many files flag
     /// their only full track as both forced and default, so forced alone says little.</summary>
     public static bool IsPartial(MediaStream s) => Partial().IsMatch(s.Title ?? string.Empty) || (s.IsForced && !s.IsDefault && !(s.Title ?? string.Empty).Contains("full", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Someone who talks about a film does not make it understood.</summary>
+    public static bool IsCommentary(MediaStream s) => Commentary().IsMatch(s.Title ?? string.Empty);
 
     /* ----------------------------------------------------------------- names */
     /// <summary>Letters and digits only, without accents, so "Fire Fox" and "Firefox" are the same.</summary>
@@ -301,6 +311,9 @@ public static partial class Rules
     /// <summary>Whether a title is only the file's name, or the name of another release of it.</summary>
     public static bool IsFileName(string? title, string file)
         => !string.IsNullOrEmpty(title) && (CodeInFile(title) is not null || (Release().IsMatch(title) && Squash(title) == Squash(Path.GetFileNameWithoutExtension(file))));
+
+    /// <summary>Whether a title only stands in for one that was not known yet, such as "Episode 5" and "TBA".</summary>
+    public static bool IsPlaceholder(string? title) => Placeholder().IsMatch(title ?? string.Empty);
 
     /// <summary>The number counted from the first season, in a name like "Show - S02E01 - 021 - Title".</summary>
     public static int? AbsoluteInFile(string file) => Absolute().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? Whole(m, "n") : null;

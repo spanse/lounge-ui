@@ -28,7 +28,13 @@ public class Choice
     public string Subtitles { get; set; } = string.Empty;
 
     public int Lines { get; set; } = 720;
+
+    /// <summary>Gets or sets the ids of the libraries to leave out. Null leaves that as it is.</summary>
+    public string[]? Unchecked { get; set; }
 }
+
+/// <summary>A library, and whether it is checked.</summary>
+public record Shelf(string Id, string Name, bool On);
 
 /// <summary>
 /// Runs the checks in the background, keeps the last result, and remembers what has been hidden, seen and matched by hand. On
@@ -55,6 +61,9 @@ public sealed class CuratorService : IDisposable
     // What Jellyfin was asked to look up again, with the list it is from, or to read the files of, without one.
     private readonly List<(Guid Id, string? Group)> _work = [];
     private int _worked;
+
+    // When each title was last fetched for.
+    private readonly Dictionary<Guid, DateTime> _tried = [];
 
     // When each administrator last looked.
     private readonly Dictionary<Guid, DateTime> _looked;
@@ -119,7 +128,7 @@ public sealed class CuratorService : IDisposable
             {
                 Running, Scanning = _library.IsScanRunning, Step = step, Done = done, Total = total, Error = _error, Changed = _changed, At = _report?.At, Edition = _edition,
                 Notes = _report?.Notes.ToList() ?? [], Audio = _report?.Audio ?? [], Subtitles = _report?.Subtitles ?? [], Lines = _report?.Lines,
-                Findings = known ? null : _report?.Findings.Select(f => new { f.Key, f.Kind, f.Group, f.Title, f.Detail, f.Parts, f.Total, f.Have, f.ItemId, f.Named, Fetches = f.Items.Length > 0, Scans = f.Place is null ? null : f.Place == Id(f) ? "files" : "library", f.Library, f.Count, f.Spare, f.Unsure, f.Folders, Entries = f.Entries.Count, f.Source, f.Links, f.Since, Hidden = _hidden.Contains(f.Key) }).ToList() ?? [],
+                Findings = known ? null : _report?.Findings.Select(f => new { f.Key, f.Kind, f.Group, f.Title, f.Detail, f.Parts, f.Total, f.Have, f.ItemId, f.Named, Fetches = f.Items.Length > 0, Scans = f.Place is null ? null : f.Place == Id(f) ? "files" : "library", f.Library, f.Count, f.Spare, f.Unsure, f.Folders, Entries = f.Entries.Count, f.Source, f.Links, f.Since, f.Tried, Hidden = _hidden.Contains(f.Key) }).ToList() ?? [],
                 HiddenGroups = _hidden.Where(k => k.StartsWith(Group, StringComparison.Ordinal)).Select(k => k[Group.Length..]).ToList(),
                 Settings = Settings()
             };
@@ -193,6 +202,7 @@ public sealed class CuratorService : IDisposable
         settings.AudioLanguages = Known(choice.Audio);
         settings.SubtitleLanguages = Known(choice.Subtitles);
         settings.LowResolution = choice.Lines is 480 or 1080 ? choice.Lines : 720;
+        settings.UncheckedLibraries = choice.Unchecked is { } some ? Libraries().Select(l => l.Id).Intersect(some).ToArray() : settings.UncheckedLibraries;
         _rechosen = true;
         Plugin.Instance.SaveConfiguration();
         CheckSoon();
@@ -221,6 +231,9 @@ public sealed class CuratorService : IDisposable
     /// <summary>Every language that can be looked for: those in the library first, and then the others by name.</summary>
     public IEnumerable<Spoken> Languages()
         => (_report?.Languages ?? []).Concat(_languages.GetCultures().Select(c => c.TwoLetterISOLanguageName).Where(c => c.Length == 2).Distinct().Select(c => Tongue.Of(c, _languages)).Select(t => new Spoken(t.Code, t.Name, 0, 0)).OrderBy(s => s.Name, StringComparer.Ordinal)).DistinctBy(s => s.Code);
+
+    /// <summary>Every library that can be checked.</summary>
+    public IReadOnlyList<Shelf> Libraries() => Checks.Checkable(_library).Select(f => new Shelf(f.ItemId, f.Name, !Plugin.Instance!.Configuration.UncheckedLibraries.Contains(f.ItemId))).ToList();
 
     private Tongue[] Tongues(string chosen) => Tongue.All(chosen, _server.Configuration.PreferredMetadataLanguage, _languages);
 
@@ -328,6 +341,13 @@ public sealed class CuratorService : IDisposable
                 if (_library.GetItemById(due.Id) is { } item)
                 {
                     await Refresh(item, due.Group).ConfigureAwait(false);
+                    if (due.Group is not null)
+                    {
+                        lock (_lock)
+                        {
+                            _tried[due.Id] = DateTime.UtcNow;
+                        }
+                    }
                 }
             }
             catch (Exception e)
@@ -361,7 +381,7 @@ public sealed class CuratorService : IDisposable
         var mode = group is null ? MetadataRefreshMode.Default : MetadataRefreshMode.FullRefresh;
         var options = new MetadataRefreshOptions(new DirectoryService(_files))
         {
-            MetadataRefreshMode = mode, ImageRefreshMode = mode, ForceSave = group is not null, IsAutomated = false, ReplaceAllMetadata = group == "filename", ReplaceImages = group == "frame" ? [ImageType.Primary] : []
+            MetadataRefreshMode = mode, ImageRefreshMode = mode, ForceSave = group is not null, IsAutomated = false, ReplaceAllMetadata = group is "filename" or "placeholder", ReplaceImages = group == "frame" ? [ImageType.Primary] : []
         };
         return group is null ? _providers.RefreshFullItem(item, options, _end.Token) : _providers.RefreshSingleItem(item, options, _end.Token);
     }
@@ -432,7 +452,7 @@ public sealed class CuratorService : IDisposable
                 picked = new(_picked);
             }
 
-            var wanted = new Wanted(Tongues(settings.AudioLanguages), Tongues(settings.SubtitleLanguages), settings.LowResolution, _users.GetUsers().Any(u => u.MaxParentalRatingScore is not null), picked);
+            var wanted = new Wanted(Tongues(settings.AudioLanguages), Tongues(settings.SubtitleLanguages), settings.LowResolution, _users.GetUsers().Any(u => u.MaxParentalRatingScore is not null), _server.Configuration.PreferredMetadataLanguage, picked, settings.UncheckedLibraries);
             var checks = new Checks(_library, _media, _languages, _guide, new HostPaths(settings.HostPaths), new SourceChoice(settings), wanted, _logger, (step, done, total) => _progress = (step, done, total), stop);
             var report = await checks.Run().ConfigureAwait(false);
             whole = true;
@@ -495,18 +515,20 @@ public sealed class CuratorService : IDisposable
         }
     }
 
-    // Says since when each finding is there. What was found before is not new when it comes back, and other rules, sources or
+    // Says since when each finding is there, and if it stayed after a fetch. What was found before is not new when it comes back, and other rules, sources or
     // languages find other things, which does not make those new in the library.
     private void Compare(Report report, Report last)
     {
         var known = last.Version != Report.Current || _rechosen;
-        var before = last.Findings.DistinctBy(f => f.Key).ToDictionary(f => f.Key, f => f.Since);
+        var past = last.Findings.DistinctBy(f => f.Key).ToDictionary(f => f.Key);
+        var before = past.ToDictionary(p => p.Key, p => p.Value.Since);
         var now = new HashSet<string>();
         foreach (var f in report.Findings)
         {
             var old = f.Formerly.Prepend(f.Key).ToList();
             now.UnionWith(old);
             f.Since = old.FirstOrDefault(before.ContainsKey) is { } key ? before[key] : old.FirstOrDefault(last.Past.ContainsKey) is { } gone ? last.Past[gone].Since : known ? null : report.At;
+            f.Tried = f.Items.Length == 0 ? null : f.Items.All(_tried.ContainsKey) ? f.Items.Max(i => _tried[i]) : past.TryGetValue(f.Key, out var same) && !f.Items.Except(same.Items).Any() ? same.Tried : null;
         }
 
         report.Past = last.Past.Where(p => report.At - p.Value.At < TimeSpan.FromDays(90))

@@ -109,6 +109,10 @@
 #lounge .l-phone .found .what {
   flex: 1 1 calc(100% - 110px);
 }
+#lounge .l-phone .found .unsure {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
 #lounge .l-phone .tally {
   order: 3;
   width: calc(100% - 60px);
@@ -142,13 +146,6 @@
 #lounge .l-phone .sources {
   scroll-margin-top: 132px;
   padding: 16px;
-}
-#lounge .l-phone .sources .chips {
-  flex-wrap: wrap;
-  overflow: visible;
-}
-#lounge .l-phone .sources .chips button {
-  margin-bottom: 8px;
 }
 #lounge .l-phone .l-tongues > b {
   width: 100%;

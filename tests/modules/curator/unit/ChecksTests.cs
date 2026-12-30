@@ -160,6 +160,7 @@ public sealed class ChecksTests : IDisposable
         },
         ["match-film"] = l => l.Episode(l.Show("Slate", 3), 1, null, "Slate.mkv").RunTimeTicks = TimeSpan.FromMinutes(100).Ticks,
         ["match-episode"] = l => l.Film("Cobalt", 2021, "Films/Cobalt/Cobalt S01E02.mkv"),
+        ["match-early"] = l => l.Tmdb.Films[Library.Id(l.Film("Cobalt", Library.Today.Year, "Films/Cobalt/Cobalt.mkv"))].ReleaseDate = Library.Today.AddDays(90),
 
         /* details and artwork */
         ["details-about"] = l => l.Film("Cobalt", 2021).Overview = string.Empty,
@@ -174,6 +175,12 @@ public sealed class ChecksTests : IDisposable
             var show = l.Show("Slate", 2);
             l.Fill(show, (1, 2));
             l.Episode(show, 1, 2, "Slate.S01E02.1080p.WEB.mkv", "Slate.S01E02.1080p.WEB");
+        },
+        ["details-placeholder"] = l =>
+        {
+            var show = l.Show("Slate", 3);
+            l.Fill(show);
+            l.Episodes(show).Last().Name = "Episode 3";
         },
         ["details-genres"] = l => l.Film("Cobalt", 2021).Genres = [],
         ["details-rating"] = l =>
@@ -258,6 +265,7 @@ public sealed class ChecksTests : IDisposable
             l.Episodes(show).First().RunTimeTicks = TimeSpan.FromMinutes(11).Ticks;
         },
         ["other-place"] = l => l.Film("Cobalt", 2021, "Films/Amber (2020)/Cobalt (2021).mkv"),
+        ["other-first"] = l => Dubbed(l, "en"),
         ["other-credits"] = l =>
         {
             var show = l.Show("Slate", 2);
@@ -492,6 +500,14 @@ public sealed class ChecksTests : IDisposable
         Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Films);
     }
 
+    [Fact]
+    public async Task Does_not_miss_the_films_that_belong_to_a_wrong_match()
+    {
+        // The year in the name is that of another film.
+        Set(_library, _library.Film("Amber", 2020, "Films/Amber (1984)/Amber (1984).mkv"), ("Amber Returns", new DateTime(2022, 1, 1)));
+        Assert.Equal(["match-name"], (await _library.Check()).Findings.Select(Name));
+    }
+
     [Theory]
     [InlineData("match-name")]
     [InlineData("match-length")]
@@ -700,6 +716,31 @@ public sealed class ChecksTests : IDisposable
     }
 
     [Fact]
+    public async Task Does_not_take_a_commentary_for_the_language_of_a_title()
+    {
+        // A French film. Only the one who talks about it speaks English.
+        var streams = Dubbed(_library, "fr");
+        streams[3].Title = "Director's Commentary";
+        var f = await Only(Kind.Audio);
+        Assert.Equal(("none", "Audio: French, commentary"), (f.Group, f.Detail));
+        streams[2].Title = "English (Commentary)";
+        Assert.Equal(["audio-none", "subtitles-stranded"], (await _library.Check()).Findings.Select(Name).Order());
+    }
+
+    [Theory]
+    [InlineData("en", null, false, "Plays French first")]
+    [InlineData("en", null, true, null)]
+    // Its own language first is right, unless that is someone who talks about it.
+    [InlineData("fr", null, false, null)]
+    [InlineData("fr", "Audiokommentar", false, "Plays commentary first")]
+    public async Task Says_when_the_wrong_track_plays_first(string made, string? title, bool both, string? said)
+    {
+        var streams = Dubbed(_library, made);
+        (streams[1].Title, streams[3].IsDefault) = (title, both);
+        Assert.Equal(said, (await _library.Check()).Findings.SingleOrDefault(f => Name(f) == "other-first")?.Detail);
+    }
+
+    [Fact]
     public async Task Counts_the_languages_in_the_library()
     {
         Tracks(_library, "ja", "jpn", "eng");
@@ -728,6 +769,87 @@ public sealed class ChecksTests : IDisposable
     }
 
     /* numbers and titles */
+    [Fact]
+    public async Task Finds_files_of_a_season_that_has_not_begun()
+    {
+        var show = _library.Show("Slate", 3, 2);
+        var season = _library.Tmdb.Shows[Library.Id(show)].Seasons[1].Episodes;
+        (season[0].AirDate, season[1].AirDate) = (Library.Today.AddDays(30), Library.Today.AddDays(37));
+        _library.Fill(show);
+        _library.Episode(show, 2, 1);
+        var f = await Only(Kind.Match);
+        Assert.Equal(("early", 1), (f.Group, f.Count));
+        Assert.Equal([new Part("Season 2", Date: Library.Today.AddDays(30))], f.Parts);
+
+        // Once it has begun, some countries have all of it at once.
+        season[0].AirDate = Library.Today.AddDays(-1);
+        _library.Episode(show, 2, 2);
+        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Match);
+    }
+
+    [Fact]
+    public async Task Finds_a_series_taken_for_a_new_one_of_the_same_name()
+    {
+        // Too few episodes to tell by their numbers.
+        var show = _library.Show("Slate", 3);
+        _library.Tmdb.Shows[Library.Id(show)].Seasons[0].Episodes.ForEach(e => e.AirDate = Library.Today.AddDays(100));
+        foreach (var n in new[] { 1, 2, 3 })
+        {
+            _library.Episode(show, 1, n);
+        }
+
+        Assert.Equal(["match-early"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Leaves_a_placeholder_where_nothing_better_is_known()
+    {
+        var show = _library.Show("Slate", 3);
+        _library.Fill(show);
+        var (last, listed) = (_library.Episodes(show).Last(), _library.Tmdb.Shows[Library.Id(show)].Seasons[0].Episodes.Last());
+        (last.Name, listed.Name, last.Overview) = ("Episode 3", "Episode 3", string.Empty);
+        Assert.Equal(["details-about"], (await _library.Check()).Findings.Select(Name));
+        (last.Name, listed.Name) = ("TBA", "The Lantern");
+        Assert.Equal(["details-placeholder"], (await _library.Check()).Findings.Select(Name));
+
+        // The listing is in English, and says nothing about titles in German.
+        _library.ShowLibrary.LibraryOptions.PreferredMetadataLanguage = "de";
+        Assert.Equal(["details-about"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Fetches_nothing_for_what_is_locked()
+    {
+        var film = _library.Film("Cobalt", 2021);
+        film.Overview = string.Empty;
+        Assert.Equal([film.Id], (await Only(Kind.Details)).Items);
+        film.IsLocked = true;
+        var f = await Only(Kind.Details);
+        Assert.Empty(f.Items);
+        Assert.StartsWith("Locked", f.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Leaves_out_a_library()
+    {
+        // Its folder can be inside that of another, and its films are no less there.
+        Set(_library, _library.Film("Amber"), ("Amber Returns", new DateTime(2022, 1, 1)));
+        var other = new VirtualFolderInfo { Name = "Old films", ItemId = "old", CollectionType = CollectionTypeOptions.movies, Locations = [_library.Full("Films/Old")] };
+        _library.MoreLibraries.Add(other);
+        var film = _library.Film("Amber Returns", 2022, "Films/Old/Amber Returns.avi");
+        (film.ProviderIds["Tmdb"], film.ImageInfos) = ("900", []);
+        _library.Tmdb.Films[900] = new() { Title = film.Name, ReleaseDate = new DateTime(2022, 1, 1), OriginalLanguage = "en", Runtime = 100 };
+        _library.Touch("Films/Old/Moss.mkv");
+        Assert.Equal(["artwork-none", "unseen-files"], (await _library.Check()).Findings.Select(Name).Order());
+        _library.Settings.UncheckedLibraries = ["old"];
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+
+        // Or that is turned off in Jellyfin.
+        _library.Settings.UncheckedLibraries = [];
+        other.LibraryOptions = new() { Enabled = false };
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+    }
+
     [Fact]
     public async Task Knows_an_episode_by_the_day_it_aired()
     {
@@ -1006,6 +1128,16 @@ public sealed class ChecksTests : IDisposable
         streams[1].Language = audio;
         streams[2].Language = subtitles;
         return streams[2];
+    }
+
+    // In French first, and then in English.
+    private static List<MediaStream> Dubbed(Library l, string made)
+    {
+        Tracks(l, made, "fre", "eng");
+        var streams = l.Streams(l.Films.Last());
+        streams[1].IsDefault = true;
+        streams.Add(new() { Type = MediaStreamType.Audio, Language = "eng" });
+        return streams;
     }
 
     private static void Twice(Library l, string file)

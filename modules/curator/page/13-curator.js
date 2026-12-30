@@ -386,6 +386,7 @@ class Curator extends Component {
             f.Library && h('small', null, f.Library),
             f.Unsure && chip('Unconfirmed', 'This could be a false alarm.'),
             isNew(f) && (kind !== 'new' || everywhere) && chip('New', 'Found ' + ago(f.Since) + '.', 'new'),
+            f.Tried && !over && chip('Nothing found', 'Fetched ' + ago(f.Tried) + ', and it is still missing.'),
             named[f.Key] && chip('Now ' + named[f.Key], 'Check again to see what is left.'),
             over && chip(over, over === 'Solved' ? 'It is gone since the last check.' : 'It is in the Hidden list from now on.'),
           ),
