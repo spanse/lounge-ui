@@ -287,8 +287,9 @@ class OwnRadio extends Channels {
   // Songs have no preview and no description.
   rest() {}
   tell() {}
+  // Whether a song is on goes by the time that the guide shows, which can be ten seconds ago. It may have ended since, and then what follows it is played.
   pick(c, p) {
-    const now = this.time();
+    const { now } = this.state;
     this.choose(c, p);
     if (p.Start <= now && p.End > now && !tunedTo(c.station)) tuner.play(c.station);
   }

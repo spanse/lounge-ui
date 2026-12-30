@@ -10,7 +10,8 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
     told = [], // what the server asked of it, in order
     state = { IsPaused: false, VolumeLevel: 100, IsMuted: false };
   let on = null, // what it plays
-    at = 0;
+    at = 0,
+    busy = null; // what it is still doing
   const say = (what = '/Progress') =>
     post('/Sessions/Playing' + what, {
       ...state,
@@ -54,11 +55,11 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
     },
   };
   const line = new WebSocket(URL.replace('http', 'ws') + `/socket?ApiKey=${token}&deviceId=${device.id}`);
-  line.onmessage = async ({ data }) => {
+  line.onmessage = ({ data }) => {
     const { MessageType, Data } = JSON.parse(data);
     if (!does[MessageType]) return;
     told.push({ MessageType, ...Data });
-    await does[MessageType](Data);
+    busy = Promise.all([busy, does[MessageType](Data)]);
   };
   await new Promise((done, failed) => {
     line.onopen = done;
@@ -80,6 +81,9 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
     /** Off, without a word, as when the plug is pulled. */
     async off() {
       if (line.readyState === WebSocket.CLOSED) return;
+      // The server takes a device for on again if it hears from it after that.
+      line.onmessage = null;
+      await busy;
       line.close();
       await until(
         name + ' to be off',

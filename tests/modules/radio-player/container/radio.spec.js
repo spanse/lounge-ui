@@ -367,6 +367,18 @@ test.describe('the library', () => {
       await expect(status(lounge)).toHaveText('Playing now', { timeout: 30000 });
       await expect(tune(lounge, 'Rock')).toHaveAttribute('aria-pressed', 'true');
     });
+
+    test('a station also plays when its song has ended since the guide last went on', async ({ page, lounge }) => {
+      await open(lounge);
+      await expect(tune(lounge, 'Rock')).toBeEnabled();
+      // The guide goes on every ten seconds, and a song takes three minutes.
+      await page.evaluate(() => {
+        const { now } = Date;
+        Date.now = () => now() + 180000;
+      });
+      await tune(lounge, 'Rock').click();
+      await expect(status(lounge)).toHaveText('Playing now', { timeout: 30000 });
+    });
   });
 
   test.describe('and the town', () => {
