@@ -521,7 +521,7 @@ class Title extends Component {
       t.film ? ['Length', length(t.ticks)] : ['Seasons', t.seasons],
       ['Age rating', t.cert],
       ['Rating', t.r ? t.r.toFixed(1) + ' / 10' : ''],
-      !phone && t.critics && ['Critics', t.critics + ' / 100'],
+      !phone && t.critic && ['Critics', t.critic + ' / 100'],
     ]
       .filter(Boolean)
       .map(([n, v]) => [n, v || '\u2013']);
@@ -729,7 +729,7 @@ class Title extends Component {
       ],
       ['Ends', end && end + (t.film ? '' : ', for ' + epCode(target)) + ' if you start now'],
       ['Added', t.added && new Date(t.added).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' })],
-      ['Critics', t.critics && t.critics + ' / 100'],
+      ['Critics', t.critic && t.critic + ' / 100'],
       ['Video', v && (v.DisplayTitle || v.Codec)],
       ['Audio', names('Audio')],
       ['Subtitles', names('Subtitle')],
