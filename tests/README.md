@@ -104,10 +104,10 @@ A new option has to come with tests: the unit tests fail until `cases.json` has 
 | [unit/RulesTests.cs](modules/curator/unit/RulesTests.cs) | Reading names, numbers and languages |
 | [unit/DiskTests.cs](modules/curator/unit/DiskTests.cs) | Reading folders, and the Windows folders behind a container |
 | [unit/SourcesTests.cs](modules/curator/unit/SourcesTests.cs) | Every source, with made-up answers: no other site is contacted |
-| [unit/CuratorServiceTests.cs](modules/curator/unit/CuratorServiceTests.cs) | What is kept over a restart, what counts as new, and that keys are never sent back |
-| [unit/page.test.mjs](modules/curator/unit/page.test.mjs) | What the page says about each finding, and the order of the sources |
+| [unit/CuratorServiceTests.cs](modules/curator/unit/CuratorServiceTests.cs) | What is kept over a restart, what counts as new, fetching and reading files again, the options, and that keys are never sent back |
+| [unit/page.test.mjs](modules/curator/unit/page.test.mjs) | What the page says about each finding, what its buttons ask for, Identify, and the options |
 | [container/server.spec.js](modules/curator/container/server.spec.js) | What is found in a real library, for administrators only, and Jellyfin's own TMDb client |
-| [container/page.spec.js](modules/curator/container/page.spec.js) | Using the page: lists, files, Hide, search, sources, themes and phones |
+| [container/page.spec.js](modules/curator/container/page.spec.js) | Using the page: lists, files, Hide, search, Identify, Fetch, options, themes and phones |
 
 A new kind of problem has to come with tests: they fail until it is in `problems.json`, with a library that has it and words on the page.
 

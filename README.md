@@ -102,7 +102,7 @@ A page that reloads goes blank, and everything comes back somewhere else. In Lou
 
 Lounge has no tracking and no server of its own. Your Jellyfin server contacts other sites for three things only:
 
-- **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off.
+- **Curator** looks up which episodes and films exist. It sends ids, and names only where there is no id. Each [source](modules/curator/README.md#sources) can be turned off. Its Identify and Fetch buttons use Jellyfin's own lookups.
 - **[Picture of the day](modules/picture-of-the-day/README.md#sources)** fetches from Wikimedia Commons and NASA, and from Pexels if you add a key. It starts only once someone chooses that background.
 - **[Radio Player](modules/radio-player/README.md#on-the-server)** looks up towns with Open-Meteo and stations with Radio Browser, once someone enters a town. Stations from your own library need no other site. A station that plays directly is contacted by your own device.
 
@@ -126,4 +126,4 @@ Lounge is an independent project. It is not made or endorsed by the Jellyfin pro
 
 ## P.S. Curator
 
-[Curator](modules/curator/README.md) is an extra page for administrators. It lists what is missing or wrong in the library: episodes, films, matches, artwork, languages, duplicates and more. It uses fixed rules and never changes anything in the library.
+[Curator](modules/curator/README.md) is an extra page for administrators. It lists what is missing or wrong in the library: episodes, films, matches, artwork, languages, duplicates and more. It uses fixed rules, and never changes anything by itself. Its buttons can pick the right match for a title, fetch what is missing, and read renamed files again.
