@@ -8,7 +8,7 @@ const version = (lounge, part, name) => panel(lounge).getByRole('group', { name:
 test('shows a part in its other version at once, and keeps it on this device', async ({ lounge, page }) => {
   await lounge.openSettings();
   const pair = lounge.root.locator('.l-quick'),
-    one = lounge.root.locator('.l-seek').getByRole('button', { name: 'Filter' });
+    one = lounge.root.locator('.l-finder').getByRole('button', { name: 'Filter' });
   await expect(version(lounge, 'Filter', 'Under Search')).toHaveAttribute('aria-pressed', 'true');
   await expect(pair).toBeVisible();
   await version(lounge, 'Filter', 'Beside Search').click();

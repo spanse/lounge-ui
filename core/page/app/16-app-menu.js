@@ -99,7 +99,7 @@ extend(
         !s.phone &&
           h(
             'div',
-            { class: 'l-seek' },
+            { class: 'l-finder' },
             h(
               'label',
               { class: 'find' },

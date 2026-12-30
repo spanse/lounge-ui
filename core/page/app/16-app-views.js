@@ -27,7 +27,7 @@ extend(
             'button',
             { key: k, class: found === k ? 'on' : '', 'aria-pressed': String(found === k), onClick: () => this.setState({ find: k }) },
             name + ' ',
-            h('span', { class: 'n' }, c),
+            h('span', { class: 'l-many' }, c),
           ),
         ),
       );

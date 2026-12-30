@@ -186,7 +186,7 @@ test.describe('as one button beside Search', () => {
     await change((await library()).find('Amber'), { Played: true });
     await lounge.open();
     await expect(lounge.root.locator('.l-quick')).toHaveCount(0);
-    const button = lounge.root.locator('.l-seek').getByRole('button', { name: 'Filter' });
+    const button = lounge.root.locator('.l-finder').getByRole('button', { name: 'Filter' });
     await button.click();
     await choice(lounge, 'Unwatched').click();
     await lists(lounge, ALL.slice(1));

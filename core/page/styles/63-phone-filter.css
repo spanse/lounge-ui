@@ -36,3 +36,9 @@
   padding: 0 3px;
   white-space: nowrap;
 }
+/* There is no room for the numbers on a very narrow screen. */
+@media (max-width: 350px) {
+  #lounge .l-strip .l-four .l-many {
+    display: none;
+  }
+}

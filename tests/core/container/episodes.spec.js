@@ -56,10 +56,10 @@ test('the buttons above the results keep their places when the rest of the answe
   await search(lounge, 'slate');
   const buttons = among(lounge, 'Search in'),
     places = async () => Promise.all((await buttons.all()).map((b) => b.boundingBox()));
-  await expect(buttons).toHaveText(['Titles 1', 'Episodes', 'People']);
+  await expect(buttons).toHaveText(['Titles 1', 'Episodes', 'People'], { useInnerText: true });
   const before = await places();
   answer();
-  await expect(buttons).toHaveText(['Titles 1', 'Episodes 12', 'People 0']);
+  await expect(buttons).toHaveText(['Titles 1', 'Episodes 12', 'People 0'], { useInnerText: true });
   expect(await places()).toEqual(before);
 });
 
