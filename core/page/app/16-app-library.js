@@ -107,8 +107,13 @@ extend(
         for (const [id, t] of fresh.titles) {
           const old = this.state.data.titles.get(id);
           if (old) {
-            t.eps = old.eps;
-            if (!t.film) t.seen = old.seen;
+            // The episode that was next may just have been watched.
+            t.eps = old.eps && old.next && !t.next ? { ...old.eps, now: null } : old.eps;
+            t.loved = old.loved;
+            if (!t.film) {
+              t.seen = old.seen;
+              t.quality = old.quality;
+            }
           }
         }
         for (const [id, t] of fresh.sets) {
@@ -168,7 +173,7 @@ extend(
       // The last two: what is on the page, and what is about to be.
       const known = this.known || [],
         same = known.find(({ was }) =>
-          ['data', 'stamp', 'kind', 'genre', 'picks', 'only', 'q', 'sort', 'flip', 'marks'].every((k) => was[k] === s[k]),
+          ['data', 'stamp', 'kind', 'genre', 'picks', 'filters', 'only', 'q', 'sort', 'flip', 'marks'].every((k) => was[k] === s[k]),
         );
       if (same) return same.list;
       const words = s.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -188,7 +193,7 @@ extend(
           const text = (t.t + ' ' + t.genres.join(' ') + ' ' + (t.y || '')).toLowerCase();
           return words.every((w) => text.includes(w));
         }
-        return t.set || s.only || (this.inKind(t, s.kind) && this.inPicks(t, s.picks) && (!s.genre || t.genres.includes(s.genre)));
+        return t.set || s.only || (this.inKind(t, s.kind) && this.within(t, s) && (!s.genre || t.genres.includes(s.genre)));
       });
       // Continue watching and collections keep the server's order.
       if (words.length || !s.only) list.sort(s.kind === 'resume' && !words.length ? (a, b) => a.order - b.order : sorter(s.sort, s.flip));
@@ -219,7 +224,11 @@ extend(
           ...(change.find ? { find: change.find } : {}),
         },
         l = this.list(next);
-      if (l.length && !l.some((t) => t.id === next.sel)) next.sel = l[next.kind === 'resume' ? 0 : Math.min(3, l.length - 1)].id;
+      if (l.length && !l.some((t) => t.id === next.sel)) {
+        const { id, at } = this.stood || {};
+        // When the chosen one is gone, as it has just been watched, it is the turn of the one that was after it.
+        next.sel = l[Math.min(stay && id === next.sel ? at : next.kind === 'resume' ? 0 : 3, l.length - 1)].id;
+      }
       return next;
     }
     // Change what is listed. back: this returns to a list, which is then where it was left.
@@ -266,7 +275,8 @@ extend(
         !this.state.soon &&
         !elsewhere &&
         ['q', 'sort', 'flip'].every((k) => was[k] === goal[k]) &&
-        was.picks.join() === goal.picks.join()
+        was.picks.join() === goal.picks.join() &&
+        JSON.stringify(was.filters) === JSON.stringify(goal.filters)
       )
         return;
       if (left) next.shown = Math.max(next.shown, left.shown);
@@ -275,7 +285,7 @@ extend(
         t = list.find((x) => x.id === next.sel) || list[0],
         turn = (this.shifting = {}),
         to = {};
-      ['kind', 'genre', 'picks', 'only', 'q', 'find', 'sort', 'flip', 'sel', 'shown'].forEach((k) => (to[k] = next[k]));
+      ['kind', 'genre', 'picks', 'filters', 'only', 'q', 'find', 'sort', 'flip', 'sel', 'shown'].forEach((k) => (to[k] = next[k]));
       const way = this.depth(goal) < this.depth(was) ? -1 : 1;
       if (elsewhere && !clips.skip) sounds.say(way > 0 ? 'down' : 'up');
       this.setState({ soon: { to, total: list.length } }, () => {
@@ -344,16 +354,6 @@ extend(
       const s = bare(this.state);
       return s.sort === 'A to Z' && s.kind !== 'resume' && !s.only && !s.q.trim() && list.length > 20;
     }
-    // Libraries narrow whatever is being browsed. A genre the chosen libraries do not have is dropped.
-    pick(picks) {
-      const s = this.chosen(),
-        left = Array.from(s.data.titles.values()).some((t) => this.inKind(t, s.kind) && this.inPicks(t, picks)),
-        kind = left ? s.kind : 'all';
-      const keep =
-        s.genre &&
-        Array.from(s.data.titles.values()).some((t) => t.genres.includes(s.genre) && this.inKind(t, kind) && this.inPicks(t, picks));
-      this.filter({ picks, kind, genre: keep ? s.genre : null, q: '' });
-    }
     route(v) {
       const end = '&serverId=' + api().serverId();
       if (v.CollectionType === 'livetv') return '#/livetv?collectionType=livetv' + end;
@@ -364,7 +364,7 @@ extend(
         list = playlists.get(id);
       if (list) this.openPlaylist(list);
       else if (sets.has(id)) this.openSet(sets.get(id));
-      else this.setState({ sel: id, open: id });
+      else this.setState({ sel: id, open: id, episode: null });
     }
     async openSet(set) {
       try {
@@ -434,21 +434,15 @@ extend(
         this.say('Could not look that person up.', e);
       }
     }
-    async lookForPeople() {
-      const q = this.state.q.trim();
-      try {
-        const l = (await get('Persons', { userId: this.props.userId, searchTerm: q, Limit: 60, EnableTotalRecordCount: false })).Items;
-        if (!this.gone && this.state.q.trim() === q) this.setState({ people: { q, list: l } });
-      } catch (e) {
-        console.warn('Lounge could not search for people.', e);
-      }
-    }
-    // Shows people or music when that is selected, or when there are no matching titles.
+    // Which of the buttons above the titles is chosen, when they are there: the first that has something, until one is pressed.
     finding(list) {
-      const s = this.state;
+      const s = this.state,
+        some = (found) => found && found.list.length > 0;
+      if (!this.shared()) return null;
+      if (!s.q.trim()) return s.find || (list.length ? 'titles' : 'episodes');
       return (
-        s.q.trim() &&
-        (s.find || (list.length ? 'titles' : s.people && s.people.list.length ? 'people' : this.countMusic() ? 'music' : 'titles'))
+        s.find ||
+        (list.length ? 'titles' : some(s.episodes) ? 'episodes' : some(s.people) ? 'people' : this.countMusic() ? 'music' : 'titles')
       );
     }
     // name: what the screen says while it loads, when that is not the title that is chosen. here: only this device can play it.

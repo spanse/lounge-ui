@@ -1,5 +1,9 @@
 // The library: reading it from the server, and what is known about each title.
-const FIELDS = 'Genres,DateCreated,Overview,SortName';
+const FIELDS = 'Genres,DateCreated,DateLastMediaAdded,Overview,SortName,Width,Height';
+
+// How sharp a picture is. The widths are those of Jellyfin's own filter. An old film is narrower, and then its height counts.
+const QUALITIES = ['4K', 'HD', 'SD'];
+const quality = ({ Width: w, Height: high }) => (!w ? null : w >= 3800 || high >= 2000 ? '4K' : w >= 1200 || high >= 700 ? 'HD' : 'SD');
 
 function entry(i) {
   const u = i.UserData || {};
@@ -19,6 +23,8 @@ function entry(i) {
     eps: null,
     cert: i.OfficialRating,
     added: i.DateCreated || '',
+    fresh: i.DateLastMediaAdded || '', // when a series last got an episode
+    quality: quality(i),
     ticks: i.RunTimeTicks,
     seasons: 0,
     poster: i.ImageTags && i.ImageTags.Primary,
@@ -133,11 +139,21 @@ async function loadSet(userId, data, set) {
   set.collage = set.members.map((id) => data.titles.get(id)).filter((t) => t.poster);
 }
 
+// Jellyfin's own page has two settings for what is next: for how many days a series that is no longer watched stays there, which is
+// a year if nobody chose, and whether one that is watched again counts. Each browser remembers them for itself.
+function limits(userId) {
+  const kept = (name) => localStorage.getItem(userId + '-' + name),
+    days = parseInt(kept('maxDaysForNextUp'), 10),
+    since = new Date();
+  since.setDate(since.getDate() - (days >= 0 ? days : 365));
+  return { NextUpDateCutoff: since.toISOString().slice(0, 10), EnableRewatching: kept('enableRewatchingInNextUp') === 'true' };
+}
+
 // Marks what is part-watched, then what is next up, on the titles themselves.
 async function loadProgress(userId, titles) {
   const [resume, next] = await Promise.all([
     get('UserItems/Resume', { userId, Limit: 60, MediaTypes: 'Video', IncludeItemTypes: 'Movie,Episode', EnableTotalRecordCount: false }),
-    get('Shows/NextUp', { userId, Limit: 60, EnableTotalRecordCount: false, EnableResumable: false }),
+    get('Shows/NextUp', { userId, Limit: 60, EnableTotalRecordCount: false, EnableResumable: false, ...limits(userId) }),
   ]);
   for (const t of titles.values()) {
     t.order = null;
@@ -156,8 +172,12 @@ async function loadProgress(userId, titles) {
   }
 }
 
-// Adds up every series from its episodes: how many are left, how long they run, when one was last watched and which is next.
-// Specials are left out, as they rarely count towards finishing a show. only: the id of the one series to add up.
+// The episode to go on with. One that Jellyfin no longer lists, as it was not watched for a long time, is known from the episodes.
+const upNext = (t) => t.next || (t.eps && t.eps.now) || null;
+
+// Adds up every series from its episodes: how many are left, how long they run, when one was last watched and which is next, how
+// sharp most of them are, and which are favourites. Specials are left out of the sums, as they rarely count towards finishing a
+// show. only: the id of the one series to add up.
 async function loadEpisodes(userId, titles, only) {
   const all = (
       await get('Items', {
@@ -166,6 +186,7 @@ async function loadEpisodes(userId, titles, only) {
         Recursive: true,
         IncludeItemTypes: 'Episode',
         IsMissing: false,
+        Fields: 'Width,Height',
         EnableImages: false,
         EnableTotalRecordCount: false,
       })
@@ -179,7 +200,9 @@ async function loadEpisodes(userId, titles, only) {
   for (const [id, every] of by) {
     const main = every.filter((e) => e.ParentIndexNumber !== 0),
       l = main.length ? main : every,
-      sum = { total: l.length, left: 0, ticks: 0, begun: false, now: null };
+      sum = { total: l.length, left: 0, ticks: 0, begun: false, now: null },
+      sharp = l.map(quality),
+      count = (q) => sharp.filter((x) => x === q).length;
     l.sort((a, b) => (a.ParentIndexNumber || 1) - (b.ParentIndexNumber || 1) || (a.IndexNumber || 0) - (b.IndexNumber || 0));
     let seen = '',
       after = false;
@@ -203,6 +226,8 @@ async function loadEpisodes(userId, titles, only) {
     }
     const t = titles.get(id);
     t.eps = sum;
+    t.quality = QUALITIES.filter(count).sort((a, b) => count(b) - count(a))[0] || null;
+    t.loved = every.filter((e) => (e.UserData || {}).IsFavorite);
     if (seen) t.seen = seen;
   }
 }
@@ -235,7 +260,7 @@ const ticksLeft = (t) =>
   t.set ? null : t.film ? (t.at ? t.ticks - t.at : t.watched ? null : t.ticks) || null : (t.eps && t.eps.left && t.eps.ticks) || null;
 // The episode being watched, or how far into a film, and then how far into that episode.
 function current(t) {
-  const e = t.film ? null : t.next || (t.eps && t.eps.now),
+  const e = upNext(t),
     at = t.film ? t.at : e && e.UserData ? e.UserData.PlaybackPositionTicks : 0,
     time = at ? length(at) + ' in' : '';
   return t.film ? [time || '\u2013', ''] : e && status(t) === 'In progress' ? [epCode(e), time] : ['\u2013', ''];
@@ -258,14 +283,16 @@ function info(t, show) {
 
 // How far in, and what is left, for whatever Play would start.
 function progress(t) {
-  const at = t.film ? t.at : t.next && t.next.UserData ? t.next.UserData.PlaybackPositionTicks : 0;
-  const all = t.film ? t.ticks : t.next && t.next.RunTimeTicks;
+  const e = upNext(t),
+    at = t.film ? t.at : e && e.UserData ? e.UserData.PlaybackPositionTicks : 0,
+    all = t.film ? t.ticks : e && e.RunTimeTicks;
   return at && all ? { pct: Math.min(100, (at / all) * 100), left: length(all - at) + ' left' } : null;
 }
 const playText = (t) => {
   if (t.set) return 'Play all';
-  const p = progress(t);
-  return p ? 'Resume, ' + p.left : t.next ? 'Play ' + epCode(t.next) : 'Play';
+  const p = progress(t),
+    e = upNext(t);
+  return p ? 'Resume, ' + p.left : e ? 'Play ' + epCode(e) : 'Play';
 };
 // The genre being browsed always comes first, so it is clear why a title is listed.
 const genreText = (t, chosen, most = 2) =>

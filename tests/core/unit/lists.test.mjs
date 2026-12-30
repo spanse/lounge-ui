@@ -29,6 +29,15 @@ test('puts the best and the newest first, and what has no value last either way'
   assert.deepEqual(sorted(left, 'Time left', false), ['Short', 'Long', 'Seen']);
 });
 
+test('counts a series as new when it gets an episode', () => {
+  const list = [
+    title('Film', { added: '2026-02-01', fresh: '' }),
+    title('Old series', { added: '2020-01-01', fresh: '2026-03-01' }),
+    title('New series', { added: '2026-01-01', fresh: '2026-01-01' }),
+  ];
+  assert.deepEqual(sorted(list, 'Added', false), ['Old series', 'Film', 'New series']);
+});
+
 test('finds the letter of a name', () => {
   assert.deepEqual(
     ['Amber', 'Élan', '12 Days', '…and more', 'Ærø'].map((t) => letterOf(title(t))),
@@ -52,6 +61,7 @@ function listed(state) {
     kind: 'all',
     genre: null,
     picks: [],
+    filters: {},
     only: null,
     q: '',
     sort: 'A to Z',

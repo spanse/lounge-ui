@@ -14,6 +14,8 @@ extend(
           s.kind,
           s.genre,
           s.picks,
+          s.filters,
+          s.ages,
           s.only,
           s.q,
           s.admin,
@@ -45,7 +47,7 @@ extend(
           // Libraries and genres are filters, and leave it open.
           onClick: s.phone
             ? (e) =>
-                e.target.closest('.row.big,.row:not([role]):not([aria-pressed]),.foot button') &&
+                e.target.closest('.row.big,.row:not([role]):not([aria-pressed]):not([aria-haspopup]),.foot button') &&
                 this.setState({ menu: false, seek: false })
             : null,
         },
@@ -62,9 +64,11 @@ extend(
     drawSide() {
       const s = this.chosen(),
         every = s.data ? Array.from(s.data.titles.values()) : [],
-        all = every.filter((t) => this.inPicks(t, s.picks)),
+        all = every.filter((t) => this.within(t, s)),
         quiet = s.q || s.curator || s.guide || s.radio || s.music || s.prefs || (s.only && !s.only.set);
-      const count = (kind) => all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0);
+      const count = (kind) =>
+        all.reduce((n, t) => n + (this.inKind(t, kind) ? 1 : 0), 0) +
+        (kind === 'saved' ? this.favourites({ ...s, genre: null }).length : 0);
       const row = (kind, name, pic) => {
         const n = kind === 'sets' ? s.data.sets.size : kind === 'lists' ? s.data.playlists.size : count(kind);
         return h(
@@ -93,20 +97,26 @@ extend(
       return [
         !s.phone &&
           h(
-            'label',
-            { class: 'find' },
-            icon('search', 18),
-            h('input', {
-              id: 'lounge-search',
-              ref: this.search,
-              'aria-label': 'Search',
-              placeholder: 'Search',
-              value: s.q,
-              autocomplete: 'off',
-              spellcheck: false,
-              onInput: (e) => this.filter({ q: e.target.value }),
-            }),
+            'div',
+            { class: 'l-seek' },
+            h(
+              'label',
+              { class: 'find' },
+              icon('search', 18),
+              h('input', {
+                id: 'lounge-search',
+                ref: this.search,
+                'aria-label': 'Search',
+                placeholder: 'Search',
+                value: s.q,
+                autocomplete: 'off',
+                spellcheck: false,
+                onInput: (e) => this.filter({ q: e.target.value }),
+              }),
+            ),
+            !s.ultra && trial.of('filter') === 'beside' && this.filterButton(s),
           ),
+        !s.phone && !s.ultra && trial.of('filter') === 'under' && this.filterPair(s),
         h(
           'div',
           { class: 'menu', ref: this.menuBox },
@@ -153,7 +163,7 @@ extend(
                   h(
                     'span',
                     { class: 'n' },
-                    every.reduce((n, t) => n + (t.libs.has(v.Id) ? 1 : 0), 0),
+                    every.reduce((n, t) => n + (t.libs.has(v.Id) && passes(t, s.filters) ? 1 : 0), 0),
                   ),
                 );
               }),

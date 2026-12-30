@@ -26,6 +26,9 @@ class App extends Component {
       kind: 'all',
       genre: null,
       picks: Array.isArray(was.picks) ? was.picks : [],
+      filters: {}, // the choices of each group of the filter
+      ages: null, // how old one has to be for each age rating
+      sieving: false, // on a phone: whether the filter is open, behind the options
       only: null,
       busy: false,
       q: '',
@@ -34,8 +37,10 @@ class App extends Component {
       info: Array.isArray(was.info) ? was.info.filter((n) => INFO.includes(n)) : INFO,
       find: null,
       people: null,
+      episodes: null,
       sel: null,
       open: null,
+      episode: null, // the one to open on the page of its series
       shown: PAGE,
       curator: false,
       guide: false, // whether the TV channels are open
@@ -234,7 +239,7 @@ class App extends Component {
       clearTimeout(this.peopleTimer);
       if (s.q.trim()) {
         this.peopleTimer = setTimeout(() => {
-          this.lookForPeople();
+          this.lookFurther();
           this.lookForMusic();
         }, 250);
       }
@@ -309,7 +314,9 @@ class App extends Component {
       found = this.finding(list),
       open = s.open && s.data.titles.get(s.open),
       userId = this.props.userId;
-    const name = this.heading();
+    const name = this.heading(),
+      stands = list.findIndex((x) => x.id === s.sel);
+    if (stands >= 0) this.stood = { id: s.sel, at: stands };
     if (open)
       return [
         this.bar(list, found, name),
@@ -321,7 +328,8 @@ class App extends Component {
           stamp: s.stamp,
           titles: s.data.titles,
           userId,
-          onOpen: (id) => this.setState({ open: id }),
+          at: s.episode && s.episode.SeriesId === open.id ? s.episode : null,
+          onOpen: (id) => this.setState({ open: id, episode: null }),
           onError: (m, e) => this.say(m, e),
           say: (m) => this.say(m),
           genre: s.genre,
@@ -333,7 +341,7 @@ class App extends Component {
           inSet: s.only && s.only.set && !s.only.set.playlist && s.only.set,
           onChanged: () => this.recount(open),
           onPerson: (p) => this.openPerson(p, open),
-          onGenre: (genre) => this.filter({ kind: 'all', picks: [], genre, q: '' }),
+          onGenre: (genre) => this.filter({ kind: 'all', picks: [], filters: {}, genre, q: '' }),
           onLists: () => this.refresh(),
           onLeaveSet: (t) => this.filter({ only: { ...s.only, ids: s.only.ids.filter((id) => id !== t.id) } }),
           onGone: (t) => {
@@ -366,56 +374,68 @@ class App extends Component {
     const lettered = this.lettered(list);
     const nothing = s.q.trim()
         ? 'No films or series match.'
-        : {
-            resume: 'Nothing to continue. Start something and it will wait for you here.',
-            saved: 'No favourites yet. Open a title and choose the heart.',
-          }[s.kind] || 'Nothing here yet.',
+        : this.sifting(s)
+          ? 'Nothing here matches the filter.'
+          : {
+              resume: 'Nothing to continue. Start something and it will wait for you here.',
+              saved: 'No favourites yet. Open a title and choose the heart.',
+            }[s.kind] || 'Nothing here yet.',
       others = s.q.trim() ? [] : elsewhere(s.data);
     return [
       this.bar(list, found, name),
       found === 'people'
         ? this.people()
-        : found === 'music'
-          ? this.musicFound()
-          : !list.length
-            ? h(
-                'div',
-                { class: 'msg', key: 'none' },
-                others.length ? 'No films or series here. These open in Jellyfin.' : nothing,
-                s.q.trim() &&
-                  h(
-                    'div',
-                    { class: 'acts' },
+        : found === 'episodes'
+          ? this.episodes()
+          : found === 'music'
+            ? this.musicFound()
+            : !list.length
+              ? h(
+                  'div',
+                  { class: 'msg', key: 'none' },
+                  others.length ? 'No films or series here. These open in Jellyfin.' : nothing,
+                  s.q.trim() &&
                     h(
-                      'button',
-                      { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
-                      'Search episodes and more in Jellyfin',
+                      'div',
+                      { class: 'acts' },
+                      h(
+                        'button',
+                        { class: 'second hv', onClick: () => go('#/search?query=' + encodeURIComponent(s.q.trim())) },
+                        'Search in Jellyfin',
+                      ),
                     ),
-                  ),
-                others.length > 0 &&
-                  h(
-                    'div',
-                    { class: 'acts' },
-                    others.map((v) => h('button', { key: v.Id, class: 'second hv', onClick: () => go(this.route(v)) }, v.Name)),
-                  ),
-              )
-            : // Typing a search keeps the page in place; the pictures fade in one by one instead.
-              h(
-                Gate,
-                {
-                  key: 'gate',
-                  id: s.q ? 'search' + s.view : [s.view, s.kind, s.genre, s.picks, s.only && s.only.name].join('|'),
-                  urls: this.first(list, t),
-                  now: this.landing,
-                  onShow: (real) => this.arrive(real),
-                  ghost: this.ghosts(s.view),
-                },
-                s.view === 'Flow'
-                  ? this.flow(list, t)
-                  : s.view === 'Bookshelf'
-                    ? this.shelf(list, t)
-                    : this.scroll(list, s.view === 'Grid'),
-              ),
+                  this.sifting(s) &&
+                    h(
+                      'div',
+                      { class: 'acts' },
+                      h('button', { class: 'second hv', onClick: () => this.narrow({ filters: {} }) }, 'Show all'),
+                    ),
+                  others.length > 0 &&
+                    h(
+                      'div',
+                      { class: 'acts' },
+                      others.map((v) => h('button', { key: v.Id, class: 'second hv', onClick: () => go(this.route(v)) }, v.Name)),
+                    ),
+                )
+              : // Typing a search keeps the page in place; the pictures fade in one by one instead.
+                h(
+                  Gate,
+                  {
+                    key: 'gate',
+                    id: s.q
+                      ? 'search' + s.view
+                      : [s.view, s.kind, s.genre, s.picks, JSON.stringify(s.filters), s.only && s.only.name].join('|'),
+                    urls: this.first(list, t),
+                    now: this.landing,
+                    onShow: (real) => this.arrive(real),
+                    ghost: this.ghosts(s.view),
+                  },
+                  s.view === 'Flow'
+                    ? this.flow(list, t)
+                    : s.view === 'Bookshelf'
+                      ? this.shelf(list, t)
+                      : this.scroll(list, s.view === 'Grid'),
+                ),
       lettered &&
         h(Letters, { key: 'letters', ref: this.letters, list, flip: s.flip, at: () => this.here(), onJump: (at) => this.jump(at) }),
     ];
@@ -493,7 +513,7 @@ class App extends Component {
             (s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.music && !s.prefs && this.lettered(this.list())
               ? ' lettered' + (s.view === 'Flow' ? '' : ' barred')
               : '') +
-            (s.phone && s.q.trim() && !s.open ? ' l-sought' : ''),
+            (s.phone && !s.open && this.shared() ? ' l-sought' : ''),
         },
         this.body(),
       ),

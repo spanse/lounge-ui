@@ -80,7 +80,10 @@ extend(
     hollow() {
       const s = this.state,
         list = s.data && !s.open && !s.prefs && !s.curator && !s.guide && !s.radio && !s.music && this.list(s),
-        now = list && !list.length && this.finding(list) !== 'people' ? [s.q.trim(), s.kind, s.genre].join('|') : null;
+        now =
+          list && !list.length && (this.finding(list) || 'titles') === 'titles'
+            ? [s.q.trim(), s.kind, s.genre, JSON.stringify(s.filters)].join('|')
+            : null;
       if (now === this.hollowed) return;
       this.hollowed = now;
       clearTimeout(this.hollowTimer);

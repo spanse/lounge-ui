@@ -8,9 +8,9 @@ extend(
     }
     // The room between the bar at the top and the buttons at the bottom. It is measured, as phones have edges of their own.
     space() {
-      const { high, wide, q } = this.state;
+      const { high, wide } = this.state;
       // During a search, Titles and People are above everything else.
-      return (this.room ? this.room.high : high - (wide > high ? 56 : 128)) - (q.trim() ? 56 : 0);
+      return (this.room ? this.room.high : high - (wide > high ? 56 : 128)) - (this.shared() ? 56 : 0);
     }
     measure() {
       const box = this.mainBox.current,
@@ -111,8 +111,17 @@ extend(
             ],
         h(
           'div',
-          { class: 'l-ways' + (listed && !s.menu && found !== 'people' && found !== 'music' && !this.inPlaylist(s) ? '' : ' l-gone') },
-          h(Menu, { name: 'Options', cls: 'l-tool', label: icon('tune', 26) }, (shut) => this.handOptions(ordered, shut)),
+          { class: 'l-ways' + (listed && !s.menu && (!found || found === 'titles') && !this.inPlaylist(s) ? '' : ' l-gone') },
+          h(
+            Menu,
+            {
+              name: 'Options',
+              cls: 'l-tool' + (this.sifting(s) ? ' on' : ''),
+              label: icon('tune', 26),
+              onOpen: () => this.setState({ sieving: false }),
+            },
+            (shut) => this.handOptions(ordered, shut),
+          ),
         ),
       );
     }
@@ -127,10 +136,22 @@ extend(
           h('span', null, text),
           more,
         );
-      const set = !s.ultra && s.only && s.only.set;
+      const set = !s.ultra && s.only && s.only.set,
+        narrows = !s.ultra && this.siftable(s),
+        only = (s.filters.seen || []).includes('Unwatched');
+      if (s.sieving)
+        return [h('button', { key: 'up', class: 'up', onClick: () => this.setState({ sieving: false }) }, 'Back'), this.filterPanel(shut)];
       return [
         set && h('h3', { key: 'w' }, 'This collection'),
         set && h('div', { class: 'l-pair', key: 'whole' }, this.listActions(set, shut, 'l-option')),
+        narrows && h('h3', { key: 'o' }, 'Show only'),
+        narrows &&
+          h(
+            'div',
+            { class: 'l-pair', key: 'only' },
+            one('Unwatched', only, () => this.sift('seen', 'Unwatched')),
+            one('Filter', this.sifts(s) > (only ? 1 : 0), () => this.setState({ sieving: true }, () => this.readAges()), icon('right', 18)),
+          ),
         h('h3', { key: 'v' }, 'View'),
         h(
           'div',

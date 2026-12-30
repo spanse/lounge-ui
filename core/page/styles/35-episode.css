@@ -364,3 +364,37 @@
   flex: none;
   margin-left: 16px;
 }
+/* Episodes away from their series, in a grid like that of the posters */
+#lounge .l-stills {
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+}
+#lounge .l-stills .pic {
+  position: relative;
+  display: block;
+  padding-top: 56.25%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+#lounge .l-stills .pic > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#lounge .l-stills .pic > svg {
+  position: absolute;
+  top: calc(50% - 15px);
+  left: calc(50% - 15px);
+  opacity: 0.6;
+}
+#lounge .l-stills .t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  white-space: normal;
+}

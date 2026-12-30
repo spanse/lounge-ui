@@ -38,6 +38,7 @@ I check every change to Lounge against this page.
 - **A list that changes while it is open keeps its places.** The other devices to play on are listed as they are turned on and off. One that goes stays where it is, dimmed, and a new one takes the first free place, which is an empty outline until then.
 - **The space for an episode is there before one is opened**, as empty outlines of its picture, buttons and text. Every part has a height of its own, so nothing on the page moves from one episode to the next. Only a window that is too low for all of it scrolls, once, and then stays there.
 - **What is selected now is highlighted**, in the menu and among the episodes.
+- **The filter can be seen while it is on.** Its button is lit, and beside the heading it says "28 of 36 titles". All of its choices stay in their places, whatever is shown, and each has the number of titles that it leaves. One that would leave none is dimmed. Its panel stays open while choices are tried, beside the library, so that what they do can be seen.
 - **In Bookshelf, the chosen case has a place beside the shelves.** Its gap on the shelf stays empty until it goes back.
 
 ## Exceptions

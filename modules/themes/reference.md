@@ -141,7 +141,7 @@ The small icons on buttons can be replaced too, each with an SVG: `"icons": { "p
 | Where | Names |
 |---|---|
 | Library | `all`, `resume`, `film`, `series`, `saved`, `sets`, `lists`, `folder`, `curator`, `channels`, `radio`, `note`, `person`, `repeat`, `once`, `close`, `bell` |
-| Menus and pages | `menu`, `search`, `settings`, `dashboard`, `tune`, `more`, `away`, `laptop`, `phone`, `left`, `right`, `up`, `down`, `rise` |
+| Menus and pages | `menu`, `search`, `settings`, `dashboard`, `tune`, `filter`, `more`, `away`, `laptop`, `phone`, `left`, `right`, `up`, `down`, `rise` |
 | A title | `play`, `restart`, `shuffle`, `check`, `star`, `sound`, `subs` |
 | Playback | `pause`, `stop`, `previous`, `next`, `rewind`, `forward`, `muted`, `record`, `popout`, `full`, `window`, `together`, `cast` |
 

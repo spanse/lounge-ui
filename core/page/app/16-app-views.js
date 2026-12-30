@@ -2,25 +2,33 @@
 extend(
   App,
   class {
-    finds(found, n) {
-      const people = this.state.people ? this.state.people.list.length : 0;
+    // What a search looks through, or what the favourites are, each with how many there are. n: how many titles.
+    places(n) {
+      const s = bare(this.state),
+        asked = !!s.q.trim(),
+        count = (what) => (what ? what.list.length : 0);
+      return [
+        ['titles', 'Titles', n],
+        ['episodes', 'Episodes', asked ? count(s.episodes) : this.favourites(s).length],
+        asked && ['people', 'People', count(s.people)],
+        asked && s.data.music.length > 0 && ['music', 'Music', this.countMusic()],
+      ].filter(Boolean);
+    }
+    finds(found, places) {
       return h(
         'div',
-        { class: 'seg glass', role: 'group', 'aria-label': 'Search in' },
-        [['titles', 'Titles', n], ['people', 'People', people], this.state.data.music.length > 0 && ['music', 'Music', this.countMusic()]]
-          .filter(Boolean)
-          .map(([k, name, c]) =>
-            h(
-              'button',
-              {
-                key: k,
-                class: found === k ? 'on' : '',
-                'aria-pressed': String(found === k),
-                onClick: () => this.setState({ find: k }),
-              },
-              name + ' ' + c,
-            ),
+        {
+          class: 'seg glass l-finds' + (places.length > 3 ? ' l-four' : ''),
+          role: 'group',
+          'aria-label': this.state.q.trim() ? 'Search in' : 'Favourites',
+        },
+        places.map(([k, name, c]) =>
+          h(
+            'button',
+            { key: k, class: found === k ? 'on' : '', 'aria-pressed': String(found === k), onClick: () => this.setState({ find: k }) },
+            name + ' ' + c,
           ),
+        ),
       );
     }
     people() {
@@ -424,8 +432,9 @@ extend(
           return t.set ? '' : v + (more ? ', ' + more : '');
         };
       const next = (t) => {
-          const p = progress(t);
-          return p ? p.left : t.next ? 'Next: ' + epCode(t.next) : t.watched ? 'Watched' : '';
+          const p = progress(t),
+            e = upNext(t);
+          return p ? p.left : e ? 'Next: ' + epCode(e) : t.watched ? 'Watched' : '';
         },
         room = (some, all) => wide > (show.length ? all : some);
       const cols = [

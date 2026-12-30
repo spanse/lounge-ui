@@ -3,7 +3,8 @@ const SORTS = {
   'A to Z': { of: (t) => t.sort },
   Rating: { of: (t) => t.r, down: true },
   Year: { of: (t) => t.y, down: true },
-  Added: { of: (t) => t.added, down: true },
+  // A new episode makes a series new again.
+  Added: { of: (t) => (t.fresh > t.added ? t.fresh : t.added), down: true },
 };
 const MORE = {
   'Your rating': { of: (t) => t.mine, down: true },

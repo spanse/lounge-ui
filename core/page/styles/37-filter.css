@@ -1,0 +1,118 @@
+/* The filter, and the panel that opens beside the menu for it. */
+#lounge .l-seek {
+  flex: none;
+  display: flex;
+}
+#lounge .l-seek .find {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-seek .find + .drop {
+  margin: 0 14px 0 -6px;
+}
+#lounge .l-sift {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+}
+#lounge .l-quick {
+  flex: none;
+  display: flex;
+  margin: 0 14px 10px;
+}
+#lounge .l-quick > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#lounge .l-quick .drop {
+  margin-left: 8px;
+}
+#lounge .l-quick .second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 42px;
+  border-radius: 21px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#lounge .l-quick .second svg {
+  margin-right: 7px;
+}
+/* It is outside of the menu, which would cut it off, and goes by the window. Its place is worked out as it opens. */
+#lounge .pop.l-beside {
+  position: fixed;
+  width: 412px;
+  max-width: none;
+  padding: 4px 16px 0;
+  transform-origin: 0 30%;
+}
+#lounge .pop.l-beside h3 {
+  margin: 10px 2px 5px;
+  font-size: 17px;
+}
+/* A few choices in columns. The number of titles is at the end of each, so nothing moves when it changes. */
+#lounge .l-few {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-gap: 7px 8px;
+  transition: opacity 0.2s;
+}
+#lounge .l-few.l-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lounge .l-few.l-unseen {
+  opacity: 0;
+}
+#lounge .pop .l-few button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 12px;
+  font-weight: 600;
+}
+#lounge .l-few .t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-few .n {
+  margin-left: 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+/* What is always in reach, however long the rest is. */
+#lounge .pop .l-few.l-last {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: 12px -4px 0;
+  padding: 12px 4px 16px;
+  background: var(--deep);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+#lounge .pop.l-beside .l-done {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--pill);
+}
+#lounge .pop .l-few.l-last button {
+  justify-content: center;
+  padding: 4px 6px;
+}
+
+/* The buttons of a search are beside the heading. The rest of the bar stays at the right, where it always is. */
+#lounge .l-finds {
+  margin-right: auto;
+}
+#lounge .bar.l-finding h1 {
+  margin-right: 0;
+}

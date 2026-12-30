@@ -94,7 +94,9 @@ class Menu extends Component {
       this.setState({ on: false });
       if (closeMenu === this.shut) closeMenu = null;
       removeEventListener('mousedown', this.away, true);
+      removeEventListener('resize', this.place);
     };
+    this.place = () => this.componentDidUpdate();
     this.away = (e) => {
       if (e.target.closest && e.target.closest('.l-sheet')) return;
       if (!this.box.current || !this.box.current.contains(e.target)) this.shut();
@@ -110,9 +112,18 @@ class Menu extends Component {
     pop.style.marginLeft = pop.style.maxHeight = '';
     // On a phone it slides up from the bottom, in the same place whichever button opened it.
     if (handheld()) return;
+    const box = this.box.current.getBoundingClientRect();
+    if (this.props.beside) {
+      // As high as its button, where there is room for all of it below the bar at the top.
+      const least = 88,
+        most = window.innerHeight - 16;
+      pop.style.left = this.box.current.closest('.side').getBoundingClientRect().right + 14 + 'px';
+      pop.style.maxHeight = most - least + 'px';
+      pop.style.top = Math.max(least, Math.min(box.top, most - pop.offsetHeight)) + 'px';
+      return;
+    }
     // It is still growing as it opens, so this goes by the size that it will have.
-    const box = this.box.current.getBoundingClientRect(),
-      over = box.left + pop.offsetLeft + pop.offsetWidth - (window.innerWidth - 16),
+    const over = box.left + pop.offsetLeft + pop.offsetWidth - (window.innerWidth - 16),
       room = this.props.up ? box.top - 22 : window.innerHeight - box.top - pop.offsetTop - 16;
     if (over > 0) pop.style.marginLeft = -over + 'px';
     pop.style.maxHeight = Math.max(140, Math.min(this.props.tall ? 760 : 320, room)) + 'px';
@@ -125,11 +136,13 @@ class Menu extends Component {
     if (closeMenu) closeMenu();
     closeMenu = this.shut;
     addEventListener('mousedown', this.away, true);
+    addEventListener('resize', this.place);
     if (this.props.onOpen) this.props.onOpen();
     this.setState({ on: true });
   }
-  // up: it opens upward, for a button with nothing but the edge of the window below it.
-  render({ label, name, cls, children, off, up }, { on }) {
+  // up: it opens upward, for a button with nothing but the edge of the window below it. beside: next to the menu on the left, for a
+  // button in there.
+  render({ label, name, cls, children, off, up, beside }, { on }) {
     return h(
       'div',
       { class: 'drop', ref: this.box },
@@ -157,7 +170,11 @@ class Menu extends Component {
                 children(this.shut),
               ),
             ])
-          : h('div', { class: 'pop' + (up ? ' l-up' : ''), role: 'group', 'aria-label': name }, children(this.shut))),
+          : h(
+              'div',
+              { class: 'pop' + (up ? ' l-up' : beside ? ' l-beside' : ''), role: 'group', 'aria-label': name },
+              children(this.shut),
+            )),
     );
   }
 }

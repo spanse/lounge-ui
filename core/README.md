@@ -47,8 +47,9 @@ There is no JavaScript build step. The files in `page/app/` are one script in pa
 | `11-flow.js`, `11-shelf.js` | The Flow and Bookshelf views |
 | `12-title.js`, `12-title-….js` | The Title Page, its pieces, scenes and extras, and an opened episode |
 | `13-playlist.js` | The page of a playlist, and changing what is in it |
-| `14-sorting.js`, `15-memory.js` | Sorting, and what is remembered |
-| `16-app.js`, `16-app-….js` | The page around everything: accounts, background, bar, keys, library, menu, moving between pages, phones, playlists, settings and views |
+| `13-episodes.js` | Episodes away from their series, for a search and the favourites |
+| `14-sorting.js`, `14-filter.js`, `15-memory.js` | Sorting, what the library can be narrowed to, and what is remembered |
+| `16-app.js`, `16-app-….js` | The page around everything: accounts, background, bar, episodes, filter, keys, library, menu, moving between pages, phones, playlists, settings and views |
 | `16-player.js` | The Playback overlay |
 | `17-start.js` | What `start.js` uses to show, pause and reset the interface |
 

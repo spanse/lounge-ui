@@ -9,6 +9,8 @@ let answers = {};
 const asked = [];
 // What was changed on the server.
 const told = [];
+// What Jellyfin's own page keeps in the browser.
+const kept = {};
 const client = {
   getUrl: (path, query) => ({ path, query }),
   ajax: async ({ type, url }) => told.push([type, url.path, ...Object.values(url.query || {})].join(' ')),
@@ -43,6 +45,7 @@ const {
   'entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
   undefined,
   client,
+  kept,
 );
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const film = (more) => entry({ Id: 'f', Name: 'Amber', Type: 'Movie', RunTimeTicks: 90 * MINUTE, ...more });
@@ -217,6 +220,51 @@ test('puts what was being watched first, and then what is next', async () => {
   // Something finished elsewhere is not in progress any more.
   assert.equal(titles.get('other').order, null);
   assert.equal(titles.get('other').at, 0);
+});
+
+test('looks as far back for what is next as Jellyfin is set to', async () => {
+  answers = { 'UserItems/Resume Movie,Episode': { Items: [] }, 'Shows/NextUp': { Items: [] } };
+  const query = async () => {
+      await loadProgress('me', new Map());
+      return asked.filter((a) => a.path === 'Shows/NextUp').pop().query;
+    },
+    days = async () => Math.floor((Date.now() - new Date((await query()).NextUpDateCutoff)) / 86400000);
+  assert.equal(await days(), 365, 'a year, when nobody chose');
+  assert.equal((await query()).EnableRewatching, false);
+  Object.assign(kept, { 'me-maxDaysForNextUp': '30', 'me-enableRewatchingInNextUp': 'true', 'other-maxDaysForNextUp': '7' });
+  assert.equal(await days(), 30);
+  assert.equal((await query()).EnableRewatching, true);
+  kept['me-maxDaysForNextUp'] = '0';
+  assert.equal(await days(), 0);
+  Object.keys(kept).forEach((k) => delete kept[k]);
+});
+
+test('goes on with a series that was left a long time ago', async () => {
+  // Jellyfin no longer lists what is next of it, but its episodes still tell.
+  const t = await add(episode(1, 1, { played: true, last: '2020-01-01' }), episode(1, 2, { at: 10 * MINUTE }), episode(1, 3));
+  assert.equal(t.next, null);
+  assert.equal(playText(t), 'Resume, 20 min left');
+  assert.deepEqual(plain(await whatToPlay(t, 'me')), { id: 'e1-2', at: 10 * MINUTE });
+});
+
+test('knows how sharp a title is, and a series by most of its episodes', async () => {
+  const of = (Width, Height) => film({ Width, Height }).quality;
+  assert.deepEqual(
+    [of(3840, 1600), of(2880, 2160), of(1920, 800), of(1280, 720), of(960, 720), of(720, 576), of()],
+    ['4K', '4K', 'HD', 'HD', 'HD', 'SD', null],
+  );
+  const wide = (season, number, Width) => episode(season, number, { Width, Height: 100 }),
+    t = await add(wide(1, 1, 720), wide(1, 2, 1920), wide(1, 3, 1920), wide(1, 4), wide(0, 1, 3840));
+  assert.equal(t.quality, 'HD', 'specials do not count');
+  assert.equal((await add(wide(1, 1, 720), wide(1, 2, 3840))).quality, '4K', 'the better one of two');
+  assert.equal((await add(episode(1, 1))).quality, null);
+});
+
+test('keeps the episodes that are favourites, also a special', async () => {
+  const dear = (e) => ({ ...e, UserData: { ...e.UserData, IsFavorite: true } }),
+    t = await add(episode(1, 1), dear(episode(1, 2)), dear(episode(0, 1)));
+  assert.deepEqual([...t.loved].map((e) => e.Id).sort(), ['e0-1', 'e1-2']);
+  assert.equal((await add(episode(1, 1))).loved.length, 0);
 });
 
 test('adds up a series that was not begun', async () => {

@@ -248,7 +248,7 @@ test.describe('for someone who is no administrator', () => {
   test.use({ storageState: signedIn(VIEWER) });
   test('has Settings, and neither Curator nor Dashboard', async ({ lounge }) => {
     await lounge.open();
-    await expect(lounge.root.locator('.foot button')).toHaveText(['Settings']);
+    await expect(lounge.root.locator('.foot button')).toHaveText(['Devices', 'Together', 'Settings']);
   });
 });
 

@@ -94,10 +94,11 @@ class Title extends Component {
       this.setState({ info, scenes: t.film ? scenesOf(info) : [] });
       if (seasons) {
         const l = seasons.Items,
-          at = t.next && l.find((s) => s.Id === t.next.SeasonId),
+          next = this.props.at || upNext(t),
+          at = next && l.find((s) => s.Id === next.SeasonId),
           first = at || l.find((s) => s.IndexNumber !== 0) || l[0];
         this.setState({ seasons: l });
-        if (first) this.openSeason(first.Id);
+        if (first) this.openSeason(first.Id, this.props.at && this.props.at.Id);
         else this.setState({ eps: [] });
       }
     } catch (e) {
@@ -139,7 +140,8 @@ class Title extends Component {
       if (this.same(t)) this.setState({ target: {} });
     }
   }
-  async openSeason(id) {
+  // ep: the id of the episode in it to open.
+  async openSeason(id, ep) {
     const { t, userId, onError } = this.props;
     const change = this.state.eps && this.state.season !== id;
     if (change) this.closeEpisode();
@@ -150,8 +152,9 @@ class Title extends Component {
       this.setState({ eps }, () => {
         // While an episode is open, the row stays where it is.
         if (this.state.opened) return;
-        const now = this.rail.current && this.rail.current.querySelector('.now');
+        const now = this.rail.current && this.rail.current.querySelector(ep ? '[data-ep="' + ep + '"]' : '.now');
         if (this.rail.current) this.rail.current.scrollLeft = now ? now.offsetLeft - 60 : 0;
+        if (ep && now) this.setState({ opened: ep }, () => this.showEpisode());
         if (change && this.rail.current && !calm) moves.swap(this.rail.current);
       });
     } catch (e) {
@@ -216,14 +219,14 @@ class Title extends Component {
   }
   episode(e) {
     const u = e.UserData || {},
-      { t } = this.props,
+      next = upNext(this.props.t),
       missing = e.LocationType === 'Virtual',
       open = this.state.opened === e.Id,
       pic = this.epPic(e);
     const pct = u.PlaybackPositionTicks && e.RunTimeTicks ? (u.PlaybackPositionTicks / e.RunTimeTicks) * 100 : 0;
     return h(
       'div',
-      { key: e.Id, 'data-ep': e.Id, class: 'ep' + (t.next && t.next.Id === e.Id ? ' now' : '') + (open ? ' l-out' : '') },
+      { key: e.Id, 'data-ep': e.Id, class: 'ep' + (next && next.Id === e.Id ? ' now' : '') + (open ? ' l-out' : '') },
       h(
         'button',
         {
@@ -559,12 +562,13 @@ class Title extends Component {
           'eps',
           s.eps,
           () => {
-            const at = t.next
-              ? Math.max(
-                  0,
-                  s.eps.findIndex((e) => e.Id === t.next.Id),
-                )
-              : 0;
+            const next = this.props.at || upNext(t),
+              at = next
+                ? Math.max(
+                    0,
+                    s.eps.findIndex((e) => e.Id === next.Id),
+                  )
+                : 0;
             return s.eps
               .slice(Math.max(0, at - 1), at + 5)
               .map((e) => this.epPic(e))
@@ -787,7 +791,7 @@ class Title extends Component {
           'restart',
           () => {
             shut();
-            this.play({ id: t.film ? t.id : t.next.Id, at: 0 });
+            this.play({ id: t.film ? t.id : upNext(t).Id, at: 0 });
           },
           undefined,
           'Restart',

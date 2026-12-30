@@ -78,7 +78,7 @@ const habits = (from) =>
   });
 // Ultra Simple leaves out what narrows and sorts the library, and what is told about each title. What was chosen there is only
 // passed over, so it is back when Ultra Simple is turned off. One object, because lists compare what they were made with.
-const BARE = { sort: 'A to Z', flip: false, picks: [], genre: null, info: [] };
+const BARE = { sort: 'A to Z', flip: false, picks: [], filters: {}, genre: null, info: [] };
 const bare = (s) => (s.ultra ? { ...s, ...BARE } : s);
 const saved = {
   read(userId) {

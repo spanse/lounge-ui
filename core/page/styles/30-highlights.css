@@ -18,6 +18,9 @@
 #lounge .chips button.on,
 #lounge .tuning .themes button.on,
 #lounge .l-choice.on,
+#lounge .l-few button.on,
+#lounge .l-sift.on,
+#lounge .l-quick .second.on,
 #lounge .letters button[aria-current] {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
