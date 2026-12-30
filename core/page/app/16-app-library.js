@@ -448,7 +448,7 @@ extend(
     // name: what the screen says while it loads, when that is not the title that is chosen. here: only this device can play it.
     async start(getItem, name, here) {
       if (this.starting) return;
-      if (!here && (this.there() || (remote.once && remote.status === 'off'))) {
+      if (!here && this.there()) {
         this.startThere(getItem, name);
         return;
       }

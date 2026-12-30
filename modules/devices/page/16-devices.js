@@ -3,8 +3,9 @@
 const ROOM_FOR = 3; // how many other devices the list always has room for
 const REMOTE = 'lounge-remote'; // where this window remembers the device, for when the page is loaded again
 const remote = {
-  at: null, // the device that was chosen, to which everything goes that is played: its session, itself, and its name
-  once: false, // whether it was only chosen for what plays there now
+  // The device that was chosen, to which everything goes that is played: its session, itself, and its name. once: it was only chosen
+  // for one film. 'next' until that is played, and then 'now', for as long as it is on.
+  at: null,
   now: null, // its session, as the server last told
   status: 'off', // what it does: on, paused, wait while something is about to start there, or off
   heard: { at: 0, since: 0 }, // where the film was, and since when it has gone on from there
@@ -18,7 +19,7 @@ const remote = {
     const was = remote.status;
     remote.status = status;
     remote.changes++;
-    if (status === 'off' && was !== 'off' && remote.once) remote.choose(null);
+    if (status === 'off' && remote.at && remote.at.once === 'now') remote.choose(null);
     if (app) app.setState({ far: remote.changes });
     // How far it was watched has changed.
     if (was !== 'off' && status === 'off' && app) app.refresh();
@@ -36,9 +37,8 @@ const remote = {
       all = await c.getSessions({ ControllableByUserId: c.getCurrentUserId() });
     return all.filter((s) => s.DeviceId !== c.deviceId() && (s.PlayableMediaTypes || []).includes('Video'));
   },
-  choose(s, once = false) {
-    remote.once = !!s && once;
-    remote.at = s ? { id: s.Id, device: s.DeviceId, name: s.DeviceName, user: api().getCurrentUserId() } : null;
+  choose(s, once) {
+    remote.at = s ? { id: s.Id, device: s.DeviceId, name: s.DeviceName, user: api().getCurrentUserId(), once: once && 'next' } : null;
     remote.now = remote.goal = null;
     remote.held = remote.missed = 0;
     if (s) sessionStorage.setItem(REMOTE, JSON.stringify(remote.at));
@@ -53,7 +53,7 @@ const remote = {
     remote.at = null;
     try {
       const was = JSON.parse(sessionStorage.getItem(REMOTE));
-      if (was && was.user === api().getCurrentUserId()) remote.at = was;
+      if (was && was.user === api().getCurrentUserId()) remote.at = { ...was, once: was.once && 'now' };
     } catch (e) {
       console.warn('Lounge could not read which device it played on.', e);
     }
@@ -111,6 +111,7 @@ const remote = {
   // shown: what the bar says until the device has it.
   async play({ id, at, shuffle, ...picked }, shown) {
     const { at: there } = remote;
+    if (there.once) there.once = 'now';
     remote.goal = { before: ((remote.now && remote.now.NowPlayingItem) || {}).Id, since: Date.now(), ...shown };
     remote.heard = { at: at || 0, since: 0 };
     remote.say('wait');
@@ -316,7 +317,7 @@ extend(
   class {
     // The device that Play goes to, if it is another one. Ultra Simple does not have that.
     there() {
-      return this.state && !this.state.ultra && !remote.once ? remote.at : null;
+      return this.state && !this.state.ultra && remote.at && remote.at.once !== 'now' ? remote.at : null;
     }
     // Whether the bar at the bottom is for the other device.
     afar() {
@@ -327,10 +328,11 @@ extend(
       const { group } = together;
       return this.there() ? 'On ' + remote.at.name : group && group.people.length > 1 ? 'For ' + together.said() : '';
     }
-    goThere(s) {
+    // once: only what is played next.
+    goThere(s, once) {
       if (s && together.group) together.leave();
-      remote.choose(s);
-      this.say(s ? 'What you play now starts on ' + s.DeviceName + '.' : 'What you play now starts on this device.');
+      remote.choose(s, once);
+      if (!once) this.say(s ? 'What you play now starts on ' + s.DeviceName + '.' : 'What you play now starts on this device.');
     }
     // Nothing here has to make room for the film, so the page stays as it is, and the bar at the bottom says what happens.
     async startThere(getItem, name) {
@@ -343,6 +345,7 @@ extend(
         if (this.starting === turn)
           await remote.play(item, { name: name || (t && t.t), pic: !name && t ? still({ Id: t.id }, this.state.data.titles) : null });
       } catch (e) {
+        if (remote.at && remote.at.once) remote.choose(null);
         this.say('Could not start that on ' + where + '. ' + (e.message || ''), e);
       } finally {
         if (this.starting === turn) this.starting = null;
@@ -373,7 +376,7 @@ extend(
     openThere() {
       const { NowPlayingItem: item } = remote.now || {},
         t = item && this.state.data && this.state.data.titles.get(item.SeriesId || item.Id);
-      if (t) this.setState({ sel: t.id, open: t.id, prefs: false });
+      if (t) this.setState({ sel: t.id, open: t.id, episode: item.SeriesId ? item : null, prefs: false });
     }
     // The buttons for it. all: also those that the small bar of a phone has no room for.
     farButtons(all) {
@@ -507,7 +510,7 @@ extend(
             shut,
             away: true,
             onChoose: (d) => {
-              remote.choose(d, true);
+              this.goThere(d, true);
               play();
             },
           }),

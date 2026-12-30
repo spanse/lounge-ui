@@ -12,9 +12,9 @@ const ask = (...what) => void asked.push(JSON.parse(JSON.stringify(what)));
 let drawn = 0;
 let user = 'me';
 let sessions = async () => [];
-const { remote, together, listed, inPlace, App, letAppBe, setNow, letLoungeShow } = run(
+const { remote, together, trial, listed, inPlace, App, letAppBe, setNow, letLoungeShow } = run(
   everything(),
-  'remote together listed inPlace App letAppBe:(to)=>(app=to) setNow:(to)=>(Date.now=()=>to) ' +
+  'remote together trial listed inPlace App letAppBe:(to)=>(app=to) setNow:(to)=>(Date.now=()=>to) ' +
     'letLoungeShow:()=>(document.documentElement.classList.contains=()=>true)',
   {},
   {
@@ -125,6 +125,46 @@ test('and when the film ends, but not one that was chosen to stay', async () => 
   }
 });
 
+test('a device that was chosen for one film gets it, also when it was playing something else', async () => {
+  const there = () => App.prototype.there.call({ state: { ultra: false } });
+  remote.choose(tv(film('a'), 60), true);
+  assert.equal(there().name, 'TV');
+  await remote.play({ id: 'b' }, { name: 'B' });
+  assert.equal(there(), null, 'what is played after it starts here again');
+  remote.hear(tv(film('a'), 61));
+  assert.equal(remote.status, 'wait');
+  remote.hear(tv(film('b')));
+  assert.equal(remote.status, 'on');
+  assert.equal(there(), null);
+});
+
+test('it is still only for that film when the page is loaded again, and let go if that has ended since', async () => {
+  const again = async (now) => {
+    remote.choose(tv(), true);
+    await remote.play({ id: 'b' }, { name: 'B' });
+    // As it is in a new page.
+    Object.assign(remote, { status: 'off', now: null, goal: null });
+    sessions = async () => [tv(now)];
+    remote.wake();
+    await new Promise((done) => setImmediate(done));
+  };
+  await again(film('b'));
+  assert.equal(remote.status, 'on');
+  assert.equal(App.prototype.there.call({ state: {} }), null);
+  await again();
+  assert.equal(remote.at, null);
+});
+
+test('the other version of choosing one starts without any, as it could not take that back', () => {
+  remote.choose(tv());
+  trial.choose('devices', 'title');
+  assert.equal(remote.at, null);
+  remote.choose(tv(), true);
+  trial.choose('devices', 'title');
+  assert.ok(remote.at, 'but pressing the one that is shown changes nothing');
+  trial.choose('devices', 'menu');
+});
+
 test('the device is remembered for this window, and for the account that chose it', () => {
   remote.choose(tv());
   remote.wake();
@@ -166,14 +206,12 @@ test('devices are listed with a TV first, whichever was used last, and keep thei
   assert.equal(names(inPlace(null, next, 'Id')), 'Bedroom, Living Room, Work');
 });
 
-test('Play goes to the other device, except in Ultra Simple and for one that was only chosen for what plays now', () => {
+test('Play goes to the other device, except in Ultra Simple', () => {
   const at = (ultra) => App.prototype.there.call({ state: { ultra } });
   assert.equal(at(false), null);
   remote.choose(tv());
   assert.equal(at(false).name, 'TV');
   assert.equal(at(true), null);
-  remote.choose(tv(), true);
-  assert.equal(at(false), null);
 });
 
 test('who is in the group is known from what the server tells', () => {

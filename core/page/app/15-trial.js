@@ -11,8 +11,8 @@ const TRIAL = {
   devices: {
     name: 'Devices And Together',
     versions: {
-      menu: ['In the menu', 'At its foot, on every page.'],
-      title: ['Beside Play', 'One round button on the page of a title, where something is about to be played.'],
+      menu: ['In the menu', 'At its foot, on every page. It also controls what a device is playing already.'],
+      title: ['Beside Play', 'One round button on the page of a title. A device is chosen for one film at a time.'],
     },
   },
   scenes: {
@@ -42,6 +42,9 @@ const trial = {
   // Which version of a part is shown.
   of: (part) => (TRIAL[part].versions[trial.now[part]] ? trial.now[part] : Object.keys(TRIAL[part].versions)[0]),
   choose(part, version) {
+    if (trial.of(part) === version) return;
+    // The other version could not take it back.
+    if (part === 'devices') remote.choose(null);
     trial.now = { ...trial.now, [part]: version };
     localStorage.setItem(TRIED, JSON.stringify(trial.now));
     if (app) app.setState((s) => ({ tried: (s.tried || 0) + 1 }));
