@@ -11,14 +11,48 @@ public static partial class Rules
     private static readonly HashSet<string> _unlabelled = new(StringComparer.OrdinalIgnoreCase) { string.Empty, "und", "unk", "mis", "mul", "qaa" };
 
     // Words after the episode number that say which version a file is.
-    private static readonly HashSet<string> _notTitles = new(StringComparer.Ordinal) { "english", "japanese", "dubbed", "subbed", "englishdub", "englishsub", "englishdubbed", "englishsubbed", "uncut", "uncensored", "final", "part1", "part2" };
+    private static readonly HashSet<string> _notTitles = new(StringComparer.Ordinal) { "final", "part1", "part2" };
+
+    // The same behind a title, where only these languages are common in the names of releases.
+    private static readonly HashSet<string> _versions = new(StringComparer.Ordinal)
+    {
+        "eng", "english", "jpn", "japanese", "german", "deutsch", "french", "vf", "vff", "vostfr", "truefrench", "italian", "ita", "spanish", "castellano", "latino", "portuguese", "dutch", "flemish", "nordic", "swedish", "norwegian", "danish", "finnish", "polish",
+        "czech", "hungarian", "russian", "turkish", "korean", "chinese", "hindi", "dub", "dubbed", "sub", "subs", "subbed", "englishdub", "englishsub", "englishdubbed", "englishsubbed", "dl", "ml", "dual", "multi", "audio", "uncut", "uncensored", "unrated", "extended", "proper", "internal"
+    };
+
+    // A number behind the word "part".
+    private static readonly string[][] _counts = [["1", "one", "i"], ["2", "two", "ii"], ["3", "three", "iii"], ["4", "four", "iv"], ["5", "five", "v"]];
+
+    // Not part of any word or number.
+    private const string Before = @"(?<![\p{L}\p{N}])", After = @"(?![\p{L}\p{N}])";
+
+    // "S01E02", "1x02" and "Season 1 Episode 2".
+    private const string Numbered = Before + @"(?:s(?<s>\d{1,4})[ ._-]*ep?[ ._-]?(?<e>\d{1,4})|(?<s>\d{1,2})x(?<e>\d{2,3})(?!\d)|season[ ._-]*(?<s>\d{1,2})[ ._,-]*ep(?:isode)?[ ._-]*(?<e>\d{1,4}))";
+
+    // The words Jellyfin takes for a season.
+    private const string SeasonWord = "season|series|staffel|saison|temporada|stagione|seizoen|sæson|säsong|sesong|seasong|sezon|sezona|sezóna|sezonul|série|séria|serie|seria|kausi|сезон|시즌|シーズン";
 
     [GeneratedRegex(@"[\p{L}\p{N}]+")]
     private static partial Regex Word();
 
-    // Where the name ends and the release details begin.
-    [GeneratedRegex(@"[\[\(\{]|(?<![\p{L}\p{N}])(\d{3,4}[pi]|4k|uhd|web|webrip|web-?dl|blu-?ray|bd-?rip|br-?rip|dvd-?rip|hdtv|remux|x26[45]|h\.?26[45]|hevc|avc|10-?bit|amzn|nf|dsnp|hmax|proper|repack|rerip|internal|limited|read-?nfo|syncfix|nfofix|extended|unrated|multi|dual)(?![\p{L}\p{N}])", RegexOptions.IgnoreCase)]
+    // Where the name ends and the release details begin. Words such as "web" and "limited" can also be in a title, so they
+    // only count right before one that cannot.
+    [GeneratedRegex(@"[\[\(\{]|" + Before + @"(?:(?:web|nf|cam|ts|tc|scr|screener|proper|internal|limited|extended|unrated|uncut|multi|dual)[ -]+)*(?<tag>\d{3,4}[pi]|4k|uhd|web-?rip|web[ -]?dl|blu[ -]?ray|bd-?rip|br-?rip|dvd-?rip|hd-?rip|hdtv|remux|xvid|divx|x26[45]|h[ .]?26[45]|hevc|avc|av1|10-?bit|amzn|dsnp|hmax|atvp|pcok|repack|rerip|read-?nfo|syncfix|nfofix|" + Filmed + ")" + After, RegexOptions.IgnoreCase)]
     private static partial Regex Release();
+
+    // Filmed in a cinema, or a copy for the press. Certain in any place, and only among the release details.
+    private const string Filmed = @"hd-?cam(?:-?rip)?|cam-?rip|hd-?ts(?:-?rip)?|ts-?rip|telesync|hd-?tc(?:-?rip)?|telecine|dvd-?scr(?:eener)?|web-?scr(?:eener)?|hd-?scr(?:eener)?|pre-?dvd(?:-?rip)?";
+
+    [GeneratedRegex(Before + "(?:" + Filmed + "|cam|ts|tc|scr|screener|workprint)" + After, RegexOptions.IgnoreCase)]
+    private static partial Regex Cinema();
+
+    // What such a copy is never called as well.
+    [GeneratedRegex(Before + @"(?:hdtv|dvb|remux|blu-?ray|bd-?rip|br-?rip|dvd-?rip|web-?rip|web-?dl)" + After, RegexOptions.IgnoreCase)]
+    private static partial Regex Proper();
+
+    // Who made a release, in front of the title.
+    [GeneratedRegex(@"^(?:\[[^\]]*\] *)+")]
+    private static partial Regex Group();
 
     [GeneratedRegex(@"(?<!\d)(19[1-9]\d|20[0-4]\d)(?!\d|[pi]\b)")]
     private static partial Regex Year();
@@ -27,27 +61,31 @@ public static partial class Rules
     [GeneratedRegex(@"^(19[1-9]\d|20[0-4]\d) *- *(?=[\p{L}\p{N}])")]
     private static partial Regex LeadingYear();
 
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])s(\d{1,2})[ ._-]*e(\d{1,4})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(Numbered, RegexOptions.IgnoreCase)]
     private static partial Regex Code();
 
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])s\d{1,2}[ ._-]*e\d{1,4}(?:[ ._-]*e\d{1,4}|-\d{1,4})*[ ._-]+(.+)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(Numbered + @"(?:[ ._-]*(?:s\d{1,4}[ ._-]*)?ep?\d{1,4}|(?:-\d{1,2})?x\d{2,3}|-\d{1,4})*[ ._-]+(?<rest>.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex AfterCode();
 
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])s\d{1,2}[ ._-]*e\d{1,4} - (\d{2,4}) - ", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(Numbered + @" - (?<n>\d{2,4}) - ", RegexOptions.IgnoreCase)]
     private static partial Regex Absolute();
 
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])s\d{1,2}[ ._-]*e\d{1,4}[ ._]*[&+-]?[ ._]*e(\d{1,4})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(Numbered + @"(?:[ ._]*[&+-]?[ ._]*(?:s\d{1,4}[ ._-]*)?ep?|(?:-\d{1,2})?x)(?<n>\d{1,4})", RegexOptions.IgnoreCase)]
     private static partial Regex Pair();
 
-    // Not "S01-S07", which is a whole show.
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])(?<!s\d{1,2}[ ._-]{1,3})(?:season[ ._-]*|s)(\d{1,2})(?![\p{L}\p{N}])(?![ ._-]*s?\d{1,2}(?!\d))", RegexOptions.IgnoreCase)]
+    // Not "S01-S07", which is a whole show. A number in front of the word is only taken at the start, as in "2. Staffel".
+    [GeneratedRegex(Before + @"(?<!s\d{1,2}[ ._-]{1,3})(?:(?:" + SeasonWord + @")[ ._-]*|s)(?<s>\d{1,2})" + After + @"(?![ ._-]*s?\d{1,2}(?!\d))|^(?<s>\d{1,2})(?:st|nd|rd|th|ª|\.)?[ ._-]*(?:" + SeasonWord + @")(?!\p{L}| *\d)", RegexOptions.IgnoreCase)]
     private static partial Regex Folder();
+
+    // Programs that air every day are named after the day.
+    [GeneratedRegex(@"(?<!\d)(?:(?<y>19\d\d|20\d\d)[ ._-](?<m>\d\d)[ ._-](?<d>\d\d)|(?<d>\d\d)[ ._-](?<m>\d\d)[ ._-](?<y>19\d\d|20\d\d))(?!\d)")]
+    private static partial Regex Day();
 
     // What can stand before the title: "[English] ", or the number counted from the first season.
     [GeneratedRegex(@"^(?:\[[^\]]*\] *|\d{2,4} - )")]
     private static partial Regex Tag();
 
-    [GeneratedRegex(@"(?:^| - )(\d{1,4})(?:v\d)? - (.+)$")]
+    [GeneratedRegex(@"(?:^| - )(\d{1,4})(?:v\d)?(?: - |\. +)(.+)$")]
     private static partial Regex AfterNumber();
 
     [GeneratedRegex(@"(?<![\p{L}])(NCOP|NCED|creditless|textless)", RegexOptions.IgnoreCase)]
@@ -59,17 +97,10 @@ public static partial class Rules
     [GeneratedRegex(@"(?<![\p{L}])(?:part|pt)[ ._-]*(\d{1,2}|i{1,3}|iv|v)(?![\p{L}\p{N}])", RegexOptions.IgnoreCase)]
     private static partial Regex Half();
 
-    [GeneratedRegex(@"\b(signs?|sings|songs?|forced)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(signs?|sings|songs?|forced|forcés?|forzad[oa]s?|forzati|erzwungen)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Partial();
 
-    [GeneratedRegex(@"\b(english|eng)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex SaysEnglish();
-
     /* ------------------------------------------------------------- languages */
-    public static bool IsEnglish(MediaStream s)
-        => s.Language is { } l && (l.Equals("eng", StringComparison.OrdinalIgnoreCase) || l.Equals("en", StringComparison.OrdinalIgnoreCase) || l.StartsWith("en-", StringComparison.OrdinalIgnoreCase))
-            || (IsUnlabelled(s) && SaysEnglish().IsMatch(s.Title ?? string.Empty));
-
     public static bool IsUnlabelled(MediaStream s) => _unlabelled.Contains(s.Language?.Trim() ?? string.Empty);
 
     /// <summary>Subtitles that cover only on-screen text and songs do not let anyone follow the dialogue. Many files flag
@@ -103,18 +134,17 @@ public static partial class Rules
     public static string CleanName(string name)
     {
         var spaced = YearFirst(name)?.Title ?? name.Replace('.', ' ').Replace('_', ' ');
-        var end = spaced.Length;
-        foreach (var m in new[] { Release().Match(spaced), Year().Match(spaced) })
-        {
-            // A name can start with a number that looks like a year, such as 1917.
-            if (m.Success && m.Index > 0 && m.Index < end)
-            {
-                end = m.Index;
-            }
-        }
-
-        return spaced[..end].Trim(' ', '-');
+        string Cut(string s) => s[..TitleEnd(s)].Trim(' ', '-');
+        return Cut(Group().Replace(spaced, string.Empty)) is var title && title.Any(char.IsLetter) ? title : Cut(spaced);
     }
+
+    // Never at the start, as a title can be a number that looks like a year, such as 1917, or a word such as "Uncut".
+    private static int TitleEnd(string s)
+        => Release().Matches(s).Select(m => m.Index > 0 ? m.Index : m.Groups["tag"].Index).Concat(Year().Matches(s).Select(m => m.Index)).Where(i => i > 0).DefaultIfEmpty(s.Length).Min();
+
+    /// <summary>Whether a film was filmed in a cinema or is a copy for the press, by the release details in its name.</summary>
+    public static bool IsFilmed(string name)
+        => name.Replace('.', ' ').Replace('_', ' ') is var spaced && spaced[TitleEnd(spaced)..] is var details && Cinema().IsMatch(details) && !Proper().IsMatch(details);
 
     /// <summary>The year a name starts with and what follows it, as in "1970 - The Aristocats". Not for "1917 - 1080p" or "1917 - Extras (2019)".</summary>
     public static (int Year, string Title)? YearFirst(string name)
@@ -181,7 +211,7 @@ public static partial class Rules
     {
         var name = Path.GetFileNameWithoutExtension(file);
         var m = AfterCode().Match(name);
-        var rest = m.Success ? m.Groups[1].Value : AfterNumber().Match(name) is { Success: true } n ? n.Groups[2].Value : null;
+        var rest = m.Success ? m.Groups["rest"].Value : AfterNumber().Match(name) is { Success: true } n ? n.Groups[2].Value : null;
         if (rest is null)
         {
             return null;
@@ -190,6 +220,15 @@ public static partial class Rules
         var spaced = Tag().Replace(rest, string.Empty).Replace('.', ' ').Replace('_', ' ');
         var tag = Release().Match(spaced);
         var title = (tag.Success ? spaced[..tag.Index] : spaced).Trim(' ', '-');
+
+        // Right before the release details, or with nothing else, these are not part of a title.
+        var bare = title;
+        while (bare.Length > 0 && bare.LastIndexOfAny([' ', '-']) is var last && _versions.Contains(bare[(last + 1)..].ToLowerInvariant()))
+        {
+            bare = bare[..Math.Max(0, last)].Trim(' ', '-');
+        }
+
+        title = tag.Success || bare.Length == 0 ? bare : title;
         return Squash(title).Length >= 4 && title.Any(char.IsLetter) && !_notTitles.Contains(Squash(title)) ? title : null;
     }
 
@@ -221,10 +260,12 @@ public static partial class Rules
         => !string.IsNullOrEmpty(title) && (CodeInFile(title) is not null || (Release().IsMatch(title) && Squash(title) == Squash(Path.GetFileNameWithoutExtension(file))));
 
     /// <summary>The number counted from the first season, in a name like "Show - S02E01 - 021 - Title".</summary>
-    public static int? AbsoluteInFile(string file) => Absolute().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+    public static int? AbsoluteInFile(string file) => Absolute().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? Whole(m, "n") : null;
 
     /// <summary>The last episode in a name like "s01e01&amp;e02".</summary>
-    public static int? LastInFile(string file) => Pair().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+    public static int? LastInFile(string file) => Pair().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? Whole(m, "n") : null;
+
+    private static int Whole(Match m, string name) => int.Parse(m.Groups[name].Value, CultureInfo.InvariantCulture);
 
     /// <summary>The episode number in a name like "Show - 12 - Title".</summary>
     public static int? NumberInFile(string file) => AfterNumber().Match(Path.GetFileNameWithoutExtension(file)) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
@@ -262,37 +303,57 @@ public static partial class Rules
             return [];
         }
 
-        var found = new List<GuideEpisode>();
-        foreach (var key in title.Split(" + ").Select(TitleKey).Where(k => k.Length > 2))
+        List<GuideEpisode> Find(string text)
         {
-            var same = listed.Where(l => l.Key == key).ToList();
+            var key = TitleKey(text);
+            var same = key.Length > 2 ? listed.Where(l => l.Key == key).ToList() : [];
             if (same.Count == 0 && key.Length > 7)
             {
                 same = listed.Where(l => Math.Abs(l.Key.Length - key.Length) < 4 && Digits(l.Key) == Digits(key) && Shared(l.Key, key) >= 0.85).ToList();
             }
 
             // A title used twice says nothing.
-            if (same.Count == 1)
+            return same.Count == 1 ? [same[0].Episode] : [];
+        }
+
+        if (Find(title) is { Count: > 0 } whole)
+        {
+            return whole;
+        }
+
+        // Commas and "&" are also in titles, so those only count when every part is one. A dash can follow the name of a longer story.
+        foreach (var (between, every) in new[] { (" + ", false), (" & ", true), (", ", true), (" - ", false) })
+        {
+            var parts = title.Split(between).Select(Find).ToList();
+            if (parts.Count > 1 && (every ? parts.All(p => p.Count > 0) : parts.Any(p => p.Count > 0)))
             {
-                found.Add(same[0].Episode);
+                return parts.SelectMany(p => p).Distinct().ToList();
             }
         }
 
-        return found;
+        return [];
     }
 
-    /// <summary>A title without the word "part", as "The Heist, Part 1" and "The Heist (1)" are the same.</summary>
-    public static string TitleKey(string? title) => string.Concat(Words(title).Where(w => w is not ("part" or "pt")));
+    /// <summary>A title without the word "part", as "The Heist, Part Two", "The Heist, Part II" and "The Heist (2)" are the same.</summary>
+    public static string TitleKey(string? title)
+    {
+        var words = Words(title);
+        return string.Concat(words.Select((w, i) => w is "part" or "pt" ? string.Empty : i > 0 && words[i - 1] is "part" or "pt" && _counts.FirstOrDefault(c => c.Contains(w)) is { } n ? n[0] : w));
+    }
 
     private static string Digits(string s) => string.Concat(s.Where(char.IsDigit));
 
-    public static int? SeasonInFolder(string name) => Folder().Match(name) is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+    public static int? SeasonInFolder(string name) => Folder().Match(name) is { Success: true } m ? Whole(m, "s") : null;
 
-    public static (int Season, int Episode)? CodeInFile(string name)
-    {
-        var m = Code().Match(name);
-        return m.Success ? (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) : null;
-    }
+    public static (int Season, int Episode)? CodeInFile(string name) => Code().Match(name) is { Success: true } m ? (Whole(m, "s"), Whole(m, "e")) : null;
+
+    /// <summary>Whether a name says that a file is an episode, and not only by something like "1x02", which can be a title.</summary>
+    public static bool IsEpisode(string name) => Code().Match(name) is { Success: true } m && char.IsLetter(m.Value[0]);
+
+    /// <summary>The day in a name such as "Show 2024-03-05", or null if there is none.</summary>
+    public static DateTime? DayInFile(string name)
+        => Day().Match(name) is { Success: true } m && Whole(m, "m") is >= 1 and <= 12 and var month && Whole(m, "d") is var day && day >= 1 && day <= DateTime.DaysInMonth(Whole(m, "y"), month)
+            ? new DateTime(Whole(m, "y"), month, day, 0, 0, 0, DateTimeKind.Utc) : null;
 
     /// <summary>Opening and ending clips. "OP 2" could be part of a title, so that only counts for something very short.</summary>
     public static bool IsCredits(string file, long? ticks)
@@ -326,8 +387,11 @@ public static partial class Rules
     /// <summary>The file or folder name that disagrees with a match, and whether its year is what differs.</summary>
     public record Mismatch(string Name, bool ByYear);
 
-    /// <summary>Judges a match by the year and words in its own file and folder names. Null if it looks right.</summary>
-    public static Mismatch? FilmMismatch(string title, string? original, int? year, string file, string? folder)
+    /// <summary>
+    /// Judges a match by the year and words in its own file and folder names. Null if it looks right. The title can be in
+    /// another language than the file, so the original one and the listed English one count too.
+    /// </summary>
+    public static Mismatch? FilmMismatch(string title, string? original, int? year, string file, string? folder, string? listed = null)
     {
         // A folder named after a year or a decade says nothing about the film.
         if (folder is not null && LeadingYearOnly(folder))
@@ -358,16 +422,25 @@ public static partial class Rules
             return null;
         }
 
-        if (names.Select(CleanName).All(n => Alike(n, title) < 0.45 && Alike(n, original) < 0.45 && !IsShortFor(n, title)))
+        // Letters of another alphabet cannot be compared.
+        var titles = new[] { title, original, listed }.OfType<string>().Where(t => names.Any(n => IsForeign(CleanName(n)) == IsForeign(t))).ToArray();
+        if (titles.Length == 0)
+        {
+            return null;
+        }
+
+        if (names.Select(CleanName).All(n => titles.All(t => Alike(n, t) < 0.45 && !IsShortFor(n, t))))
         {
             return new Mismatch(Titled(names[0]), false);
         }
 
         // A short name buried inside a much longer title, such as a wrestling video that mentions the film's name.
         var clean = CleanName(names[0]);
-        List<string> have = Words(clean), shown = Words(title);
-        return have.Count > 1 && shown.Count >= have.Count + 4 && !Squash(title).StartsWith(Squash(clean), StringComparison.Ordinal) ? new Mismatch(Titled(names[0]), false) : null;
+        var have = Words(clean).Count;
+        return have > 1 && Words(title).Count >= have + 4 && !titles.Any(t => Squash(t).StartsWith(Squash(clean), StringComparison.Ordinal)) ? new Mismatch(Titled(names[0]), false) : null;
     }
+
+    private static bool IsForeign(string text) => Squash(text) is var s && s.Any(char.IsLetter) && !s.Any(c => c is >= 'a' and <= 'z');
 
     private static bool LeadingYearOnly(string name) => Year().Match(name) is { Success: true, Index: 0 } m && name[m.Length..].Trim('s', ' ').Length == 0;
 

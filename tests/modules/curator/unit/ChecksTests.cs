@@ -41,6 +41,12 @@ public sealed class ChecksTests : IDisposable
             l.Internet.On("lookup/shows?thetvdb=77", """{ "id": 5, "name": "Slate", "language": "English", "status": "Ended", "url": "https://www.tvmaze.com/shows/5" }""")
                 .On("shows/5/episodes", """[{ "season": 1, "number": 1, "name": "One", "airdate": "2015-01-08" }, { "season": 1, "number": 2, "name": "Two", "airdate": "2015-01-15" }, { "season": 1, "number": 3, "name": "Unaired pilot", "airdate": "2015-02-01" }]""");
         },
+        ["episodes-double"] = l =>
+        {
+            var show = l.Show("Slate", 6);
+            l.Fill(show, (1, 4));
+            l.Episodes(show).Single(e => e.IndexNumber == 3).RunTimeTicks = TimeSpan.FromMinutes(81).Ticks;
+        },
         ["films-"] = l => Set(l, l.Film("Amber"), ("Amber Returns", new DateTime(2022, 1, 1))),
         ["films-other"] = l =>
         {
@@ -73,6 +79,7 @@ public sealed class ChecksTests : IDisposable
             var disc = l.Episode(show, 1, 1, "Slate Disc.iso");
             (disc.IndexNumber, disc.VideoType) = (null, VideoType.Iso);
         },
+        ["unseen-empty"] = l => l.Touch("Films/Cobalt (2021)/Cobalt.nfo"),
         ["duplicates-archives"] = l => l.Touch("Films/Amber (2020)/amber.rar", 60_000_000),
         ["duplicates-discs"] = l =>
         {
@@ -151,6 +158,8 @@ public sealed class ChecksTests : IDisposable
             l.Fill(show, (1, 4));
             l.Episode(show, 1, 4, "Slate S01E04 Sous la Mer.mkv");
         },
+        ["match-film"] = l => l.Episode(l.Show("Slate", 3), 1, null, "Slate.mkv").RunTimeTicks = TimeSpan.FromMinutes(100).Ticks,
+        ["match-episode"] = l => l.Film("Cobalt", 2021, "Films/Cobalt/Cobalt S01E02.mkv"),
 
         /* details and artwork */
         ["details-about"] = l => l.Film("Cobalt", 2021).Overview = string.Empty,
@@ -165,6 +174,12 @@ public sealed class ChecksTests : IDisposable
             var show = l.Show("Slate", 2);
             l.Fill(show, (1, 2));
             l.Episode(show, 1, 2, "Slate.S01E02.1080p.WEB.mkv", "Slate.S01E02.1080p.WEB");
+        },
+        ["details-genres"] = l => l.Film("Cobalt", 2021).Genres = [],
+        ["details-rating"] = l =>
+        {
+            l.Film("Cobalt", 2021).OfficialRating = string.Empty;
+            l.HasAgeLimit = true;
         },
         ["artwork-none"] = l => l.Film("Cobalt", 2021).ImageInfos = [],
         ["artwork-frame"] = l => l.Film("Cobalt", 2021).ImageInfos[0].Width = 900,
@@ -182,6 +197,11 @@ public sealed class ChecksTests : IDisposable
         ["subtitles-stranded"] = l => Tracks(l, "ja", "jpn", "jpn"),
         ["subtitles-partial"] = l => Tracks(l, "ja", "jpn", "eng").Title = "Signs and songs",
         ["subtitles-none"] = l => Tracks(l, "en", "eng", "fre"),
+        ["subtitles-unused"] = l =>
+        {
+            Tracks(l, "en", "eng", "fre");
+            l.Touch("Films/Cobalt (2021)/Subs/2_English.srt");
+        },
         ["unchecked-audio"] = l => Tracks(l, "en", null, "eng"),
         ["unchecked-subtitles"] = l => Tracks(l, "en", "eng", null),
         ["unchecked-discs"] = l =>
@@ -197,16 +217,46 @@ public sealed class ChecksTests : IDisposable
             var video = l.Streams(l.Film("Cobalt", 2021))[0];
             (video.Width, video.Height) = (640, 480);
         },
+        ["quality-cam"] = l => l.Film("Cobalt", 2021, "Films/Cobalt (2021)/Cobalt.2021.HDCAM.x264.mkv"),
+
+        // Without another picture inside for the devices that do not know Dolby Vision.
+        ["playing-dolby"] = l => Picture(l, p => (p.Codec, p.DvProfile, p.RpuPresentFlag, p.BlPresentFlag, p.DvBlSignalCompatibilityId) = ("hevc", 5, 1, 1, 0)),
+        ["playing-tenbit"] = l => Picture(l, p => (p.Codec, p.BitDepth) = ("h264", 10)),
+        ["playing-old"] = l => Picture(l, p => p.Codec = "mpeg4"),
+        ["playing-interlaced"] = l => Picture(l, p => (p.Codec, p.IsInterlaced) = ("h264", true)),
+        ["duplicates-same"] = l =>
+        {
+            var first = l.Film("Cobalt", 2021);
+            File.Copy(first.Path, l.Film("Moss", 2022).Path, true);
+        },
         ["duplicates-films"] = l => Twice(l, "Films/Cobalt (2021)/Cobalt (2021) 720p.mkv"),
         ["duplicates-differ"] = l => Twice(l, "Films/Copper Canyon/Copper Canyon.mkv"),
+        ["duplicates-versions"] = l => l.Version(l.Film("Cobalt", 2021), "Films/Cobalt (2021)/Cobalt (2021) - 4K.mkv"),
+        ["duplicates-libraries"] = l =>
+        {
+            l.MoreLibraries.Add(new() { Name = "Films in 4K", CollectionType = CollectionTypeOptions.movies, Locations = [l.Full("Large")] });
+            Twice(l, "Large/Cobalt (2021)/Cobalt (2021).mkv");
+        },
         ["duplicates-episodes"] = l =>
         {
             var show = l.Show("Slate", 8);
             l.Fill(show);
             l.Episode(show, 1, 2, "Slate S01E02 720p.mkv");
         },
+        ["duplicates-folders"] = l =>
+        {
+            TwoFolders(l);
+            l.ShowLibrary.LibraryOptions.EnableAutomaticSeriesGrouping = false;
+        },
         ["other-unreadable"] = l => l.Streams(l.Film("Cobalt", 2021)).RemoveAt(0),
+        ["other-silent"] = l => l.Streams(l.Film("Cobalt", 2021)).RemoveAt(1),
         ["other-length"] = l => l.Film("Cobalt", 2021).RunTimeTicks = TimeSpan.FromMinutes(20).Ticks,
+        ["other-short"] = l =>
+        {
+            var show = l.Show("Slate", 6);
+            l.Fill(show);
+            l.Episodes(show).First().RunTimeTicks = TimeSpan.FromMinutes(11).Ticks;
+        },
         ["other-place"] = l => l.Film("Cobalt", 2021, "Films/Amber (2020)/Cobalt (2021).mkv"),
         ["other-credits"] = l =>
         {
@@ -241,7 +291,10 @@ public sealed class ChecksTests : IDisposable
             {
                 l.Episode(show, 1, null, $"Slate {name}.mkv");
             }
-        }
+        },
+
+        // Whatever goes wrong with one title, the others are checked.
+        ["unchecked-failed"] = l => l.Film("Cobalt", 2021).ImageInfos = null!
     };
 
     // What the same mistake also leads to, and rightly.
@@ -352,14 +405,11 @@ public sealed class ChecksTests : IDisposable
     [Fact]
     public async Task Takes_two_folders_of_a_series_as_one()
     {
-        var show = _library.Show("Slate", 2, 2);
-        _library.Fill(show, (2, 1), (2, 2));
-        var rest = _library.Show("Slate Part Two", 0);
-        rest.ProviderIds["Tmdb"] = show.ProviderIds["Tmdb"];
-        (rest.Name, rest.ProductionYear) = ("Slate", 2015);
-        _library.Episode(rest, 2, 1);
-        _library.Episode(rest, 2, 2);
-        Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Episodes);
+        // Also when each is known by an id from elsewhere, as long as one has both.
+        var rest = TwoFolders(_library);
+        var first = _library.Series.First();
+        (first.ProviderIds["Tvdb"], rest.ProviderIds) = ("77", new() { ["Tvdb"] = "77" });
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
     }
 
     [Fact]
@@ -380,6 +430,177 @@ public sealed class ChecksTests : IDisposable
         Assert.DoesNotContain((await _library.Check()).Findings, f => f.Kind == Kind.Audio);
     }
 
+    /* files */
+    [Fact]
+    public async Task Knows_the_versions_that_were_put_together_by_hand()
+    {
+        // Jellyfin leaves these out of its own list, so their files seemed to be unknown.
+        var first = _library.Film("Cobalt", 2021);
+        _library.Version(first, "Films/Cobalt Remastered/Cobalt.mkv");
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal(("duplicates-versions", 2), (Name(f), f.Count));
+    }
+
+    [Fact]
+    public async Task Takes_a_version_in_the_wanted_language_or_size_for_the_others()
+    {
+        var film = _library.Film("Cobalt", 2021);
+        var other = _library.Version(film, "Films/Cobalt (2021)/Cobalt (2021) - English.mkv");
+        _library.Streams(film)[1].Language = "jpn";
+        (_library.Streams(film)[0].Width, _library.Streams(film)[0].Height, _library.Streams(film)[0].Codec) = (640, 480, "mpeg4");
+        Assert.Equal(["duplicates-versions"], (await _library.Check()).Findings.Select(Name));
+        _library.Streams(other)[1].Language = "jpn";
+        Assert.Equal(["audio-label", "duplicates-versions"], (await _library.Check()).Findings.Select(Name).Order());
+    }
+
+    [Fact]
+    public async Task Says_how_much_space_copies_take()
+    {
+        Twice(_library, "Films/Cobalt (2021)/Cobalt (2021) 720p.mkv");
+        _library.Touch("Films/Cobalt (2021)/Cobalt (2021).mkv", 3_000_000);
+        _library.Touch("Films/Cobalt (2021)/Cobalt (2021) 720p.mkv", 2_000_000);
+        var f = await Only(Kind.Duplicates);
+        Assert.Equal((2_000_000, "Keeping one frees 2 MB"), (f.Spare, f.Detail));
+        Assert.Equal([new Part("1080p", "3 MB, 100 min"), new Part("1080p", "2 MB, 100 min")], f.Parts);
+    }
+
+    [Fact]
+    public async Task Gives_copies_one_key_whichever_file_comes_first()
+    {
+        var first = _library.Film("Cobalt", 2021);
+        Twice(_library, "Films/Cobalt (2021)/Cobalt (2021) 720p.mkv");
+        var key = (await Only(Kind.Duplicates)).Key;
+        _library.Touch(Path.GetRelativePath(_library.Full("."), first.Path), 10);
+        Assert.Equal(key, (await Only(Kind.Duplicates)).Key);
+    }
+
+    [Fact]
+    public async Task Finds_one_file_under_the_numbers_of_two_episodes()
+    {
+        var show = _library.Show("Slate", 6);
+        _library.Fill(show);
+        var l = _library.Episodes(show).ToList();
+        File.Copy(l[1].Path, l[4].Path, true);
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal(("duplicates-same", 1), (Name(f), f.Count));
+        Assert.All(f.Entries, e => Assert.Equal("S01E02 and S01E05, the same file", e.Under));
+    }
+
+    [Fact]
+    public async Task Adds_up_a_film_in_several_files()
+    {
+        var film = _library.Film("Cobalt", 2021, "Films/Cobalt (2021)/Cobalt (2021) cd1.mkv");
+        film.RunTimeTicks = TimeSpan.FromMinutes(52).Ticks;
+        Assert.Equal(["other-length"], (await _library.Check()).Findings.Select(Name));
+        _library.Part(film, "Films/Cobalt (2021)/Cobalt (2021) cd2.mkv", 48);
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Puts_a_title_in_the_library_that_is_nearest_to_it()
+    {
+        _library.MoreLibraries.Add(new() { Name = "Classics", CollectionType = CollectionTypeOptions.movies, Locations = [_library.Full("Films/Classics")] });
+        _library.Film("Cobalt", 1951, "Films/Classics/Cobalt (1951)/Cobalt (1951).mkv").ImageInfos = [];
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal(("artwork-none", "Classics"), (Name(f), f.Library));
+    }
+
+    [Fact]
+    public async Task Stops_when_a_library_scan_begins_while_it_reads()
+    {
+        _library.Film("Cobalt", 2021).ImageInfos = [];
+        _library.OnRead = () => _library.IsScanning = true;
+        var checks = _library.Start();
+        Assert.Empty((await checks.Run()).Findings);
+        Assert.True(checks.Halfway);
+    }
+
+    [Theory]
+    [InlineData(480, 600, 440, true)]
+    [InlineData(480, 854, 480, false)]
+    [InlineData(720, 854, 480, true)]
+    [InlineData(720, 1280, 536, false)]
+    [InlineData(720, 960, 720, false)]
+    [InlineData(1080, 1280, 720, true)]
+    [InlineData(1080, 1920, 800, false)]
+    public async Task Calls_a_video_small_below_the_chosen_size(int lines, int width, int height, bool small)
+    {
+        Picture(_library, p => (p.Width, p.Height) = (width, height));
+        _library.Settings.LowResolution = lines;
+        Assert.Equal(small ? ["quality-small"] : [], (await _library.Check()).Findings.Select(Name));
+    }
+
+    /* subtitle files */
+    [Fact]
+    public async Task Says_what_to_call_a_subtitle_file_that_is_not_used()
+    {
+        Tracks(_library, "en", "eng", "fre");
+        foreach (var name in new[] { "Subs/2_English.srt", "Subs/3_English.srt", "Subs/4_French.srt", "Subs/5_English Forced.srt", "Subs/6.srt", "Cobalt - English.srt" })
+        {
+            _library.Touch("Films/Cobalt (2021)/" + name);
+        }
+
+        Assert.Equal(
+            [
+                "Cobalt - English.srt. Rename it to Cobalt (2021).en.srt",
+                "2_English.srt. Move it beside the video as Cobalt (2021).en.2.srt",
+                "3_English.srt. Move it beside the video as Cobalt (2021).en.3.srt",
+                "6.srt. Move it beside the video as Cobalt (2021).en.4.srt if it is in English"
+            ],
+            (await Only(Kind.Subtitles)).Entries.Select(e => e.Name));
+    }
+
+    [Fact]
+    public async Task Finds_the_subtitle_file_of_each_episode()
+    {
+        var show = _library.Show("Slate", 3);
+        _library.Fill(show);
+        foreach (var e in _library.Episodes(show))
+        {
+            _library.Streams(e).RemoveAt(2);
+        }
+
+        // Beside the videos, in a folder named after the episode, and by the number. The third has none.
+        _library.Touch("Shows/Slate (2015)/Season 1/Subs/Slate S01E01/3_eng.srt");
+        _library.Touch("Shows/Slate (2015)/Season 1/Subs/s01e02.en.srt");
+        var found = (await _library.Check()).Findings;
+        var f = Assert.Single(found, f => f.Group == "unused");
+        Assert.Equal((2, "Season 1"), (f.Count, f.Entries[0].Under));
+        Assert.Equal(1, Assert.Single(found, f => Name(f) == "subtitles-none").Count);
+    }
+
+    /* other languages */
+    [Fact]
+    public async Task Looks_for_any_of_the_chosen_languages()
+    {
+        Tracks(_library, "ja", "jpn", "fre");
+        Assert.Equal(["audio-none", "subtitles-stranded"], (await _library.Check()).Findings.Select(Name).Order());
+        (_library.Settings.AudioLanguages, _library.Settings.SubtitleLanguages) = ("en,ja", "fr,en");
+        var report = await _library.Check();
+        Assert.Empty(report.Findings.Select(Name));
+        Assert.Equal(["English", "Japanese"], report.Audio);
+        Assert.Equal(["French", "English"], report.Subtitles);
+    }
+
+    [Fact]
+    public async Task Does_not_doubt_a_missing_label_in_a_title_from_the_country_of_the_language()
+    {
+        // The same file is in order for one and a guess for another.
+        Tracks(_library, "ja", null, "jpn");
+        _library.Settings.SubtitleLanguages = "ja";
+        Assert.Equal(["audio-maybe"], (await _library.Check()).Findings.Select(Name));
+        _library.Settings.AudioLanguages = "ja";
+        Assert.Equal(["unchecked-audio"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Counts_the_languages_in_the_library()
+    {
+        Tracks(_library, "ja", "jpn", "eng");
+        _library.Film("Amber");
+        Assert.Equal([new Spoken("en", "English", 1, 2), new Spoken("ja", "Japanese", 1, 0)], (await _library.Check()).Languages);
+    }
+
     [Fact]
     public async Task Finds_a_match_by_an_id_from_elsewhere()
     {
@@ -387,6 +608,92 @@ public sealed class ChecksTests : IDisposable
         _library.Tmdb.Others["tt0001"] = Library.Id(film);
         film.ProviderIds = new() { ["Imdb"] = "tt0001" };
         Assert.Empty((await _library.Check()).Findings);
+    }
+
+    [Fact]
+    public async Task Accepts_a_match_from_any_source_but_not_the_collection_a_film_is_in()
+    {
+        var film = _library.Film("Cobalt", 2021);
+        _library.Settings.FilmSources = Library.Only(SourceChoice.ForFilms);
+        film.ProviderIds = new() { ["AniDB"] = "5" };
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+        film.ProviderIds = new() { ["TmdbCollection"] = "5" };
+        Assert.Equal(["match-none"], (await _library.Check()).Findings.Select(Name));
+    }
+
+    /* numbers and titles */
+    [Fact]
+    public async Task Knows_an_episode_by_the_day_it_aired()
+    {
+        // Jellyfin gives a file with only a day no number.
+        var show = _library.Show("Slate", 4);
+        foreach (var n in new[] { 1, 2, 4 })
+        {
+            var day = _library.Tmdb.Shows[Library.Id(show)].Seasons[0].Episodes[n - 1].AirDate!.Value;
+            _library.Episode(show, 1, null, $"Slate {day:yyyy-MM-dd}.mkv");
+        }
+
+        var found = (await _library.Check()).Findings;
+        Assert.Equal([new Part("Season 1", "Episode 3")], Assert.Single(found, f => f.Kind == Kind.Episodes).Parts);
+        Assert.EndsWith("(S01E01 on TMDb)", Assert.Single(found, f => Name(f) == "details-number").Entries[0].Name, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Follows_the_order_that_Jellyfin_was_told_to_use()
+    {
+        // The disc has the two seasons the other way around, and one of its episodes is not here.
+        var show = _library.Show("Slate", 3, 3);
+        show.DisplayOrder = "dvd";
+        _library.Tmdb.Orders[(Library.Id(show), "dvd")] = new() { Groups = [.. new[] { 1, 2 }.Select(s => new FakeTmdb.Group { Order = s, Episodes = [.. Enumerable.Range(1, 3).Select(e => new FakeTmdb.Place { SeasonNumber = 3 - s, EpisodeNumber = e, Order = e - 1 })] })] };
+        foreach (var (s, e) in new[] { (1, 1), (1, 2), (1, 3), (2, 1), (2, 3) })
+        {
+            var title = Library.Title(3 - s, e);
+            _library.Episode(show, s, e, $"Slate S0{s}E0{e} {title}.mkv", title);
+        }
+
+        var f = Assert.Single((await _library.Check()).Findings);
+        Assert.Equal([new Part("Season 2", "Episode 2")], f.Parts);
+        var id = Library.Id(show);
+        Assert.Equal(new Entry($"2. {Library.Title(1, 2)}", null, "Season 2", $"https://www.themoviedb.org/tv/{id}/season/1/episode/2"), Assert.Single(f.Entries));
+    }
+
+    [Theory]
+    // Another translation, which the listing has.
+    [InlineData(2, "Copper A", "Le cuivre")]
+    // One before an episode that is right, so the numbers are.
+    [InlineData(3, "Something Else Entirely", "Meadow A")]
+    // The name of the show, and what kind of episode it is.
+    [InlineData(6, "Slate Special - Thunder A", "Thunder A and the Rest of the Story")]
+    public async Task Accepts_another_title_when_the_number_is_right(int number, string file, string shown)
+    {
+        var show = _library.Show("Slate", 6);
+        foreach (var n in Enumerable.Range(1, 6))
+        {
+            var title = Library.Title(1, n);
+            _library.Tmdb.Shows[Library.Id(show)].Seasons[0].Episodes[n - 1].Name = n == 2 ? "Copper A" : title;
+            _library.Episode(show, 1, n, $"Slate S01E0{n} {(n == number ? file : title)}.mkv", n == number ? shown : title);
+        }
+
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Says_nothing_about_a_long_episode_when_the_next_one_is_there()
+    {
+        var show = _library.Show("Slate", 6);
+        _library.Fill(show);
+        _library.Episodes(show).Single(e => e.IndexNumber == 3).RunTimeTicks = TimeSpan.FromMinutes(81).Ticks;
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Accepts_a_short_episode_that_is_listed_as_short()
+    {
+        var show = _library.Show("Slate", 6);
+        _library.Fill(show);
+        _library.Episodes(show).First().RunTimeTicks = TimeSpan.FromMinutes(11).Ticks;
+        _library.Tmdb.Shows[Library.Id(show)].Seasons[0].Episodes[0].Runtime = 11;
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
     }
 
     /* the wrong title */
@@ -585,6 +892,21 @@ public sealed class ChecksTests : IDisposable
     {
         var first = l.Film("Cobalt", 2021);
         l.Film("Cobalt", 2021, file).ProviderIds["Tmdb"] = first.ProviderIds["Tmdb"];
+    }
+
+    private static void Picture(Library l, Action<MediaStream> change) => change(l.Streams(l.Film("Cobalt", 2021))[0]);
+
+    // One series, with a folder for each season below the library's own.
+    private static Series TwoFolders(Library l)
+    {
+        var show = l.Show("Slate", 2, 2);
+        l.Fill(show, (2, 1), (2, 2));
+        var rest = l.Show("Slate S02", 0);
+        rest.ProviderIds["Tmdb"] = show.ProviderIds["Tmdb"];
+        rest.Name = "Slate";
+        l.Episode(rest, 2, 1);
+        l.Episode(rest, 2, 2);
+        return rest;
     }
 
     private static string Wikidata(params (int Id, string Title, string Released)[] films) => JsonSerializer.Serialize(new

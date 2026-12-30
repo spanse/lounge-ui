@@ -16,6 +16,15 @@ public class RulesTests
     [InlineData("1917", "1917")]
     [InlineData("1970 - The Quiet Harbour", "The Quiet Harbour")]
     [InlineData("1917 - 1080p", "1917")]
+    [InlineData("[Group] Quiet Harbour [1080p]", "Quiet Harbour")]
+    [InlineData("[Quiet Harbour]", "[Quiet Harbour]")]
+    [InlineData("Quiet.Harbour.PROPER.WEB.h264", "Quiet Harbour")]
+    [InlineData("Quiet.Harbour.LIMITED.1080p.BluRay", "Quiet Harbour")]
+    // Words that are only release details right before others.
+    [InlineData("The Spider's Web", "The Spider's Web")]
+    [InlineData("The.Spiders.Web.1973.1080p", "The Spiders Web")]
+    [InlineData("Uncut Stones (2019)", "Uncut Stones")]
+    [InlineData("The Limited Edition", "The Limited Edition")]
     public void Finds_the_title_in_a_name(string name, string title) => Assert.Equal(title, Rules.CleanName(name));
 
     [Theory]
@@ -39,18 +48,30 @@ public class RulesTests
     [InlineData("Show.s1e2.mkv", 1, 2)]
     [InlineData("Show S01 E02.mkv", 1, 2)]
     [InlineData("Show S02E1015.mkv", 2, 1015)]
+    [InlineData("Show S01EP02.mkv", 1, 2)]
+    [InlineData("Show 1x02.mkv", 1, 2)]
+    [InlineData("Show Season 1 Episode 2.mkv", 1, 2)]
     public void Reads_the_episode_code(string name, int season, int episode) => Assert.Equal((season, episode), Rules.CodeInFile(name));
 
     [Theory]
     [InlineData("Show 102.mkv")]
     [InlineData("Boss1e2.mkv")]
+    [InlineData("Show 1920x1080.mkv")]
+    [InlineData("Show 5x5.mkv")]
     public void Reads_no_code_where_there_is_none(string name) => Assert.Null(Rules.CodeInFile(name));
 
     [Theory]
     [InlineData("Season 2", 2)]
     [InlineData("Show S03", 3)]
     [InlineData("Season.04", 4)]
+    [InlineData("Staffel 2", 2)]
+    [InlineData("2. Staffel", 2)]
+    [InlineData("Saison 03", 3)]
+    [InlineData("Temporada 1", 1)]
+    [InlineData("Sezóna 4", 4)]
+    [InlineData("Series 5", 5)]
     [InlineData("Show S01-S07", null)]
+    [InlineData("Season 1-3", null)]
     [InlineData("Seasonal", null)]
     [InlineData("Show", null)]
     public void Reads_the_season_of_a_folder(string name, int? season) => Assert.Equal(season, Rules.SeasonInFolder(name));
@@ -60,6 +81,13 @@ public class RulesTests
     [InlineData("Show.S01E02.The.Long.Way.Down.1080p.WEB.mkv", "The Long Way Down")]
     [InlineData("Show - 12 - The Long Way.mkv", "The Long Way")]
     [InlineData("Show S01E02 - 014 - The Long Way.mkv", "The Long Way")]
+    [InlineData("01. The Long Way.mkv", "The Long Way")]
+    [InlineData("Show 1x02 The Long Way.mkv", "The Long Way")]
+    [InlineData("Show S01E02E03 The Long Way.mkv", "The Long Way")]
+    [InlineData("Show.S01E02.The.Long.Way.GERMAN.DL.1080p.WEB.mkv", "The Long Way")]
+    // A language is only a release detail right before others.
+    [InlineData("Show S01E02 Learning French.mkv", "Learning French")]
+    [InlineData("Show S01E02 The English Job 1080p.mkv", "The English Job")]
     [InlineData("Show S01E02.mkv", null)]
     [InlineData("Show S01E02 English Dub.mkv", null)]
     [InlineData("Show S01E02 1080p.mkv", null)]
@@ -69,7 +97,7 @@ public class RulesTests
     public void Reads_the_other_numbers_in_a_file_name()
     {
         Assert.Equal(21, Rules.AbsoluteInFile("Show - S02E01 - 021 - Title.mkv"));
-        Assert.Equal(2, Rules.LastInFile("Show s01e01&e02.mkv"));
+        Assert.All(["Show s01e01&e02", "Show S01E01-E02", "Show S01E01E02", "Show 1x01-1x02"], n => Assert.Equal(2, Rules.LastInFile(n + ".mkv")));
         Assert.Equal(12, Rules.NumberInFile("Show - 12 - Title.mkv"));
         Assert.Equal("2", Rules.HalfInFile("Show S01E01 pt2.mkv"));
         Assert.Equal("II", Rules.HalfInFile("Show S01E01 Part II.mkv"));
@@ -110,6 +138,37 @@ public class RulesTests
         Assert.Equal(same, Rules.SameEpisode(b, a));
     }
 
+    [Theory]
+    [InlineData("Slate 2024-03-05.mkv", 2024, 3, 5)]
+    [InlineData("Slate.2024.03.05.Guest.1080p.mkv", 2024, 3, 5)]
+    [InlineData("Slate 05-03-2024.mkv", 2024, 3, 5)]
+    public void Reads_the_day_in_a_name(string name, int year, int month, int day) => Assert.Equal(new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc), Rules.DayInFile(name));
+
+    [Theory]
+    [InlineData("Slate 2024-13-05.mkv")]
+    [InlineData("Slate 2023-02-29.mkv")]
+    [InlineData("Slate 2024.mkv")]
+    public void Reads_no_day_where_there_is_none(string name) => Assert.Null(Rules.DayInFile(name));
+
+    [Theory]
+    [InlineData("Cobalt S01E02", true)]
+    [InlineData("Cobalt Season 1 Episode 2", true)]
+    [InlineData("Cobalt 1x02", false)]
+    [InlineData("Cobalt (2021)", false)]
+    public void Knows_a_film_that_is_an_episode(string name, bool episode) => Assert.Equal(episode, Rules.IsEpisode(name));
+
+    [Theory]
+    [InlineData("Cobalt.2021.HDCAM.x264", true)]
+    [InlineData("Cobalt 2021 1080p TELESYNC", true)]
+    [InlineData("Cobalt.2021.TS.x264", true)]
+    [InlineData("Cobalt.DVDSCR.XviD", true)]
+    // In a title, and as the name of a file format.
+    [InlineData("Cam (2018)", false)]
+    [InlineData("Cam (2018) 1080p WEB-DL", false)]
+    [InlineData("Cobalt.2021.1080p.BluRay.TS", false)]
+    [InlineData("Cobalt.2021.HDTV.ts", false)]
+    public void Knows_a_film_that_was_filmed_in_a_cinema(string name, bool filmed) => Assert.Equal(filmed, Rules.IsFilmed(name));
+
     /* the name of a match against the name of its file */
     [Theory]
     [InlineData("Quiet Harbour", 2019, "Quiet Harbour (2019)")]
@@ -129,6 +188,15 @@ public class RulesTests
         Assert.NotNull(why);
         Assert.Equal(byYear, why.ByYear);
     }
+
+    [Theory]
+    // Shown in one language, and named in another.
+    [InlineData("Der stille Hafen", "Quiet Harbour", "Quiet Harbour (2019)", null)]
+    [InlineData("Der stille Hafen", null, "Quiet Harbour (2019)", "Quiet Harbour")]
+    // Another alphabet says nothing.
+    [InlineData("静かな港", "静かな港", "Quiet Harbour (2019)", null)]
+    [InlineData("Quiet Harbour", "静かな港", "静かな港 (2019)", null)]
+    public void Accepts_any_of_the_titles_of_a_film(string title, string? original, string file, string? listed) => Assert.Null(Rules.FilmMismatch(title, original, 2019, file, null, listed));
 
     [Fact]
     public void Learns_nothing_from_a_folder_for_a_decade()
@@ -165,17 +233,50 @@ public class RulesTests
 
     /* languages */
     [Theory]
-    [InlineData("eng", null, true, false)]
-    [InlineData("en-GB", null, true, false)]
-    [InlineData("jpn", "English", false, false)]
-    [InlineData("und", "English 5.1", true, true)]
-    [InlineData(null, null, false, true)]
-    [InlineData("enm", null, false, false)]
-    public void Knows_what_is_English(string? language, string? title, bool english, bool unlabelled)
+    [InlineData("en", "eng", null, true)]
+    [InlineData("en", "en-GB", null, true)]
+    [InlineData("en", "English", null, true)]
+    [InlineData("en", "jpn", "English", false)]
+    [InlineData("en", "und", "English 5.1", true)]
+    [InlineData("en", null, null, false)]
+    [InlineData("en", "enm", null, false)]
+    [InlineData("fr", "fre", null, true)]
+    [InlineData("fr", "fra", null, true)]
+    [InlineData("fr", null, "Français (Forcé)", true)]
+    [InlineData("ja", null, "日本語字幕", true)]
+    [InlineData("pt", "pt_BR", null, true)]
+    [InlineData("nb", "nor", null, true)]
+    [InlineData("no", "nob", null, true)]
+    [InlineData("zh", "chi", null, true)]
+    [InlineData("zh", null, "Cantonese 2.0", true)]
+    [InlineData("de", null, "Commentary", false)]
+    public void Knows_the_language_of_a_track(string code, string? language, string? title, bool same)
+        => Assert.Equal(same, Tongue.Of(code, Library.Languages).Has(new MediaStream { Language = language, Title = title }));
+
+    [Theory]
+    [InlineData("und", true)]
+    [InlineData(null, true)]
+    [InlineData(" ", true)]
+    [InlineData("eng", false)]
+    public void Knows_a_track_without_a_label(string? language, bool unlabelled) => Assert.Equal(unlabelled, Rules.IsUnlabelled(new MediaStream { Language = language }));
+
+    [Fact]
+    public void Uses_the_language_of_the_server_when_none_is_chosen()
     {
-        var s = new MediaStream { Language = language, Title = title };
-        Assert.Equal(english, Rules.IsEnglish(s));
-        Assert.Equal(unlabelled, Rules.IsUnlabelled(s));
+        string[] Names(string? chosen, string? own) => Tongue.All(chosen, own, Library.Languages).Select(t => t.Name).ToArray();
+        Assert.Equal(["French"], Names(string.Empty, "fr-CA"));
+        Assert.Equal(["English"], Names(null, null));
+        Assert.Equal(["Japanese", "Norwegian"], Names("ja, nb,no,jpn", "fr"));
+        Assert.Equal(["Greek"], Names("el", null));
+    }
+
+    [Fact]
+    public void Understands_the_language_that_a_source_names()
+    {
+        var chinese = Tongue.Of("zh", Library.Languages);
+        // TMDb has a code of its own for Cantonese, and TVmaze writes the name.
+        Assert.All(["zh", "cn", "Chinese", "zho"], l => Assert.True(chinese.Is(l)));
+        Assert.False(chinese.Is("ja"));
     }
 
     [Theory]
@@ -184,6 +285,8 @@ public class RulesTests
     [InlineData("English", true, true, false)]
     [InlineData("Full", true, false, false)]
     [InlineData("Designs", false, false, false)]
+    [InlineData("Français (Forcés)", false, false, true)]
+    [InlineData("Español forzados", false, false, true)]
     public void Knows_subtitles_that_only_cover_signs(string title, bool forced, bool isDefault, bool partial)
         => Assert.Equal(partial, Rules.IsPartial(new MediaStream { Title = title, IsForced = forced, IsDefault = isDefault }));
 
@@ -256,12 +359,25 @@ public class RulesTests
     [Fact]
     public void Finds_an_episode_by_the_title_in_its_file()
     {
-        List<(string, GuideEpisode)> listed = [.. new[] { "The Heist (1)", "Reef Blower", "Help Wanted", "Home", "Home" }.Select((t, i) => (Rules.TitleKey(t), new GuideEpisode(1, i + 1, t, null)))];
+        List<(string, GuideEpisode)> listed = [.. new[] { "The Heist (1)", "Reef Blower", "Help Wanted", "The Heist (2)", "Lost & Found", "Home", "Home" }.Select((t, i) => (Rules.TitleKey(t), new GuideEpisode(1, i + 1, t, null)))];
         int[] Held(string file) => Rules.ByTitle(file, listed).Select(e => e.Number).ToArray();
         Assert.Equal([1], Held("Show S01E09 The Heist, Part 1.mkv"));
         Assert.Equal([3, 2], Held("Show S01E09 Help Wanted + Reef Blower.mkv"));
         Assert.Equal([2], Held("Show S01E09 Reef Blowers.mkv"));
+        Assert.Equal([4], Held("Show S01E09 The Heist, Part Two.mkv"));
+        // Two in one file, or one title with the same signs in it.
+        Assert.Equal([3, 2], Held("Show S01E09 Help Wanted & Reef Blower.mkv"));
+        Assert.Equal([3, 2], Held("Show S01E09 Help Wanted, Reef Blower.mkv"));
+        Assert.Equal([5], Held("Show S01E09 Lost & Found.mkv"));
+        Assert.Empty(Held("Show S01E09 Help Wanted & Something Else.mkv"));
+        // The longer story that an episode is part of.
+        Assert.Equal([2], Held("Show S01E09 The Long Story - Reef Blower.mkv"));
         // A title used twice says nothing.
         Assert.Empty(Held("Show S01E09 Home.mkv"));
     }
+
+    [Theory]
+    [InlineData("The Heist, Part Two", "The Heist (2)")]
+    [InlineData("The Heist Part II", "The Heist, Pt. 2")]
+    public void Takes_every_way_to_count_parts_as_the_same(string a, string b) => Assert.Equal(Rules.TitleKey(a), Rules.TitleKey(b));
 }

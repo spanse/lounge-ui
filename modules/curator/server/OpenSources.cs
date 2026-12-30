@@ -46,9 +46,7 @@ public sealed partial class OpenSources(Web web)
             episodes.Add(new GuideEpisode(number is null ? 0 : e.GetProperty("season").GetInt32(), number ?? ++specials, Text(e, "name") ?? string.Empty, Date(e, "airdate"), Whole(e, "runtime"), Text(e, "url")));
         }
 
-        // Its languages are written out. Only whether it is English matters here.
-        var language = Text(it, "language") switch { null => null, "English" => "en", "Japanese" => "ja", _ => "other" };
-        return new GuideShow(Text(it, "name") ?? name, language, Text(it, "status") == "Ended", episodes, SourceChoice.TvMaze, Text(it, "url"));
+        return new GuideShow(Text(it, "name") ?? name, Text(it, "language"), Text(it, "status") == "Ended", episodes, SourceChoice.TvMaze, Text(it, "url"));
     }
 
     /// <summary>The series each film is part of, with every film in them. Films are given and returned by their TMDb id.</summary>

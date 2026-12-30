@@ -7,35 +7,62 @@ using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
+using MediaBrowser.Model.IO;
+using Microsoft.Extensions.Logging;
 using static Jellyfin.Plugin.Lounge.Curator.Rules;
 
 namespace Jellyfin.Plugin.Lounge.Curator;
 
-/// <summary>Reads the library once and runs every rule over it. It changes nothing.</summary>
-public class Checks(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, Guide guide, HostPaths paths, SourceChoice sources, Action<string, int, int> progress, CancellationToken stop)
-{
-    private static readonly string[] _ids = ["Tmdb", "Imdb", "Tvdb", "AniDB", "AniList", "TvMaze"];
+/// <summary>
+/// What a library should have, by the settings: the languages of the sound and the subtitles, any of which will do, the size
+/// below which a video is small, and whether age ratings matter because an account has an age limit.
+/// </summary>
+public record Wanted(Tongue[] Audio, Tongue[] Subtitles, int Lines = 720, bool Ratings = false);
 
-    private readonly Report _report = new() { At = DateTime.UtcNow, Version = Report.Current };
-    private readonly Dictionary<string, string> _libraries = new(StringComparer.Ordinal);
+/// <summary>Reads the library once and runs every rule over it. It changes nothing.</summary>
+public partial class Checks(ILibraryManager library, IMediaSourceManager media, ILocalizationManager languages, Guide guide, HostPaths paths, SourceChoice sources, Wanted wanted, ILogger logger, Action<string, int, int> progress, CancellationToken stop)
+{
+    private readonly Report _report = new() { At = DateTime.UtcNow, Version = Report.Current, Audio = wanted.Audio.Select(t => t.Name).ToArray(), Subtitles = wanted.Subtitles.Select(t => t.Name).ToArray(), Lines = wanted.Lines };
+
+    // Each library by the folders it is in.
+    private readonly Dictionary<string, VirtualFolderInfo> _libraries = new(Disk.Paths);
     private readonly Dictionary<Guid, IReadOnlyList<MediaStream>> _streams = [];
+
+    // The other files that Jellyfin shows as versions of a title.
+    private readonly Dictionary<Guid, List<Video>> _versions = [];
     private readonly List<Show> _shows = [];
     private List<Movie> _films = [];
     private Dictionary<Guid, GuideFilm> _filmGuide = [];
+    // The films in each folder.
+    private ILookup<string, Movie>? _folders;
+
+    // The years in the names of the files, by the title in them.
+    private ILookup<string, int[]>? _fileNames;
+
     // How many numbers of a show are claimed by files that hold different episodes.
     private readonly Dictionary<Show, int> _misread = [];
     private readonly HashSet<Guid> _mismatched = [];
+
+    // Titles that a rule could not deal with.
+    private readonly HashSet<Guid> _failed = [];
+
     // Matched to a show from another year.
     private readonly HashSet<Guid> _otherYear = [];
 
     // Downloads that are still coming in, by path.
     private HashSet<string> _arriving = [];
 
+    // The films and episodes in each folder.
+    private ILookup<string, Video>? _videos;
+
+    // The subtitle files on the disk, by the folder of the videos they are for.
+    private Dictionary<string, List<string>> _subtitles = [];
+
     // The share of a show's episodes whose title differs from the file name.
     private readonly Dictionary<Show, double> _retitled = [];
 
-    // The listed episodes each file holds, by the title in its name.
-    private readonly Dictionary<Show, Dictionary<Guid, List<GuideEpisode>>> _byTitle = [];
+    // The listed episodes each file holds, by the title or the day in its name.
+    private readonly Dictionary<Show, Dictionary<Guid, List<GuideEpisode>>> _held = [];
 
     // One show. Several folders matched to the same show count as one.
     private sealed class Show
@@ -55,41 +82,83 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         public string Name => Main.Name;
     }
 
+    /// <summary>Gets a value indicating whether a library scan began while the library was being read. Then much looks missing that is not.</summary>
+    public bool Halfway { get; private set; }
+
     public async Task<Report> Run()
     {
+        var quiet = !library.IsScanRunning;
         progress("Reading the library", 0, 0);
         ReadLibrary();
         var disk = ReadDisk();
-        _arriving = disk.Unfinished.Select(f => f.Path).ToHashSet(StringComparer.Ordinal);
+        if (quiet && library.IsScanRunning)
+        {
+            Halfway = true;
+            return _report;
+        }
+
+        _arriving = disk.Unfinished.Select(f => f.Path).ToHashSet(Disk.Paths);
+        _subtitles = disk.Subtitles;
         await LookUp().ConfigureAwait(false);
 
         progress("Comparing", 0, 0);
         CheckDisk(disk);
         foreach (var show in _shows)
         {
-            stop.ThrowIfCancellationRequested();
-            // Compared with another show, everything would seem to be missing.
-            if (!CheckYears(show))
+            await Try(show.Main, async () =>
             {
-                await CheckListings(show).ConfigureAwait(false);
-            }
+                // Compared with another show, everything would seem to be missing.
+                if (IsFilm(show) is null && !CheckYears(show))
+                {
+                    await CheckListings(show).ConfigureAwait(false);
+                }
 
-            CheckShowDetails(show);
-            CheckQuality(show);
+                CheckShowDetails(show);
+                CheckShowFiles(show);
+                CheckShowCopies(show);
+            }).ConfigureAwait(false);
         }
 
         await CheckFilmSets().ConfigureAwait(false);
         foreach (var film in _films)
         {
-            CheckFilm(film);
+            await Try(film, () =>
+            {
+                CheckFilm(film);
+                CheckFilmFile(film);
+            }).ConfigureAwait(false);
         }
 
-        CheckFilmCopies();
-        CheckTracks();
+        await CheckFilmCopies().ConfigureAwait(false);
+        await CheckTracks().ConfigureAwait(false);
         AddNotes();
         _report.Findings = _report.Findings.OrderBy(f => f.Title, StringComparer.OrdinalIgnoreCase).ToList();
         return _report;
     }
+
+    // One title that a rule cannot deal with must not stop the others.
+    private async Task Try(BaseItem title, Func<Task> check)
+    {
+        stop.ThrowIfCancellationRequested();
+        try
+        {
+            await check().ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogError(e, "Curator could not check {Title}", title.Name);
+            if (_failed.Add(title.Id))
+            {
+                Add(Kind.Unchecked, "failed", title, 1, [FolderOf(title)], new Finding());
+            }
+        }
+    }
+
+    private Task Try(BaseItem title, Action check) => Try(title, () =>
+    {
+        check();
+        return Task.CompletedTask;
+    });
 
     /* --------------------------------------------------------------- reading */
     private void ReadLibrary()
@@ -100,7 +169,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             {
                 foreach (var l in f.Locations)
                 {
-                    _libraries[l.TrimEnd('/', '\\')] = f.Name;
+                    _libraries[Path.TrimEndingDirectorySeparator(l)] = f;
                 }
             }
         }
@@ -114,16 +183,20 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             where T : BaseItem
             => library.GetItemList(new InternalItemsQuery { IncludeItemTypes = [kind], Recursive = true, IsVirtualItem = false, GroupByPresentationUniqueKey = false, DtoOptions = new DtoOptions(true) }).OfType<T>().DistinctBy(i => i.Id).ToList();
 
-        _films = All<Movie>(BaseItemKind.Movie);
-        var episodes = All<Episode>(BaseItemKind.Episode).ToLookup(e => e.SeriesId);
+        _films = ReadVersions(All<Movie>(BaseItemKind.Movie));
+        var episodes = ReadVersions(All<Episode>(BaseItemKind.Episode)).ToLookup(e => e.SeriesId);
         var seasons = Every<Season>(BaseItemKind.Season).ToLookup(s => s.SeriesId);
-        foreach (var g in All<Series>(BaseItemKind.Series).GroupBy(s => Id(s, "Tmdb") is { } t ? "tmdb" + t : Id(s, "Tvdb") is { } v ? "tvdb" + v : s.Id.ToString("N")))
+        var series = All<Series>(BaseItemKind.Series);
+
+        // A folder can be known by another id than the next one of the same show. Those with both tell which belong together.
+        var both = series.Where(s => Id(s, "Tmdb") is not null && Id(s, "Tvdb") is not null).GroupBy(s => Id(s, "Tvdb")!).Where(g => g.Select(s => Id(s, "Tmdb")).Distinct().Count() == 1).ToDictionary(g => g.Key, g => Id(g.First(), "Tmdb")!);
+        foreach (var g in series.GroupBy(s => Id(s, "Tmdb") is { } t ? "tmdb" + t : Id(s, "Tvdb") is { } v ? both.TryGetValue(v, out var same) ? "tmdb" + same : "tvdb" + v : s.Id.ToString("N")))
         {
-            var parts = g.OrderByDescending(s => episodes[s.Id].Count()).ToList();
+            var parts = g.OrderByDescending(s => episodes[s.Id].Count()).ThenBy(s => s.Path, StringComparer.Ordinal).ToList();
             _shows.Add(new Show { Main = parts[0], Parts = parts, Episodes = parts.SelectMany(s => episodes[s.Id]).ToList(), Seasons = parts.SelectMany(s => seasons[s.Id]).ToList() });
         }
 
-        var all = _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).ToList();
+        var all = _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).SelectMany(Versions).DistinctBy(v => v.Id).ToList();
         for (var i = 0; i < all.Count; i++)
         {
             if (i % 50 == 0)
@@ -134,12 +207,38 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
 
             _streams[all[i].Id] = media.GetMediaStreams(all[i].Id);
         }
+
+        // Counted by the label, as there are only a few of those.
+        int Files(IEnumerable<string> labels, MediaStreamType type) => _streams.Values.Count(l => l.Any(s => s.Type == type && labels.Contains(s.Language)));
+        _report.Languages = _streams.Values.SelectMany(l => l).Where(s => s.Type is MediaStreamType.Audio or MediaStreamType.Subtitle && !IsUnlabelled(s)).Select(s => s.Language).Distinct().ToList()
+            .GroupBy(l => Tongue.Of(l.Split('-', '_')[0].Trim(), languages) is var t ? (t.Code, t.Name) : default).Select(g => new Spoken(g.Key.Code, g.Key.Name, Files(g, MediaStreamType.Audio), Files(g, MediaStreamType.Subtitle)))
+            .OrderByDescending(s => s.Audio).ThenByDescending(s => s.Subtitles).ThenBy(s => s.Name, StringComparer.Ordinal).ToList();
     }
+
+    // Finds the other versions of each title, and leaves those out of the list itself.
+    private List<T> ReadVersions<T>(List<T> all)
+        where T : Video
+    {
+        foreach (var some in all.Chunk(500))
+        {
+            var more = library.GetItemIdsWithAlternateVersions(some.Select(v => v.Id).ToList());
+            foreach (var v in some.Where(v => more.Contains(v.Id)))
+            {
+                _versions[v.Id] = library.GetLocalAlternateVersionIds(v).Select(id => library.GetItemById<Video>(id)).OfType<Video>().Concat(library.GetLinkedAlternateVersions(v)).Where(o => o.Id != v.Id && o.Path is not null).DistinctBy(o => o.Id).ToList();
+            }
+        }
+
+        var others = _versions.Values.SelectMany(l => l).Select(v => v.Id).ToHashSet();
+        return all.Where(v => v.PrimaryVersionId is null || !others.Contains(v.Id)).ToList();
+    }
+
+    // Every file of a title, its own first.
+    private IEnumerable<Video> Versions(Video title) => (_versions.GetValueOrDefault(title.Id) ?? []).Prepend(title);
 
     private Disk ReadDisk()
     {
-        var known = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var v in _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)))
+        var known = new HashSet<string>(Disk.Paths);
+        foreach (var v in _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).SelectMany(Versions))
         {
             known.Add(v.Path);
             known.UnionWith(v.LocalAlternateVersions ?? []);
@@ -155,7 +254,8 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             }
         }
 
-        var disk = new Disk();
+        // Jellyfin itself says what it was told to leave out.
+        var disk = new Disk(_libraries.Keys, (path, folder) => library.IgnoreFile(new FileSystemMetadata { Exists = true, FullName = path, Name = Path.GetFileName(path), Extension = Path.GetExtension(path), IsDirectory = folder }, null!));
         var n = 0;
         foreach (var root in _libraries.Keys)
         {
@@ -168,7 +268,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
 
     private async Task LookUp()
     {
-        guide.Begin();
+        guide.Begin(stop);
         var done = 0;
         var total = _shows.Count + _films.Count;
         await Task.WhenAll(_shows.Select(async show =>
@@ -194,7 +294,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         switch (source)
         {
             case SourceChoice.Tmdb:
-                return await TmdbId(show.Main, false).ConfigureAwait(false) is { } id ? await guide.Show(id, stop).ConfigureAwait(false) : null;
+                return await TmdbId(show.Main, false).ConfigureAwait(false) is { } id ? await guide.Show(id, show.Main.DisplayOrder, stop).ConfigureAwait(false) : null;
             case SourceChoice.TvMaze:
                 return await guide.TvMaze(tvdb, imdb, show.Name, show.Main.ProductionYear, stop).ConfigureAwait(false);
             case SourceChoice.Tvdb or SourceChoice.Omdb or SourceChoice.Trakt:
@@ -254,7 +354,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         for (var i = used + 1; i < sources.Shows.Length && (sources.All || !specials); i++)
         {
             show.Guide = await Listing(show, sources.Shows[i]).ConfigureAwait(false);
-            _byTitle[show] = HeldByTitle(show);
+            _held[show] = Held(show);
 
             // Some list no specials, so those come from the next one that does.
             var fits = CheckEpisodes(show, main, !sources.All);
@@ -262,6 +362,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         }
 
         show.Guide = main;
+        _held[show] = Held(show);
     }
 
     private async Task<int?> TmdbId(BaseItem item, bool film)
@@ -308,7 +409,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         var numbered = have.Count(e => e.Item1 > 0);
         var gaps = Straight(real, aired, crowded) ?? Compare(have, aired);
         // Titles settle it where the numbers do not agree: a file under another number still holds the episode it is named after.
-        var byTitle = _byTitle.GetValueOrDefault(show) ?? [];
+        var byTitle = _held.GetValueOrDefault(show) ?? [];
         var held = byTitle.Values.SelectMany(l => l).Select(e => (e.Season, e.Number)).ToHashSet();
         var absent = gaps.Missing;
         if (!gaps.Counted && real.Count(e => byTitle.TryGetValue(e.Id, out var l) && Number(e) is { } n && l.All(x => (x.Season, x.Number) != n)) > 2)
@@ -348,6 +449,17 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         var gone = absent.Where(Extra).Where(e => !held.Contains((e.Season, e.Number))).ToList();
         var missing = gone.Where(e => !show.Packed.Contains((e.Season, e.Number))).ToList();
         var packed = gone.Count - missing.Count;
+        var all = aired.Where(e => e.Season > 0 && (gaps.Note is null || e.Aired is not null)).Select(gaps.Own).ToList();
+        if (main is null && InLongFiles(real, missing, gaps.Own) is { Count: > 0 } inside)
+        {
+            missing.RemoveAll(inside.ContainsKey);
+            Add(Kind.Episodes, show, "double", inside.Count, new Finding
+            {
+                Source = listing.Source, Links = links, Unsure = true, Parts = Seasons(inside.Keys.Select(gaps.Own), all), Entries = inside.OrderBy(x => gaps.Own(x.Key)).Select(x => (Own: gaps.Own(x.Key), File: x.Value))
+                    .Select(x => new Entry($"{Path.GetFileName(x.File.Path)} may also hold episode {x.Own.Episode}", paths.Outside(x.File.Path), SeasonName(x.Own.Season))).ToList()
+            });
+        }
+
         if (missing.Count > 0 && _misread.GetValueOrDefault(show) > Math.Max(5, have.Count * 0.05))
         {
             // Any gap found now would come from the numbers, not from the files.
@@ -356,7 +468,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         else if (missing.Count > 0 && !onlySpecials)
         {
             var differs = gaps.Unknown > Math.Max(3, numbered * 0.1);
-            var parts = Seasons(missing.Select(gaps.Own), aired.Where(e => e.Season > 0 && (gaps.Note is null || e.Aired is not null)).Select(gaps.Own));
+            var parts = Seasons(missing.Select(gaps.Own), all);
             var group = main is not null ? "extra" : regular == missing.Count + packed ? "all" : parts.Any(p => p.Whole) ? "seasons" : differs ? "numbers" : "some";
             Add(Kind.Episodes, show, main is null ? string.Empty : listing.Source, missing.Count, new Finding
             {
@@ -388,6 +500,28 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         return true;
     }
 
+    // The missing episodes that are probably in the file of the one before, as that is about twice as long as the others.
+    private static Dictionary<GuideEpisode, Episode> InLongFiles(List<Episode> real, List<GuideEpisode> missing, Func<GuideEpisode, (int Season, int Episode)> own)
+    {
+        var found = new Dictionary<GuideEpisode, Episode>();
+        foreach (var season in real.Where(e => e.RunTimeTicks is > 0 && Number(e) is { Season: > 0 }).GroupBy(e => Number(e)!.Value.Season).Where(g => g.Count() > 2))
+        {
+            var usual = Middle(season.Select(e => e.RunTimeTicks!.Value));
+            var files = season.Where(e => HalfInFile(e.Path) is null && Numbers(e).Count() == 1).DistinctBy(e => Number(e)!.Value).ToDictionary(e => Number(e)!.Value.Episode);
+            foreach (var m in missing.Where(m => own(m).Season == season.Key))
+            {
+                if (files.TryGetValue(own(m).Episode - 1, out var e) && e.RunTimeTicks > usual * 1.7 && e.RunTimeTicks < usual * 2.6)
+                {
+                    found[m] = e;
+                }
+            }
+        }
+
+        return found;
+    }
+
+    private static double Middle(IEnumerable<long> l) => l.Order().ToList() is var all && all.Count > 0 ? (all[(all.Count - 1) / 2] + all[all.Count / 2]) / 2.0 : 0;
+
     // Announced episodes, for shows that are being kept up with.
     private void CheckUpcoming(Show show, GuideShow listing, List<GuideEpisode> absent, List<Link> links)
     {
@@ -397,22 +531,6 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         if (next.Count > 0 && last is not null && listing.Episodes.Count(e => e.Season == last && e.Aired < today) > absent.Count(e => e.Season == last))
         {
             Add(Kind.Upcoming, show, "shows", next.Count, new Finding { Source = listing.Source, Links = links, Parts = next.Select(e => new Part($"S{e.Season} E{e.Number}", string.Empty, false, e.Aired)).ToList(), Entries = Listed(next, e => (e.Season, e.Number), listing) });
-        }
-    }
-
-    // Small pictures look soft on a large screen. Wide films have fewer lines, so both sides count.
-    private bool IsSmall(BaseItem v) => _streams[v.Id].FirstOrDefault(s => s.Type == MediaStreamType.Video) is { Width: > 0 and < 1200, Height: > 0 and < 700 };
-
-    private string Sizes(IEnumerable<BaseItem> l) => Some(l.Select(v => _streams[v.Id].First(s => s.Type == MediaStreamType.Video)).GroupBy(s => $"{s.Width} x {s.Height}").OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(), 3);
-
-    private void CheckQuality(Show show)
-    {
-        var small = show.Episodes.Where(e => !IsCredits(e.Path, e.RunTimeTicks) && IsSmall(e)).ToList();
-        if (small.Count > 0)
-        {
-            var f = Of(show, small);
-            f.Detail = Sizes(small);
-            Add(Kind.Quality, show, "small", small.Count, f);
         }
     }
 
@@ -507,7 +625,8 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     private void CheckFilmSet(string key, GuideSet set, List<Movie> films, HashSet<int> have, Func<GuidePart, bool> isNew)
     {
         // The film may be on disk under a wrong match.
-        bool OnDisk(GuidePart p) => _films.Any(f => CleanName(Path.GetFileNameWithoutExtension(f.Path)) is var n && Squash(n).TrimEnd('s') == Squash(p.Title).TrimEnd('s') && Years(Path.GetFileName(f.Path)) is var y && (y.Length == 0 || y.Contains(p.Released!.Value.Year)));
+        _fileNames ??= _films.ToLookup(f => Squash(CleanName(Path.GetFileNameWithoutExtension(f.Path))).TrimEnd('s'), f => Years(Path.GetFileName(f.Path)));
+        bool OnDisk(GuidePart p) => _fileNames[Squash(p.Title).TrimEnd('s')].Any(y => y.Length == 0 || y.Contains(p.Released!.Value.Year));
         var today = DateTime.UtcNow.Date;
         var owned = films.SelectMany(f => new[] { f.Name, _filmGuide.GetValueOrDefault(f.Id)?.Title }).Select(Squash).ToHashSet();
         var absent = set.Parts.Where(p => p.Released is not null && !have.Contains(p.Id) && !owned.Contains(Squash(p.Title)) && !OnDisk(p)).OrderBy(p => p.Released).Where(isNew).ToList();
@@ -535,11 +654,11 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     /* ----------------------------------------------------------- on the disk */
     private void CheckDisk(Disk disk)
     {
-        var tops = _shows.SelectMany(s => s.Parts.Select(p => (p.Path, Show: s))).DistinctBy(x => x.Path).ToDictionary(x => x.Path, x => x.Show);
+        var tops = _shows.SelectMany(s => s.Parts.Select(p => (p.Path, Show: s))).DistinctBy(x => x.Path, Disk.Paths).ToDictionary(x => x.Path, x => x.Show, Disk.Paths);
         foreach (var g in disk.Packed.GroupBy(p => p.Top.Length > 0 ? p.Top : p.Root))
         {
             var show = tops.GetValueOrDefault(g.Key);
-            var here = show?.Episodes.Select(e => (e.ParentIndexNumber ?? 1, e.IndexNumber ?? -1)).ToHashSet() ?? [];
+            var here = show?.Episodes.SelectMany(Numbers).ToHashSet() ?? [];
             var left = new List<(string Name, string Path, long Bytes)>();
             var unseen = new List<(string Name, string Path, long Bytes)>();
             foreach (var p in g)
@@ -557,7 +676,7 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             {
                 if (l.Count > 0)
                 {
-                    Add(new Finding { Key = $"{kind}-{key}-{g.Key}", Kind = kind, Group = key, Title = show?.Name ?? Path.GetFileName(g.Key), ItemId = show?.Main.Id.ToString("N"), Library = LibraryOf(g.Key), Count = l.Count, Detail = Disk.Bytes(l.Sum(x => x.Bytes)), Folders = [paths.Outside(g.Key)], Entries = l.Select(x => new Entry(x.Name, paths.Outside(x.Path))).ToList() });
+                    Add(new Finding { Key = $"{kind}-{key}-{g.Key}", Kind = kind, Group = key, Title = show?.Name ?? Path.GetFileName(g.Key), ItemId = show?.Main.Id.ToString("N"), Library = LibraryOf(g.Key), Count = l.Count, Detail = Disk.Bytes(l.Sum(x => x.Bytes)), Spare = kind == Kind.Duplicates ? l.Sum(x => x.Bytes) : 0, Folders = [paths.Outside(g.Key)], Entries = l.Select(x => new Entry(x.Name, paths.Outside(x.Path))).ToList() });
                 }
             }
 
@@ -570,16 +689,21 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             foreach (var g in l.GroupBy(f => f.Top.Length > 0 ? f.Top : f.Path))
             {
                 var show = tops.GetValueOrDefault(g.Key);
-                Add(new Finding { Key = $"{kind}-{key}-{g.Key}", Kind = kind, Group = key, Title = show?.Name ?? Path.GetFileName(g.Key), ItemId = show?.Main.Id.ToString("N"), Library = LibraryOf(g.Key), Count = g.Count(), Detail = Disk.Bytes(g.Sum(f => f.Bytes)), Folders = [paths.Outside(g.Key)], Entries = g.OrderBy(f => f.Path, StringComparer.Ordinal).Select(f => new Entry(Path.GetFileName(f.Path), paths.Outside(f.Path))).ToList() });
+                Add(new Finding { Key = $"{kind}-{key}-{g.Key}", Kind = kind, Group = key, Title = show?.Name ?? Path.GetFileName(g.Key), ItemId = show?.Main.Id.ToString("N"), Library = LibraryOf(g.Key), Count = g.Count(), Detail = Disk.Bytes(g.Sum(f => f.Bytes)), Spare = kind == Kind.Duplicates ? g.Sum(f => f.Bytes) : 0, Folders = [paths.Outside(g.Key)], Entries = g.OrderBy(f => f.Path, StringComparer.Ordinal).Select(f => new Entry(Path.GetFileName(f.Path), paths.Outside(f.Path))).ToList() });
             }
         }
 
         Loose(Kind.Unseen, "files", disk.Unlisted);
         Loose(Kind.Duplicates, "discs", disk.NestedDiscs);
         Loose(Kind.Other, "parts", disk.Unfinished);
+        foreach (var f in disk.Empty)
+        {
+            var show = tops.GetValueOrDefault(f.Path);
+            Add(new Finding { Key = $"{Kind.Unseen}-empty-{f.Path}", Kind = Kind.Unseen, Group = "empty", Title = show?.Name ?? Path.GetFileName(f.Path), ItemId = show?.Main.Id.ToString("N"), Library = LibraryOf(f.Path), Count = 1, Folders = [paths.Outside(f.Path)], Entries = disk.Files.Where(n => n != f.Path && Disk.Within(n, f.Path)).Order(StringComparer.Ordinal).Select(n => new Entry(Path.GetFileName(n), paths.Outside(n))).ToList() });
+        }
 
         // Entries whose file has gone. Only for folders that could be read, or a disconnected drive would list everything.
-        var gone = _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).Where(v => disk.Roots.Contains(Root(v.Path)!) && !disk.Files.Contains(v.Path) && !File.Exists(v.Path) && !Directory.Exists(v.Path)).ToList();
+        var gone = _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).SelectMany(Versions).Where(v => disk.Roots.Contains(Root(v.Path)!, Disk.Paths) && !disk.Files.Contains(v.Path) && !disk.Unreadable.Any(u => Disk.Within(v.Path, u)) && !File.Exists(v.Path) && !Directory.Exists(v.Path)).ToList();
         foreach (var g in gone.GroupBy(v => v is Episode e ? e.SeriesId : v.Id))
         {
             Add(Kind.Other, g.First(), "gone", g);
@@ -667,15 +791,27 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
 
     private void CheckShowDetails(Show show)
     {
+        var film = IsFilm(show);
+        if (film is not null)
+        {
+            var f = Of(show, [film]);
+            f.Unsure = true;
+            Add(Kind.Match, show, "film", 1, f);
+        }
+
         foreach (var s in show.Parts)
         {
-            if (!HasMatch(s))
+            if (film is not null)
+            {
+                // Its match is for something else.
+            }
+            else if (!HasMatch(s))
             {
                 var folder = Path.GetFileName(s.Path);
                 var name = ShownInFiles(show) ?? CleanName(folder);
                 Add(Kind.Match, s, "none", show.Episodes, new Finding { Parts = Squash(name) == Squash(CleanName(folder)) ? [new Part("Folder", folder)] : [new Part("Folder", folder), new Part("File name", name)], Links = [Search(name)] });
             }
-            else if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null) is { } other)
+            else if (!_otherYear.Contains(s.Id) && FilmMismatch(s.Name, s.OriginalTitle, s.ProductionYear, Path.GetFileName(s.Path), null, show.Guide?.Name) is { } other)
             {
                 // Shows are often stored under another name, so this is only a hint.
                 Add(Kind.Match, s, "name", [], new Finding { Unsure = true, Parts = [new Part("Shown as", Titled(s.Name, s.ProductionYear)), new Part("Folder", other.Name)], Links = Matched(s) });
@@ -685,6 +821,8 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             {
                 Add(Kind.Artwork, s, string.Empty, [], new Finding { Group = art });
             }
+
+            CheckLabels(s, []);
         }
 
         var blank = show.Episodes.Where(e => string.IsNullOrWhiteSpace(e.Overview) && !IsCredits(e.Path, e.RunTimeTicks)).ToList();
@@ -711,10 +849,14 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             Add(Kind.Unseen, show, "discs", discs);
         }
 
-        var loose = show.Episodes.Where(e => e.IndexNumber is null).Except(credits).Except(discs).ToList();
+        var loose = show.Episodes.Where(e => e.IndexNumber is null && e != film).Except(credits).Except(discs).ToList();
         if (loose.Count > 0)
         {
-            Add(Kind.Details, show, "number", loose);
+            // The title or the day in the name can tell the number.
+            var held = _held.GetValueOrDefault(show) ?? [];
+            var f = Of(show, loose);
+            f.Entries = loose.OrderBy(e => e.ParentIndexNumber ?? 1).ThenBy(e => e.Path, StringComparer.Ordinal).Select(e => new Entry(Path.GetFileName(e.Path) + (held.TryGetValue(e.Id, out var l) ? $" ({Codes(l)} on {show.Guide!.Source})" : string.Empty), paths.Outside(e.Path), "No number")).ToList();
+            Add(Kind.Details, show, "number", loose.Count, f);
         }
 
         var moved = show.Seasons.Where(s => s.Path is not null && s.IndexNumber is { } n && SeasonInFolder(Path.GetFileName(s.Path)) is { } f && f != n).ToList();
@@ -733,20 +875,35 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
 
     private static List<(string Key, GuideEpisode Episode)> Keys(Show show) => (show.Guide?.Episodes ?? []).Select(e => (Key: TitleKey(e.Name), Episode: e)).Where(e => e.Key.Length > 2).ToList();
 
-    private static Dictionary<Guid, List<GuideEpisode>> HeldByTitle(Show show)
+    // A file named after the day it aired holds what aired that day.
+    private static Dictionary<Guid, List<GuideEpisode>> Held(Show show)
     {
         var titles = Keys(show);
-        return show.Episodes.Select(e => (e.Id, Held: ByTitle(e.Path, titles))).Where(x => x.Held.Count > 0).ToDictionary(x => x.Id, x => x.Held);
+        var days = (show.Guide?.Episodes ?? []).Where(e => e.Season > 0 && e.Aired is not null).ToLookup(e => e.Aired!.Value.Date);
+        List<GuideEpisode> OnItsDay(Episode e) => Number(e) is null && DayInFile(Path.GetFileName(e.Path)) is { } day ? days[day].ToList() : [];
+        return show.Episodes.Select(e => (e.Id, Held: ByTitle(e.Path, titles) is { Count: > 0 } l ? l : OnItsDay(e))).Where(x => x.Held.Count > 0).ToDictionary(x => x.Id, x => x.Held);
     }
+
+    private static string Codes(IEnumerable<GuideEpisode> l) => string.Join(", ", l.Select(o => $"S{o.Season:00}E{o.Number:00}"));
+
+    // A single long file without a number in a series library is most likely a film.
+    private static Episode? IsFilm(Show show)
+        => show.Episodes is [{ IndexNumber: null, RunTimeTicks: > TimeSpan.TicksPerMinute * 60 } only] && CodeInFile(Path.GetFileName(only.Path)) is null && DayInFile(Path.GetFileName(only.Path)) is null ? only : null;
 
     // Compares each episode's title with the one in its file name, and finds files that claim the same number.
     private void CheckEpisodeTitles(Show show)
     {
         var titled = show.Episodes.Select(e => (Episode: e, InFile: TitleInFile(e.Path))).Where(x => x.InFile is not null).ToList();
         var known = titled.Where(x => !string.IsNullOrEmpty(x.Episode.Overview)).ToList();
-        var wrong = known.Where(x => Alike(x.InFile, x.Episode.Name) < 0.5).ToList();
+
+        // What the listing calls the episode with the file's own number. The details shown can be in another language.
+        var listed = (show.Guide?.Episodes ?? []).DistinctBy(e => (e.Season, e.Number)).ToDictionary(e => (e.Season, e.Number), e => e.Name);
+        // Some names say more than the title, as in "Slate Special - The Harbour".
+        bool Says(string inFile, string? title) => Alike(inFile, title) >= 0.5 || inFile.Split(" - ").Select(Squash).Any(p => p.Length > 4 && p != Squash(show.Name) && Squash(title).Contains(p, StringComparison.Ordinal));
+        bool Fits(Episode e, string inFile) => Says(inFile, e.Name) || (Number(e) is { } n && n == (e.ParentIndexNumber ?? 1, e.IndexNumber ?? -1) && Says(inFile, listed.GetValueOrDefault(n)));
+        var wrong = known.Where(x => !Fits(x.Episode, x.InFile!)).ToList();
         var titles = Keys(show);
-        var found = _byTitle[show] = HeldByTitle(show);
+        var found = _held[show] = Held(show);
         if (known.Count >= 10)
         {
             _retitled[show] = (double)wrong.Count / known.Count;
@@ -758,31 +915,23 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             wrong.Clear();
         }
 
+        // The last episode of each season whose title is right. A mistake in the numbers would have moved that one too.
+        var right = known.Except(wrong).Where(x => x.Episode.ParentIndexNumber is > 0).GroupBy(x => x.Episode.ParentIndexNumber!.Value).ToDictionary(g => g.Key, g => g.Max(x => x.Episode.IndexNumber ?? 0));
+
         // When the title in the file name belongs to another episode, the details shown are certainly the wrong ones.
-        // Otherwise it may only be another translation.
-        foreach (var g in wrong.GroupBy(x => found.TryGetValue(x.Episode.Id, out var l) && TitleKey(x.Episode.Name) is var shown && titles.Any(o => o.Key == shown && !l.Contains(o.Episode))))
+        // Otherwise it may only be another translation, and certainly is if a later one is right.
+        foreach (var g in wrong.GroupBy(x => found.TryGetValue(x.Episode.Id, out var l) && TitleKey(x.Episode.Name) is var shown && titles.Any(o => o.Key == shown && !l.Contains(o.Episode)))
+            .Select(g => (g.Key, List: g.Where(x => g.Key || (x.Episode.IndexNumber ?? 0) > right.GetValueOrDefault(x.Episode.ParentIndexNumber ?? 1)).ToList())).Where(g => g.List.Count > 0))
         {
-            Add(Kind.Match, show, g.Key ? "shift" : "titles", g.Count(), new Finding
+            Add(Kind.Match, show, g.Key ? "shift" : "titles", g.List.Count, new Finding
             {
-                Unsure = !g.Key, Total = known.Count, Parts = SeasonsOf(show, g.Select(x => x.Episode)),
-                Entries = g.OrderBy(x => Number(x.Episode)).Select(x => new Entry(
-                    $"{x.Episode.IndexNumber}. Shown as {x.Episode.Name}. File name: {x.InFile}{(g.Key ? $" ({string.Join(", ", found[x.Episode.Id].Select(o => $"S{o.Season:00}E{o.Number:00}"))} on {show.Guide!.Source})" : string.Empty)}", paths.Outside(x.Episode.Path), SeasonName(x.Episode.ParentIndexNumber ?? 1))).ToList()
+                Unsure = !g.Key, Total = known.Count, Parts = SeasonsOf(show, g.List.Select(x => x.Episode)),
+                Entries = g.List.OrderBy(x => Number(x.Episode)).Select(x => new Entry(
+                    $"{x.Episode.IndexNumber}. Shown as {x.Episode.Name}. File name: {x.InFile}{(g.Key ? $" ({Codes(found[x.Episode.Id])} on {show.Guide!.Source})" : string.Empty)}", paths.Outside(x.Episode.Path), SeasonName(x.Episode.ParentIndexNumber ?? 1))).ToList()
             });
         }
 
-        var clash = new List<Episode>();
-        var copies = new List<Episode>();
-        foreach (var g in ByNumber(show).Where(g => g.Select(e => e.Path).Distinct().Count() > 1))
-        {
-            if (AreCopies(g))
-            {
-                copies.AddRange(g);
-            }
-            else if (!AreHalves(g))
-            {
-                clash.AddRange(g);
-            }
-        }
+        var clash = ByNumber(show).Where(g => g.DistinctBy(e => e.Path).Count() > 1 && !AreCopies(g) && !AreHalves(g)).SelectMany(g => g).ToList();
 
         // Files whose own name or folder gives another number.
         var other = show.Episodes.Where(e => e.IndexNumber is not null && !IsCredits(e.Path, e.RunTimeTicks)).Select(e => (Episode: e, Own: Number(e)!.Value)).Where(x => x.Own != (x.Episode.ParentIndexNumber ?? 1, x.Episode.IndexNumber!.Value)).OrderBy(x => x.Own).ToList();
@@ -803,18 +952,6 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             _misread[show] = clash.Select(e => Number(e)).Distinct().Count();
             Add(Kind.Match, show, "clash", clash);
         }
-
-        if (copies.Count > 0)
-        {
-            var numbers = copies.Select(e => Number(e)).Distinct().Count();
-            // Copies of much of a show are more often a numbering problem.
-            var doubtful = numbers > 5 && numbers > show.Episodes.Count * 0.15;
-            var twice = Of(show, copies);
-            twice.Unsure = doubtful;
-            twice.Total = 0;
-            twice.Detail = $"{Disk.Bytes(copies.Sum(e => e.Size ?? 0))} in {Plural(copies.Count, "file")}";
-            Add(Kind.Duplicates, show, "episodes", numbers, twice);
-        }
     }
 
     private static IEnumerable<IGrouping<(int, int), Episode>> ByNumber(Show show)
@@ -829,18 +966,25 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     {
         var listing = _filmGuide.GetValueOrDefault(film.Id);
         var file = Path.GetFileName(film.Path);
-        if (!HasMatch(film))
+        var bare = film.VideoType is VideoType.VideoFile or VideoType.Iso ? Path.GetFileNameWithoutExtension(file) : file;
+        var home = Path.GetDirectoryName(film.Path) ?? string.Empty;
+        _folders ??= _films.ToLookup(f => Path.GetDirectoryName(f.Path) ?? string.Empty, Disk.Paths);
+        if (IsEpisode(bare))
         {
-            var bare = film.VideoType is VideoType.VideoFile or VideoType.Iso ? Path.GetFileNameWithoutExtension(file) : file;
+            // Whatever it was taken for, it is not a film.
+            _mismatched.Add(film.Id);
+            Add(Kind.Match, film, "episode", [film], new Finding { Parts = [new Part("Shown as", Titled(film.Name, film.ProductionYear)), new Part("File", file)] });
+        }
+        else if (!HasMatch(film))
+        {
             var better = Titled(bare);
             Add(Kind.Match, film, "none", [film], new Finding { Parts = Years(bare).Length == 0 || better == bare ? [new Part("File", file)] : [new Part("File", file), new Part("Rename to", better)], Links = [Search(CleanName(bare))] });
         }
         else
         {
             // A folder with several films in it says nothing about this one.
-            var parent = Path.GetDirectoryName(film.Path);
-            var folder = _films.Count(f => Path.GetDirectoryName(f.Path) == parent) == 1 && !_libraries.ContainsKey(parent ?? string.Empty) ? Path.GetFileName(parent) : null;
-            var why = FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, film.VideoType is VideoType.VideoFile or VideoType.Iso ? Path.GetFileNameWithoutExtension(file) : file, folder);
+            var folder = _folders[home].Count() == 1 && !_libraries.ContainsKey(home) ? Path.GetFileName(home) : null;
+            var why = FilmMismatch(film.Name, film.OriginalTitle, film.ProductionYear, bare, folder, listing?.Title);
             var other = why is not null ? new Part("File name", why.Name)
                 : listing?.Year is { } year && film.ProductionYear is { } shown && Math.Abs(year - shown) > 1 ? new Part("TMDb match", Titled(listing.Title, year))
                 : null;
@@ -854,15 +998,17 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             {
                 Add(Kind.Details, film, "about", [film]);
             }
+
+            CheckLabels(film, [film]);
         }
 
-        if (Path.GetDirectoryName(film.Path) is { } home && !_libraries.ContainsKey(home) && film.VideoType == VideoType.VideoFile)
+        if (!_libraries.ContainsKey(home) && film.VideoType == VideoType.VideoFile)
         {
             // In the same folder as the other film, or in one of its own inside that.
             foreach (var place in new[] { home, Path.GetDirectoryName(home) }.OfType<string>().Where(p => !_libraries.ContainsKey(p)))
             {
                 var name = CleanName(Path.GetFileName(place));
-                if (Alike(film.Name, name) < 0.45 && _films.Any(f => f != film && Path.GetDirectoryName(f.Path) == place && Squash(f.Name) == Squash(name)))
+                if (Alike(film.Name, name) < 0.45 && _folders[place].Any(f => f != film && Squash(f.Name) == Squash(name)))
                 {
                     Add(Kind.Other, film, "place", [film], new Finding { Parts = [new Part("Folder", Path.GetFileName(place))] });
                     break;
@@ -874,30 +1020,19 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         {
             Add(Kind.Artwork, film, string.Empty, [film], new Finding { Group = art });
         }
+    }
 
-        if (IsSmall(film))
+    // What browsing and age limits rely on.
+    private void CheckLabels(BaseItem item, IEnumerable<BaseItem> files)
+    {
+        if (HasMatch(item) && item.Genres is null or { Length: 0 })
         {
-            Add(Kind.Quality, film, "small", [film], new Finding { Detail = Sizes([film]) });
+            Add(Kind.Details, item, "genres", files);
         }
 
-        if (_arriving.Contains(film.Path))
+        if (HasMatch(item) && wanted.Ratings && string.IsNullOrWhiteSpace(item.OfficialRating) && string.IsNullOrWhiteSpace(item.CustomRating))
         {
-            // Listed as an unfinished download. Its length and tracks are not known yet.
-        }
-        else if (_streams[film.Id].All(s => s.Type != MediaStreamType.Video))
-        {
-            Add(Kind.Other, film, "unreadable", [film]);
-        }
-        else if (listing?.Minutes is > 30 and var minutes && film.RunTimeTicks is { } ticks)
-        {
-            var real = TimeSpan.FromTicks(ticks).TotalMinutes;
-            // With no year in the name the match is a guess, so a smaller difference counts.
-            var guess = film.VideoType == VideoType.VideoFile && Years(film.Path).Length == 0 && (real < minutes * 0.85 || real > minutes * 1.25);
-            if (guess || real < minutes * 0.6 || real > minutes * 1.6)
-            {
-                // Then the match is the likelier mistake.
-                Add(guess ? Kind.Match : Kind.Other, film, "length", [film], new Finding { Parts = [new Part("File", $"{real:0} min"), new Part(Titled(film.Name, film.ProductionYear), $"{minutes} min")], Unsure = guess, Links = Matched(film) });
-            }
+            Add(Kind.Details, item, "rating", files);
         }
     }
 
@@ -906,48 +1041,6 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
     {
         var image = item.GetImageInfo(ImageType.Primary, 0);
         return image is null ? "none" : image.Width > image.Height && image.Height > 0 ? "frame" : null;
-    }
-
-    /* ------------------------------------------------------------- duplicates */
-    private void CheckFilmCopies()
-    {
-        foreach (var g in _films.GroupBy(f => Id(f, "Tmdb") ?? Id(f, "Imdb") ?? Squash(f.Name) + f.ProductionYear))
-        {
-            var files = g.Select(f => (f.Path, f.Size, Film: f)).Concat(g.SelectMany(f => (f.LocalAlternateVersions ?? []).Select(p => (Path: p, Size: (long?)null, Film: f)))).DistinctBy(f => f.Path).ToList();
-            if (files.Count < 2)
-            {
-                continue;
-            }
-
-            long Bytes((string Path, long? Size, Movie Film) f)
-            {
-                if (f.Size is > 0 and var known)
-                {
-                    return known;
-                }
-
-                try
-                {
-                    return new FileInfo(f.Path) is { Exists: true } i ? i.Length : 0;
-                }
-                catch (IOException)
-                {
-                    return 0;
-                }
-            }
-
-            // Two files with one match but unlike names are more likely a wrong match than two copies.
-            var differ = files.Any(f => FilmMismatch(files[0].Film.Name, files[0].Film.OriginalTitle, files[0].Film.ProductionYear, Path.GetFileNameWithoutExtension(f.Path), null) is not null);
-            var sizes = files.Select(f => (f, Bytes: Bytes(f), Height: _streams.GetValueOrDefault(f.Film.Id)?.FirstOrDefault(s => s.Type == MediaStreamType.Video)?.Height)).OrderByDescending(f => f.Bytes).ToList();
-            var film = g.First();
-            Add(new Finding
-            {
-                Key = $"{Kind.Duplicates}-{film.Id:N}", Kind = Kind.Duplicates, Group = differ ? "differ" : "films", Title = film.Name, ItemId = film.Id.ToString("N"), Library = LibraryOf(film.Path), Count = files.Count, Unsure = differ,
-                Parts = differ ? sizes.Select(s => new Part("File name", Titled(Path.GetFileNameWithoutExtension(s.f.Path)))).ToList()
-                    : sizes.Select(s => s.f.Film.Path == s.f.Path && s.Height is { } h ? new Part($"{h}p", Disk.Bytes(s.Bytes)) : new Part(Disk.Bytes(s.Bytes))).ToList(),
-                Folders = files.Select(f => FolderOf(f.Path)).Distinct().Select(paths.Outside).ToArray(), Entries = sizes.Select(s => new Entry($"{Path.GetFileName(s.f.Path)} ({Disk.Bytes(s.Bytes)})", paths.Outside(s.f.Path))).ToList()
-            });
-        }
     }
 
     /* ------------------------------------------------------ audio and subtitles */
@@ -960,24 +1053,24 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         Unknown
     }
 
-    // A second file of the same title in English counts for the first.
-    private Track Look(IEnumerable<BaseItem> copies, MediaStreamType type)
+    // A second file of the same title in the wanted language counts for the first.
+    private Track Look(IEnumerable<Video> copies, MediaStreamType type)
     {
-        var videos = copies.OfType<Video>().ToList();
-        var streams = videos.SelectMany(v => _streams[v.Id]).ToList();
-        var tracks = streams.Where(s => s.Type == type).ToList();
+        var videos = copies.SelectMany(Versions).ToList();
+        var tracks = videos.SelectMany(v => _streams[v.Id]).Where(s => s.Type == type).ToList();
+        bool IsWanted(MediaStream s) => (type == MediaStreamType.Audio ? wanted.Audio : wanted.Subtitles).Any(t => t.Has(s));
         if (type == MediaStreamType.Audio && tracks.Count == 0)
         {
             return Track.Unknown;
         }
 
-        if (tracks.Any(s => IsEnglish(s) && !(type == MediaStreamType.Subtitle && IsPartial(s))))
+        if (tracks.Any(s => IsWanted(s) && !(type == MediaStreamType.Subtitle && IsPartial(s))))
         {
             return Track.Fine;
         }
 
-        // Some releases label the full English track with the language of the audio, beside an English one for signs.
-        if (type == MediaStreamType.Subtitle && tracks.Any(IsEnglish) && tracks.Any(s => !IsEnglish(s) && (s.Title ?? string.Empty).Contains("full", StringComparison.OrdinalIgnoreCase)))
+        // Some releases label the full track with the language of the audio, beside a wanted one for signs.
+        if (type == MediaStreamType.Subtitle && tracks.Any(IsWanted) && tracks.Any(s => !IsWanted(s) && (s.Title ?? string.Empty).Contains("full", StringComparison.OrdinalIgnoreCase)))
         {
             return Track.Unlabelled;
         }
@@ -988,41 +1081,59 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             return Track.Unknown;
         }
 
-        return tracks.Any(IsUnlabelled) ? Track.Unlabelled : tracks.Any(IsEnglish) ? Track.Partial : Track.None;
+        return tracks.Any(IsUnlabelled) ? Track.Unlabelled : tracks.Any(IsWanted) ? Track.Partial : Track.None;
     }
 
-    private void CheckTracks()
+    private async Task CheckTracks()
     {
         foreach (var show in _shows)
         {
-            var groups = show.Episodes.Where(e => !IsCredits(e.Path, e.RunTimeTicks)).GroupBy(Number).SelectMany(g => g.Key is not null && AreCopies(g) ? [g.Cast<BaseItem>().ToList()] : g.Select(e => new List<BaseItem> { e })).ToList();
-            Tracks(groups, _mismatched.Contains(show.Main.Id) ? null : show.Guide?.Language, (kind, key, what, bad, unsure) =>
+            await Try(show.Main, () =>
             {
-                var found = Of(show, bad.Cast<Episode>());
-                found.Unsure = unsure;
-                found.Detail = what;
-                Add(kind, show, key, bad.Count, found);
-            });
+                var groups = show.Episodes.Where(e => !IsCredits(e.Path, e.RunTimeTicks)).GroupBy(Number).SelectMany(g => g.Key is not null && AreCopies(g) ? [g.Cast<Video>().ToList()] : g.Select(e => new List<Video> { e })).ToList();
+                Tracks(groups, _mismatched.Contains(show.Main.Id) ? null : show.Guide?.Language, (kind, key, what, bad, unsure, files) =>
+                {
+                    var found = Of(show, bad.Cast<Episode>());
+                    (found.Unsure, found.Detail, found.Entries) = (unsure, what, files ?? found.Entries);
+                    Add(kind, show, key, bad.Count, found);
+                });
+            }).ConfigureAwait(false);
         }
 
         foreach (var g in _films.GroupBy(f => Id(f, "Tmdb") ?? f.Id.ToString("N")))
         {
-            Tracks([g.Cast<BaseItem>().ToList()], _mismatched.Contains(g.First().Id) ? null : _filmGuide.GetValueOrDefault(g.First().Id)?.Language, (kind, key, what, bad, unsure) => Add(kind, bad[0], key, bad, new Finding { Unsure = unsure, Detail = what }));
+            await Try(g.First(), () => Tracks([g.Cast<Video>().ToList()], _mismatched.Contains(g.First().Id) ? null : _filmGuide.GetValueOrDefault(g.First().Id)?.Language, (kind, key, what, bad, unsure, files) =>
+            {
+                var found = new Finding { Unsure = unsure, Detail = what };
+                Add(kind, bad[0], key, bad, found);
+                found.Entries = files ?? found.Entries;
+            })).ConfigureAwait(false);
         }
     }
 
-    private void Tracks(List<List<BaseItem>> titles, string? language, Action<string, string, string, List<BaseItem>, bool> found)
+    private void Tracks(List<List<Video>> titles, string? language, Action<string, string, string, List<Video>, bool, List<Entry>?> found)
     {
-        List<BaseItem> none = [], maybe = [], odd = [], bare = [], partial = [], stranded = [], unlabelled = [], unlabelledSubtitles = [], discs = [];
+        List<Video> none = [], maybe = [], odd = [], bare = [], partial = [], stranded = [], unlabelled = [], unlabelledSubtitles = [], discs = [], unused = [];
+        List<Entry> aside = [];
+
+        // An unlabelled track in a title from elsewhere may be in that language.
+        var own = language is not null && wanted.Audio.Any(t => t.Is(language));
+        var foreign = language is not null && !own;
         foreach (var copies in titles)
         {
+            // Nothing is known about a file that could not be read.
+            if (copies.SelectMany(Versions).All(v => v.VideoType == VideoType.VideoFile && _streams[v.Id].Count == 0))
+            {
+                continue;
+            }
+
             Track audio = Look(copies, MediaStreamType.Audio), subtitles = Look(copies, MediaStreamType.Subtitle);
-            var foreign = language is not null and not "en";
-            // The label is missing on many English files, so an unlabelled track only counts when the title is from elsewhere.
+
+            // The label is missing on many files, so an unlabelled track only counts when the title is from elsewhere.
             if (audio == Track.None)
             {
-                // An English title labelled as anything else is more often a wrong label than a dub.
-                (language == "en" ? odd : none).AddRange(copies);
+                // A title made in the wanted language and labelled as anything else has more often a wrong label than a dub.
+                (own ? odd : none).AddRange(copies);
             }
             else if (audio == Track.Unlabelled && foreign)
             {
@@ -1033,14 +1144,21 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
                 unlabelled.AddRange(copies);
             }
 
-            var noEnglish = (audio == Track.None && language != "en") || (audio == Track.Unlabelled && foreign);
+            var notUnderstood = (audio == Track.None && !own) || (audio == Track.Unlabelled && foreign);
+            if (subtitles is Track.None or Track.Partial && copies.SelectMany(v => Unread(v).Select(e => (Video: v, Entry: e))).ToList() is { Count: > 0 } beside)
+            {
+                unused.AddRange(beside.Select(b => b.Video).Distinct());
+                aside.AddRange(beside.Select(b => b.Entry));
+                continue;
+            }
+
             switch (subtitles)
             {
                 case Track.None:
-                    (noEnglish ? stranded : bare).AddRange(copies);
+                    (notUnderstood ? stranded : bare).AddRange(copies);
                     break;
                 case Track.Partial:
-                    (noEnglish ? partial : bare).AddRange(copies);
+                    (notUnderstood ? partial : bare).AddRange(copies);
                     break;
                 case Track.Unlabelled:
                     unlabelledSubtitles.AddRange(copies);
@@ -1051,19 +1169,20 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
             }
         }
 
-        void Say(List<BaseItem> l, string kind, string key, bool unsure = false)
+        void Say(List<Video> l, string kind, string key, bool unsure = false, List<Entry>? files = null)
         {
             if (l.Count > 0)
             {
                 // The heading already says when there is no label at all.
-                var what = key == "discs" ? string.Empty : Languages(l, kind == Kind.Audio || key == "audio" ? MediaStreamType.Audio : MediaStreamType.Subtitle);
-                found(kind, key, kind == Kind.Unchecked && what.EndsWith(": not labelled", StringComparison.Ordinal) ? string.Empty : what, l, unsure);
+                var what = key is "discs" or "unused" ? string.Empty : Languages(l, kind == Kind.Audio || key == "audio" ? MediaStreamType.Audio : MediaStreamType.Subtitle);
+                found(kind, key, kind == Kind.Unchecked && what.EndsWith(": not labelled", StringComparison.Ordinal) ? string.Empty : what, l, unsure, files);
             }
         }
 
         Say(none, Kind.Audio, "none");
         Say(odd, Kind.Audio, "label", true);
         Say(maybe, Kind.Audio, "maybe", true);
+        Say(unused, Kind.Subtitles, "unused", false, aside);
         Say(stranded, Kind.Subtitles, "stranded");
         Say(partial, Kind.Subtitles, "partial", true);
         Say(bare, Kind.Subtitles, "none");
@@ -1072,11 +1191,57 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
         Say(discs, Kind.Unchecked, "discs");
     }
 
-    // What the files do have, such as "Audio: Japanese, French".
-    private string Languages(IEnumerable<BaseItem> l, MediaStreamType type)
+    // Subtitle files for a video that Jellyfin does not read. It only takes those right beside the video whose name starts with
+    // the video's own. Each comes with the name that would make it work.
+    private List<Entry> Unread(Video v)
     {
-        var tracks = l.SelectMany(i => _streams[i.Id]).Where(s => s.Type == type).ToList();
-        var names = tracks.GroupBy(s => IsUnlabelled(s) ? "not labelled" : languages.FindLanguageInfo(s.Language)?.DisplayName.Split(';', ',')[0] ?? s.Language).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
+        var home = Path.GetDirectoryName(v.Path) ?? string.Empty;
+        if (v.VideoType != VideoType.VideoFile || !_subtitles.TryGetValue(home, out var files))
+        {
+            return [];
+        }
+
+        _videos ??= _films.Cast<Video>().Concat(_shows.SelectMany(s => s.Episodes)).ToLookup(o => Path.GetDirectoryName(o.Path) ?? string.Empty, Disk.Paths);
+        var name = Path.GetFileNameWithoutExtension(v.Path);
+        var alone = _videos[home].Count() == 1;
+        bool IsNamed(string part) => part.StartsWith(name, StringComparison.OrdinalIgnoreCase);
+        var found = new List<Entry>();
+        var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files.Order(StringComparer.Ordinal))
+        {
+            var parts = Path.GetRelativePath(home, file).Split('/', '\\');
+            var own = Path.GetFileNameWithoutExtension(file);
+            var rest = IsNamed(own) ? own[name.Length..] : own;
+            var isRead = parts.Length == 1 && IsNamed(own) && (rest.Length == 0 || rest[0] == '.');
+            if (isRead || !(alone || parts.Any(IsNamed) || (v is Episode e && Number(e) is { } n && parts.Any(p => CodeInFile(p) == n))) || IsPartial(new MediaStream { Title = rest }))
+            {
+                continue;
+            }
+
+            // The language comes last in the name, such as "2_English.srt" and "Film.en.srt".
+            var said = Words(rest).TakeLast(2).Select(w => languages.FindLanguageInfo(w)).OfType<CultureDto>().SelectMany(c => c.ThreeLetterISOLanguageNames).ToList();
+            if ((said.Count == 0 ? wanted.Subtitles[0] : wanted.Subtitles.FirstOrDefault(t => said.Any(t.Is))) is not { } tongue)
+            {
+                continue;
+            }
+
+            // Often there is one with all the text and one for the hard of hearing.
+            var better = $"{name}.{tongue.Code}";
+            var nth = names[better] = names.GetValueOrDefault(better) + 1;
+            better += (nth > 1 ? $".{nth}" : string.Empty) + Path.GetExtension(file);
+            found.Add(new Entry($"{Path.GetFileName(file)}. {(parts.Length == 1 ? "Rename it to" : "Move it beside the video as")} {better}{(said.Count == 0 ? $" if it is in {tongue.Name}" : string.Empty)}", paths.Outside(file), Under(v)));
+        }
+
+        return found;
+    }
+
+    private static string? Under(Video v) => v is Episode e ? SeasonName(e.ParentIndexNumber ?? 1) : null;
+
+    // What the files do have, such as "Audio: Japanese, French".
+    private string Languages(IEnumerable<Video> l, MediaStreamType type)
+    {
+        var tracks = l.SelectMany(Versions).SelectMany(i => _streams[i.Id]).Where(s => s.Type == type).ToList();
+        var names = tracks.GroupBy(s => IsUnlabelled(s) ? "not labelled" : languages.FindLanguageInfo(s.Language) is { } known ? Tongue.Plain(known.DisplayName) : s.Language).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
         return type == MediaStreamType.Audio ? $"Audio: {Some(names, 4)}" : names.Count == 0 ? "No subtitles" : $"Subtitles: {Some(names, 4)}";
     }
 
@@ -1177,11 +1342,13 @@ public class Checks(ILibraryManager library, IMediaSourceManager media, ILocaliz
 
     private static string? Id(BaseItem item, string name) => item.ProviderIds.TryGetValue(name, out var id) && !string.IsNullOrWhiteSpace(id) ? id : null;
 
-    private static bool HasMatch(BaseItem item) => _ids.Any(n => Id(item, n) is not null);
+    // Any source of details will do, and plugins add more of them. The collection a film is in is no match for the film.
+    private static bool HasMatch(BaseItem item) => item.ProviderIds.Any(i => i.Key != "TmdbCollection" && !string.IsNullOrWhiteSpace(i.Value));
 
-    private string? Root(string? path) => path is null ? null : _libraries.Keys.FirstOrDefault(r => path.StartsWith(r, StringComparison.Ordinal) && (path.Length == r.Length || path[r.Length] is '/' or '\\'));
+    // One library's folder can be inside another's.
+    private string? Root(string? path) => path is null ? null : _libraries.Keys.Where(r => Disk.Within(path, r)).MaxBy(r => r.Length);
 
-    private string LibraryOf(string path) => Root(path) is { } r ? _libraries[r] : string.Empty;
+    private string LibraryOf(string path) => Root(path) is { } r ? _libraries[r].Name : string.Empty;
 
     private string FolderOf(BaseItem item) => item is Series ? item.Path : FolderOf(item.Path);
 

@@ -12,9 +12,12 @@ namespace Jellyfin.Plugin.Lounge.Curator;
 [Authorize(Policy = Policies.RequiresElevation)]
 public class CuratorController(CuratorService curator) : ControllerBase
 {
+    private Guid? Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : null;
+
+    /// <summary>The page names the edition of the findings it has, so that they are only sent again when they have changed.</summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult<object> Get([FromQuery] bool open)
+    public ActionResult<object> Get([FromQuery] bool open, [FromQuery] string? seen)
     {
         if (open)
         {
@@ -22,7 +25,16 @@ public class CuratorController(CuratorService curator) : ControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        return curator.State();
+        return curator.State(Me, seen);
+    }
+
+    /// <summary>For the number on the button that opens Curator.</summary>
+    [HttpGet("New")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult<object> New()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return new { Count = curator.New(Me) };
     }
 
     [HttpGet("Entries")]
@@ -45,18 +57,15 @@ public class CuratorController(CuratorService curator) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Each list holds every source by name, first choice first, with "-" in front of the ones not to use.</summary>
-    [HttpPost("Sources")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public ActionResult Sources([FromQuery] string shows, [FromQuery] string films, [FromQuery] bool all, [FromServices] ILibraryManager library)
-    {
-        if (library.IsScanRunning || curator.Running)
-        {
-            return Conflict();
-        }
+    [HttpGet("Languages")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult<object> Languages() => Ok(curator.Languages());
 
-        curator.Choose(shows, films, all);
+    [HttpPost("Settings")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public ActionResult Settings([FromBody] Choice choice)
+    {
+        curator.Choose(choice);
         return NoContent();
     }
 

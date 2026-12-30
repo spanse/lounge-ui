@@ -97,7 +97,7 @@ public sealed class SourcesTests : IDisposable
         _internet.On("lookup/shows?thetvdb=77", """{ "id": 5, "name": "Slate", "language": "Japanese", "status": "Ended", "url": "https://www.tvmaze.com/shows/5/slate" }""")
             .On("shows/5/episodes?specials=1", """[{ "season": 1, "number": 1, "name": "Pilot", "airdate": "2015-01-08", "runtime": 42, "url": "https://www.tvmaze.com/episodes/1" }, { "season": 1, "number": null, "name": "Extra", "airdate": "" }]""");
         var show = (await new OpenSources(Web).TvMaze("77", null, "Slate", 2015, default))!;
-        Assert.Equal(("Slate", "ja", true, "1x1 0x1"), (show.Name, show.Language, show.Ended, Codes(show)));
+        Assert.Equal(("Slate", "Japanese", true, "1x1 0x1"), (show.Name, show.Language, show.Ended, Codes(show)));
         Assert.Equal(new GuideEpisode(1, 1, "Pilot", new DateTime(2015, 1, 8, 0, 0, 0, DateTimeKind.Utc), 42, "https://www.tvmaze.com/episodes/1"), show.Episodes[0]);
         Assert.Null(show.Episodes[1].Aired);
     }
@@ -132,7 +132,7 @@ public sealed class SourcesTests : IDisposable
             .On("episodes/default/eng?page=0", """{ "data": { "name": "Slate", "episodes": [{ "id": 9, "seasonNumber": 1, "number": 1, "name": "Pilot", "aired": "2015-01-08", "runtime": 24 }] }, "links": { "next": "more" } }""")
             .On("episodes/default/eng?page=1", """{ "data": { "episodes": [{ "id": 10, "seasonNumber": 1, "number": 2, "name": null, "aired": null }] }, "links": { "next": null } }""");
         var show = (await new KeySources(Web).Tvdb(new() { First = "key", Second = "pin" }, "77", null, default))!;
-        Assert.Equal(("Slate", "ja", true, "1x1 1x2"), (show.Name, show.Language, show.Ended, Codes(show)));
+        Assert.Equal(("Slate", "jpn", true, "1x1 1x2"), (show.Name, show.Language, show.Ended, Codes(show)));
         Assert.Equal("https://thetvdb.com/series/slate/episodes/9", show.Page(show.Episodes[0]));
         Assert.All(_internet.Asked.Skip(1), a => Assert.Equal("Bearer pass", a.Request.Headers.Authorization!.ToString()));
     }
@@ -251,10 +251,11 @@ public sealed class SourcesTests : IDisposable
     }
 
     /* keeping the answers */
-    private Guide Guide(FakeTmdb tmdb)
+    private Guide Guide(FakeTmdb tmdb, bool isFresh = false)
     {
         var guide = new Guide(tmdb.With(_internet), NullLogger<Guide>.Instance, _folder);
-        guide.Begin();
+        guide.Begin(default);
+        guide.Fresh = isFresh;
         return guide;
     }
 
@@ -265,17 +266,108 @@ public sealed class SourcesTests : IDisposable
         var guide = Guide(tmdb);
         var film = await guide.Film(1, default);
         Assert.Equal(new GuideFilm("Amber", 2020, null, 100, null), film);
-        guide.Save();
+        guide.Save(true);
         tmdb.Down = true;
         Assert.Equal(film, await Guide(tmdb).Film(1, default));
         Assert.Equal(1, tmdb.Calls);
     }
 
+    // An answer from some time ago.
+    private void Kept(string key, object answer, double days)
+        => File.WriteAllText(Path.Combine(_folder, "guide.json"), JsonSerializer.Serialize(new Dictionary<string, object> { [key] = new { At = DateTime.UtcNow.AddDays(-days), Answer = answer } }));
+
+    [Theory]
+    // On its own, a film is asked for again after two weeks.
+    [InlineData(10, false, 0)]
+    [InlineData(20, false, 1)]
+    // By hand after a day, and not each time it is pressed.
+    [InlineData(2, true, 1)]
+    [InlineData(0.5, true, 0)]
+    public async Task Asks_again_when_an_answer_is_old(double days, bool byHand, int calls)
+    {
+        Kept("film-1", new GuideFilm("Amber", 2020, "en", 100, null), days);
+        var tmdb = new FakeTmdb();
+        await Guide(tmdb, byHand).Film(1, default);
+        Assert.Equal(calls, tmdb.Calls);
+    }
+
+    [Theory]
+    [InlineData(false, 0.1, 1)]
+    [InlineData(false, 0.02, 0)]
+    // A series that has ended does not change any more.
+    [InlineData(true, 0.1, 0)]
+    public async Task Asks_again_by_hand_for_a_series_that_goes_on(bool ended, double days, int calls)
+    {
+        Kept("series-1", new GuideShow("Slate", "en", ended, []), days);
+        var tmdb = new FakeTmdb();
+        await Guide(tmdb, true).Show(1, null, default);
+        Assert.Equal(calls, tmdb.Calls);
+    }
+
+    [Fact]
+    public async Task Drops_an_answer_that_no_title_needs_any_more()
+    {
+        Kept("film-1", new GuideFilm("Amber", 2020, "en", 100, null), 40);
+        // Not after a check that did not get to the end.
+        Guide(new FakeTmdb()).Save(false);
+        var tmdb = new FakeTmdb { Down = true };
+        var guide = Guide(tmdb);
+        Assert.NotNull(await guide.Film(1, default));
+        guide.Save(true);
+        Guide(tmdb).Save(true);
+        Assert.Null(await Guide(tmdb).Film(1, default));
+    }
+
+    [Fact]
+    public async Task Asks_again_when_a_kept_answer_has_another_form()
+    {
+        Kept("film-1", new[] { 1, 2 }, 1);
+        var tmdb = new FakeTmdb { Films = { [1] = new() { Title = "Amber" } } };
+        Assert.Equal("Amber", (await Guide(tmdb).Film(1, default))?.Title);
+    }
+
+    [Fact]
+    public async Task Asks_twice_when_a_connection_is_lost()
+    {
+        var tmdb = new FakeTmdb { Films = { [1] = new() { Title = "Amber" } }, Hiccups = 1 };
+        var guide = Guide(tmdb);
+        Assert.Equal("Amber", (await guide.Film(1, default))?.Title);
+        Assert.Empty(guide.Failed);
+    }
+
+    [Fact]
+    public async Task Goes_on_when_a_site_takes_too_long()
+    {
+        _internet.On("query.wikidata.org", (_, _) => throw new TaskCanceledException());
+        var guide = Guide(new FakeTmdb());
+        Assert.Empty(await guide.Wikidata(new HashSet<int> { 1 }, default));
+        Assert.Equal(["Wikidata"], guide.Failed);
+
+        // Unless it was told to stop.
+        using var stop = new CancellationTokenSource();
+        guide.Begin(stop.Token);
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => guide.Wikidata(new HashSet<int> { 1 }, stop.Token));
+    }
+
+    [Fact]
+    public async Task Asks_only_for_the_lot_with_a_new_film()
+    {
+        _internet.On("query.wikidata.org", """{ "results": { "bindings": [] } }""");
+        var films = Enumerable.Range(1, 250).ToHashSet();
+        var guide = Guide(new FakeTmdb());
+        await guide.Wikidata(films, default);
+        var before = _internet.Asked.Count;
+        Assert.Equal(4, before);
+        films.Add(1000);
+        await guide.Wikidata(films, default);
+        Assert.Equal(before + 1, _internet.Asked.Count);
+    }
+
     [Fact]
     public async Task Prefers_an_old_answer_to_none()
     {
-        var old = new { At = DateTime.UtcNow.AddDays(-100), Answer = new GuideFilm("Amber", 2020, "en", 100, null) };
-        File.WriteAllText(Path.Combine(_folder, "guide.json"), JsonSerializer.Serialize(new Dictionary<string, object> { ["film-1"] = old }));
+        Kept("film-1", new GuideFilm("Amber", 2020, "en", 100, null), 100);
         var tmdb = new FakeTmdb { Down = true };
         var guide = Guide(tmdb);
         Assert.Equal("Amber", (await guide.Film(1, default))!.Title);
