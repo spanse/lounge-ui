@@ -54,12 +54,26 @@ public static partial class Rules
     [GeneratedRegex(@"^(?:\[[^\]]*\] *)+")]
     private static partial Regex Group();
 
-    [GeneratedRegex(@"(?<!\d)(19[1-9]\d|20[0-4]\d)(?!\d|[pi]\b)")]
+    private const string AnyYear = @"(?:19[1-9]\d|20[0-4]\d)(?!\d|[pi]\b)";
+
+    [GeneratedRegex(@"(?<!\d)" + AnyYear)]
     private static partial Regex Year();
 
-    // A collection sorted by year, such as "1970 - The Aristocats".
-    [GeneratedRegex(@"^(19[1-9]\d|20[0-4]\d) *- *(?=[\p{L}\p{N}])")]
+    // The year a title came out. One right in front of another belongs to the title, as in "Harbour 2049 (2017)".
+    [GeneratedRegex(@"(?<!\d)" + AnyYear + @"(?!(?: - |[ ,]*[\(\[]?)" + AnyYear + ")")]
+    private static partial Regex LastYear();
+
+    // A collection sorted by year, such as "1970 - The Aristocats" and "(1970) The Aristocats".
+    [GeneratedRegex(@"^(?:(?<y>" + AnyYear + @") *-|\((?<y>" + AnyYear + @")\)) *(?=[\p{L}\p{N}])")]
     private static partial Regex LeadingYear();
+
+    // An address in front of the title.
+    [GeneratedRegex(@"^www\.[\w-]+\.[a-z]{2,6}[ ._-]+(?=[\p{L}\p{N}])", RegexOptions.IgnoreCase)]
+    private static partial Regex Site();
+
+    // Which edition a film is, behind its title.
+    [GeneratedRegex(@"(?<=[\p{L}\p{N}])(?: -)? (?:(?:extended|unrated|uncut|remastered|imax)(?: (?:cut|edition|version))?|(?:theatrical|director'?s|collector'?s|special|ultimate|anniversary) (?:cut|edition|version))$", RegexOptions.IgnoreCase)]
+    private static partial Regex Edition();
 
     [GeneratedRegex(Numbered, RegexOptions.IgnoreCase)]
     private static partial Regex Code();
@@ -147,30 +161,51 @@ public static partial class Rules
     /// <summary>The part of a file or folder name that is the title: everything before the year or the release details.</summary>
     public static string CleanName(string name)
     {
-        var spaced = YearFirst(name)?.Title ?? name.Replace('.', ' ').Replace('_', ' ');
-        string Cut(string s) => string.Join(' ', s[..TitleEnd(s)].Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '-');
+        var spaced = YearFirst(name)?.Title ?? Spaced(name);
+        static string Cut(string s)
+        {
+            var (end, isTag) = TitleEnd(s);
+            var title = string.Join(' ', s[..end].Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '-', ',');
+            return end == s.Length ? title : Edition().Replace(isTag && WithoutVersion(title) is { Length: > 0 } bare ? bare : title, string.Empty);
+        }
+
         return Cut(Group().Replace(spaced, string.Empty)) is var title && title.Any(char.IsLetter) ? title : Cut(spaced);
     }
 
-    // Never at the start, as a title can be a number that looks like a year, such as 1917, or a word such as "Uncut".
-    private static int TitleEnd(string s)
-        => Release().Matches(s).Select(m => m.Index > 0 ? m.Index : m.Groups["tag"].Index).Concat(Year().Matches(s).Select(m => m.Index)).Where(i => i > 0).DefaultIfEmpty(s.Length).Min();
+    private static string Spaced(string name) => Site().Replace(name, string.Empty).Replace('.', ' ').Replace('_', ' ');
+
+    // Where the title ends, and if that is at a word such as "1080p", not at a year or a bracket. Never at the start, as a
+    // title can be a number that looks like a year, such as 1917, or a word such as "Uncut".
+    private static (int Index, bool IsTag) TitleEnd(string s)
+        => Release().Matches(s).Select(m => (Index: m.Index > 0 ? m.Index : m.Groups["tag"].Index, IsTag: m.Groups["tag"].Success))
+            .Concat(LastYear().Matches(s).Select(m => (m.Index, IsTag: false))).Where(e => e.Index > 0).Append((Index: s.Length, IsTag: false)).MinBy(e => e.Index);
+
+    // Right before the release details, languages and the like are not part of a title.
+    private static string WithoutVersion(string title)
+    {
+        while (title.Length > 0 && title.LastIndexOfAny([' ', '-']) is var last && _versions.Contains(title[(last + 1)..].ToLowerInvariant()))
+        {
+            title = title[..Math.Max(0, last)].Trim(' ', '-');
+        }
+
+        return title;
+    }
 
     /// <summary>Whether a film was filmed in a cinema or is a copy for the press, by the release details in its name.</summary>
     public static bool IsFilmed(string name)
-        => name.Replace('.', ' ').Replace('_', ' ') is var spaced && spaced[TitleEnd(spaced)..] is var details && Cinema().IsMatch(details) && !Proper().IsMatch(details);
+        => Spaced(name) is var spaced && spaced[TitleEnd(spaced).Index..] is var details && Cinema().IsMatch(details) && !Proper().IsMatch(details);
 
     /// <summary>The year a name starts with and what follows it, as in "1970 - The Aristocats". Not for "1917 - 1080p" or "1917 - Extras (2019)".</summary>
     public static (int Year, string Title)? YearFirst(string name)
     {
-        var spaced = name.Replace('.', ' ').Replace('_', ' ');
+        var spaced = Spaced(name);
         if (LeadingYear().Match(spaced) is not { Success: true } m || Years(name).Length > 1)
         {
             return null;
         }
 
         var rest = spaced[m.Length..];
-        return Release().Match(rest) is { Success: true, Index: 0 } ? null : (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), rest);
+        return Release().Match(rest) is { Success: true, Index: 0 } ? null : (Whole(m, "y"), rest);
     }
 
     public static int[] Years(string name) => Year().Matches(name).Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
@@ -231,17 +266,11 @@ public static partial class Rules
             return null;
         }
 
-        var spaced = Tag().Replace(rest, string.Empty).Replace('.', ' ').Replace('_', ' ');
+        var spaced = Spaced(Tag().Replace(rest, string.Empty));
         var tag = Release().Match(spaced);
         var title = (tag.Success ? spaced[..tag.Index] : spaced).Trim(' ', '-');
 
-        // Right before the release details, or with nothing else, these are not part of a title.
-        var bare = title;
-        while (bare.Length > 0 && bare.LastIndexOfAny([' ', '-']) is var last && _versions.Contains(bare[(last + 1)..].ToLowerInvariant()))
-        {
-            bare = bare[..Math.Max(0, last)].Trim(' ', '-');
-        }
-
+        var bare = WithoutVersion(title);
         title = tag.Success || bare.Length == 0 ? bare : title;
         return Squash(title).Length >= 4 && title.Any(char.IsLetter) && !_notTitles.Contains(Squash(title)) ? title : null;
     }
@@ -502,8 +531,15 @@ public static partial class Rules
 
     public static (string Title, int? Year) Read(string name)
     {
+        // The title can have a year of its own, as in "2012 (2009)", or be one, as in "1984 (1984)".
         var clean = CleanName(name);
-        return (clean, Years(name) is [.., var last] && !clean.Contains(last.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) ? last : null);
+        var years = Years(name).ToList();
+        foreach (var y in Years(clean))
+        {
+            years.Remove(y);
+        }
+
+        return (clean, years.Count > 0 ? years[^1] : null);
     }
 
     public static string Titled(string title, int? year) => year is null ? title : $"{title} ({year})";

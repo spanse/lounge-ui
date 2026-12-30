@@ -28,7 +28,27 @@ public class RulesTests
     [InlineData("Uncut Stones (2019)", "Uncut Stones")]
     [InlineData("The Limited Edition", "The Limited Edition")]
     [InlineData("Dr. Harbour vs. The Sea (2019)", "Dr Harbour vs The Sea")]
+    // Which version it is, and who made it.
+    [InlineData("Quiet.Harbour.REMASTERED.1969.1080p", "Quiet Harbour")]
+    [InlineData("Quiet.Harbour.REMASTERED.1080p", "Quiet Harbour")]
+    [InlineData("Quiet Harbour - Director's Cut (1969)", "Quiet Harbour")]
+    [InlineData("Quiet.Harbour.FRENCH.1080p.1969", "Quiet Harbour")]
+    [InlineData("Learning French (1969)", "Learning French")]
+    [InlineData("www.site.org - Quiet Harbour 2019", "Quiet Harbour")]
     public void Finds_the_title_in_a_name(string name, string title) => Assert.Equal(title, Rules.CleanName(name));
+
+    [Theory]
+    [InlineData("Quiet.Harbour.2019.1080p", "Quiet Harbour (2019)")]
+    [InlineData("Quiet Harbour, 2019", "Quiet Harbour (2019)")]
+    [InlineData("2019 - Quiet Harbour", "Quiet Harbour (2019)")]
+    [InlineData("(2019) Quiet Harbour", "Quiet Harbour (2019)")]
+    // A year right in front of another belongs to the title.
+    [InlineData("Harbour 2049 (2017)", "Harbour 2049 (2017)")]
+    [InlineData("Harbour.2049.2017.1080p", "Harbour 2049 (2017)")]
+    [InlineData("2012.2009.1080p", "2012 (2009)")]
+    [InlineData("1984 (1984)", "1984 (1984)")]
+    [InlineData("1984", "1984")]
+    public void Writes_a_name_as_a_title_and_a_year(string name, string titled) => Assert.Equal(titled, Rules.Titled(name));
 
     [Theory]
     [InlineData("Fire Fox", "Firefox")]
