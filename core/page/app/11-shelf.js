@@ -134,8 +134,17 @@ class Shelf extends Component {
     this.gone = true;
   }
   componentDidUpdate(prev) {
-    const p = this.props;
-    if (p.list !== prev.list) {
+    const p = this.props,
+      was = prev.list[this.goal],
+      again = p.list !== prev.list && p.choice === prev.choice && !!was && was.id === p.sel;
+    // The library was only read again: the shelves stay where they were scrolled to, and a case on its way goes on.
+    if (again) {
+      const now = new Map(p.list.map((t) => [t.id, t]));
+      this.goal = this.find(p);
+      this.out.forEach((o) => (o.t = now.get(o.t.id) || o.t));
+      this.forceUpdate();
+    }
+    if (p.list !== prev.list && !again) {
       // Another part of the library, or another order: what is out stays out if it is still here.
       this.goal = this.find(p);
       const t = p.list[this.goal];

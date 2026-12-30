@@ -463,3 +463,87 @@ test.describe('sorting in List', () => {
     gaps.forEach((gap, n) => expect(gap).toBeGreaterThan(gaps[n + 1] || 0));
   });
 });
+
+// The episodes of a large library are counted for a while after Lounge has opened. To a view that is the same as a library
+// that is read again: it gets a new list of the same titles.
+test.describe('while the episodes are being counted', () => {
+  // Opens the series, and gives what lets the count go on.
+  async function counting(lounge, page) {
+    let count;
+    const held = new Promise((done) => (count = done));
+    await big(page);
+    await page.route(/\/Items\?.*IncludeItemTypes=Episode(&|$)/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await lounge.open();
+    await lounge.row('Series').click();
+    await expect(heading(lounge)).toHaveText('Series');
+    await settled(lounge);
+    return count;
+  }
+
+  for (const [who, gpu] of [
+    ['the page', false],
+    ['the graphics card', true],
+  ])
+    test.describe(`in Flow, moved by ${who}`, () => {
+      test.use({ gpu, choices: { view: 'Flow', motion: 'Full', back: 'none' } });
+      test('a row that turns goes on, and so does its slider', async ({ lounge, page }) => {
+        const count = await counting(lounge, page),
+          counted = lounge.root.locator('.cap').getByText('Not started'),
+          title = lounge.root.locator('.cap h2'),
+          first = await title.textContent(),
+          turn = async (times) => {
+            for (let i = 0; i < times; i++) {
+              await page.mouse.wheel(0, 100);
+              await page.evaluate(() => new Promise((done) => setTimeout(done, 60)));
+            }
+          };
+        await expect.poll(() => page.evaluate(() => !!window.LoungeTank.known)).toBe(true);
+        // How far the cards, the slider and the number beside it ever go back.
+        await page.evaluate(() => {
+          const bar = document.getElementById('lounge-scrub'),
+            number = bar.parentNode.querySelector('span'),
+            last = {},
+            look = () => {
+              const at = { bar: +bar.value, number: +number.textContent };
+              for (const card of document.querySelectorAll('#lounge .flow .slide'))
+                at[card.dataset.id] = -new DOMMatrix(getComputedStyle(card).transform).m41;
+              for (const k of Object.keys(at)) if (last[k] - at[k] > 1.5) window.wentBack[k] = last[k] - at[k];
+              Object.keys(last).forEach((k) => delete last[k]);
+              Object.assign(last, at);
+              requestAnimationFrame(look);
+            };
+          window.wentBack = {};
+          look();
+        });
+        await page.mouse.move(700, 300);
+        await turn(12);
+        count();
+        while (!(await counted.isVisible())) await turn(1);
+        await turn(4);
+        // The words below the row follow once it comes to rest.
+        await expect(title).not.toHaveText(first);
+        expect(await page.evaluate(() => window.wentBack)).toEqual({});
+      });
+    });
+
+  test.describe('in the Bookshelf', () => {
+    test.use({ choices: { view: 'Bookshelf', motion: 'Full', back: 'none' } });
+    test('the shelves stay where they were scrolled to', async ({ lounge, page }) => {
+      const count = await counting(lounge, page),
+        top = () => lounge.root.locator('.l-shelves').evaluate((el) => el.scrollTop);
+      await page.mouse.move(900, 400);
+      await page.mouse.wheel(0, 1200);
+      await expect.poll(top).toBe(1200);
+      count();
+      await expect(lounge.root.locator('.l-desk')).toContainText('Not started');
+      expect(await top()).toBe(1200);
+      // The keyboard still starts from the case that is out.
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(top).toBe(0);
+    });
+  });
+});

@@ -228,6 +228,9 @@ class App extends Component {
   componentDidUpdate(_, prev, copy) {
     const s = this.state;
     this.measure();
+    // The page was drawn with the title that the row last stood still at. The slider belongs where the row is now, or is held.
+    const row = this.row.current;
+    if (row && this.slider.current) this.point(this.sliding ? Math.round(row.goal) : row.near());
     this.turn(prev, copy);
     // Another page was opened before the titles that were chosen had come in: they are there when it is left again.
     if (s.soon && !this.shifting) this.setState((x) => (x.soon ? { ...x.soon.to, sel: x.open ? x.sel : x.soon.to.sel, soon: null } : null));

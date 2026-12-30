@@ -115,13 +115,16 @@ extend(
     onPass(at) {
       if (this.passed !== undefined && this.passed !== at) sounds.step();
       this.passed = at;
-      const bar = this.slider.current;
-      if (bar && !this.sliding) {
-        bar.value = at;
-        filled(bar);
-      }
-      if (this.count.current && !this.sliding) this.count.current.firstChild.data = at + 1;
+      if (!this.sliding) this.point(at);
       if (this.letters.current) this.letters.current.mark(at);
+    }
+    // The slider under the row, and the number beside it.
+    point(at) {
+      const bar = this.slider.current;
+      if (!bar) return;
+      bar.value = at;
+      filled(bar);
+      this.count.current.firstChild.data = at + 1;
     }
     here() {
       const s = this.state,

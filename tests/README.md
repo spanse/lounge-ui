@@ -46,13 +46,14 @@ tests/
 | [unit/library.test.mjs](core/unit/library.test.mjs) | Reading the library, what was being watched, and what Play starts |
 | [unit/loudness.test.mjs](core/unit/loudness.test.mjs) | How loud each number on the volume slider is, in a browser and in the desktop app |
 | [unit/lists.test.mjs](core/unit/lists.test.mjs) | Sorting, searching, and what each part of the menu lists |
+| [unit/flow.test.mjs](core/unit/flow.test.mjs) | Where the row of Flow goes on when it gets a new list while it turns |
 | [unit/filter.test.mjs](core/unit/filter.test.mjs) | What the filter lets through, what it offers, and the numbers beside its choices |
 | [unit/scenes.test.mjs](core/unit/scenes.test.mjs) | The scenes that a film can be started from, with and without chapters |
 | [unit/season.test.mjs](core/unit/season.test.mjs) | How far a season is, and marking all of it: what it offers, what it changes, and putting it back |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
-| [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, letters, and Back |
+| [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, letters, and Back. Nothing jumps back while the library is read again |
 | [container/filter.spec.js](core/container/filter.spec.js) | Unwatched and the filter, on a computer and a phone, and a title at random |
 | [container/episodes.spec.js](core/container/episodes.spec.js) | Episodes in a search and among the favourites, what is next, and new episodes in the order of Added |
 | [container/controls.spec.js](core/container/controls.spec.js) | Buttons, sliders and scroll bars: size, look, and an answer to every use |

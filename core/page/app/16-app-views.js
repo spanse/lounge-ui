@@ -82,6 +82,7 @@ extend(
         h(Flow, {
           ref: this.row,
           list,
+          choice: this.choice(),
           sel: t.id,
           ph,
           wide: s.phone && s.wide > s.high ? s.wide / 2 : s.wide - this.edge(),
@@ -245,6 +246,7 @@ extend(
           ref: this.row,
           pane: this.pane,
           list,
+          choice: this.choice(),
           sel: t.id,
           ...at,
           stamp: [s.stamp, s.marks].join(),

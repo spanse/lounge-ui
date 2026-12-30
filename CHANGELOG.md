@@ -61,6 +61,7 @@
 - A source that takes too long, or one title that cannot be read, no longer ends the whole check of Curator. What it reads during a library scan is no longer shown.
 - In windows narrower than 1750 pixels, Curator did not show how far its check was. It does now.
 - **Sorting, and switching between categories, libraries, genres and collections, is smoother.** Titles that make room for others fly out past the nearest edge, each in a direction of its own, and only when all of them are gone do the others come in. In List they go straight up or down, one after the other, faster and faster. In Flow the whole row leaves upwards and the new one comes down.
+- **Flow and Bookshelf no longer jump back** while they are moved. They did when the library was read again meanwhile, such as in the first seconds after Lounge has opened.
 - **Buttons no longer look like information.** Buttons are light and raised, and panels with information are dark and flat.
 - **Sliders have a handle to hold.** It lights up, grows while it is held, and makes a sound at every step.
 - **The bar of a film can be moved precisely.** Held further up the screen, its handle moves ever slower, and faster further down. The handle is a little smaller.

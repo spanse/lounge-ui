@@ -45,14 +45,15 @@ class Flow extends Component {
   shouldComponentUpdate(p) {
     const was = this.props;
     if (p.list !== was.list) {
-      const at = Math.max(
-          0,
-          p.list.findIndex((t) => t.id === p.sel),
-        ),
-        here = p.list[Math.round(this.goal)];
-      if (!here || here.id !== p.sel) {
+      const at = (id) => p.list.findIndex((t) => t.id === id),
+        goal = Math.round(this.goal),
+        to = was.list[goal],
+        // Often the library was only read again, which can be while the row turns. It goes on to the title it is heading for.
+        still = to && p.choice === was.choice && p.sel === this.told ? at(to.id) : -1;
+      if (still >= 0) this.slip(still - goal, p);
+      else if (at(p.sel) !== goal) {
         this.unplan();
-        this.pos = this.goal = at;
+        this.pos = this.goal = Math.max(0, at(p.sel));
         this.speed = 0;
         this.leaping = null;
         this.box.current.classList.remove('away');
@@ -68,6 +69,14 @@ class Flow extends Component {
       );
     }
     return p.ph !== was.ph || p.wide !== was.wide || p.thin !== was.thin || p.stamp !== was.stamp;
+  }
+  // Titles were added or left out before the one that the row is heading for, so everything has another place in the list.
+  slip(by, p) {
+    if (!by) return;
+    this.unplan();
+    this.pos = Math.max(0, Math.min(this.last(p), this.pos + by));
+    this.goal += by;
+    if (this.grip) ['pos', 'to'].forEach((k) => (this.grip[k] += by));
   }
   componentDidUpdate() {
     if (this.path) this.path.goal = null; // cards came or changed their size, so all of them get their way anew

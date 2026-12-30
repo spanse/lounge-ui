@@ -202,6 +202,12 @@ extend(
       this.known = [{ was: s, list }, ...known.slice(0, 1)];
       return list;
     }
+    // What is listed, and in what order. As long as that stays the same, a new list only means that the library was read again.
+    choice() {
+      const s = bare(this.state),
+        { set, name } = s.only || {};
+      return JSON.stringify([s.kind, s.genre, s.picks, s.filters, s.q, s.sort, s.flip, set ? set.id : name]);
+    }
     // What was chosen, which the menu and the buttons show straight away. The titles follow once those that leave are gone.
     chosen() {
       const s = this.state;
