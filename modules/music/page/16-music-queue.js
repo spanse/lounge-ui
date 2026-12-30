@@ -37,7 +37,7 @@ const musicButtons = (all) => {
       ),
   ];
 };
-// How far the song is. While the handle is held, it goes along with the hand and not with the song.
+// How far the song is, or the film on another device. While the handle is held, it goes along with the hand instead.
 class Along extends Component {
   componentDidMount() {
     this.timer = setInterval(() => this.held === undefined && this.forceUpdate(), 500);
@@ -45,9 +45,9 @@ class Along extends Component {
   componentWillUnmount() {
     clearInterval(this.timer);
   }
-  render() {
-    const max = Math.round(music.length() / TICKS),
-      at = this.held === undefined ? Math.min(max, music.position() / TICKS) : this.held;
+  render({ of = music, name = 'Place in the song' }) {
+    const max = Math.round(of.length() / TICKS),
+      at = this.held === undefined ? Math.min(max, of.position() / TICKS) : this.held;
     return h(
       'div',
       { class: 'l-along' },
@@ -56,14 +56,14 @@ class Along extends Component {
         value: Math.round(at),
         max: Math.max(1, max),
         disabled: !max,
-        'aria-label': 'Place in the song',
+        'aria-label': name,
         'aria-valuetext': time(at * TICKS),
         onInput: (e) => {
           this.held = Number(e.target.value);
           this.setState({});
         },
         onChange: (e) => {
-          music.seek(Number(e.target.value) * TICKS);
+          of.seek(Number(e.target.value) * TICKS);
           this.held = undefined;
         },
       }),
@@ -71,8 +71,7 @@ class Along extends Component {
     );
   }
 }
-const Loud = ({ value, max, onInput }) =>
-  h('label', { class: 'l-loud' }, icon('sound'), slider({ value, max, 'aria-label': 'Volume', onInput }));
+const Loud = (how) => h('label', { class: 'l-loud' }, icon('sound'), slider({ 'aria-label': 'Volume', ...how }));
 
 class Playing extends Component {
   constructor() {
@@ -242,9 +241,9 @@ const SaveQueue = ({ say }) =>
 extend(
   App,
   class {
-    // Whether the bar has something to show. The radio has it too, so that it can be stopped from anywhere.
+    // Whether the bar has something to show. The radio has it too, so that it can be stopped from anywhere, and another device.
     decked() {
-      return music.live() || tuner.status === 'on' || tuner.status === 'wait';
+      return this.afar() || music.live() || tuner.status === 'on' || tuner.status === 'wait';
     }
     // The height that the pages have.
     tall() {
@@ -254,6 +253,7 @@ extend(
       const { phone, ultra } = this.state,
         now = music.live() && music.now();
       if (!this.decked()) return null;
+      if (this.afar()) return this.farDeck();
       const s = tuner.station,
         song = tuner.song,
         there = this.state.music && this.state.music[this.state.music.length - 1].k === 'now';

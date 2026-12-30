@@ -57,6 +57,8 @@ const ICONS = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
   away: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  laptop: 'M5 5h14v10H5zM2.500 19h19',
+  phone: 'M8 3h8v18H8zM11.500 18h1',
 };
 const several = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const icon = (name, size = 22) => {

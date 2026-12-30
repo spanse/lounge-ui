@@ -186,7 +186,9 @@
           "tune",
           "menu",
           "star",
-          "away"
+          "away",
+          "laptop",
+          "phone"
         ]
       },
       "additionalProperties": { "$ref": "#/definitions/drawing" }

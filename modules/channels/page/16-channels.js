@@ -725,7 +725,7 @@ extend(
         phone: s.phone,
         wide: s.wide - this.edge(),
         visible: () => this.visible(),
-        onJoin: (c, p) => this.start(() => joinChannel(c.Key), programName(p)),
+        onJoin: (c, p) => this.start(() => joinChannel(c.Key), programName(p), true),
       });
     }
     // The row in the menu that opens it.

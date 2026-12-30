@@ -28,6 +28,10 @@ extend(
           s.phone,
           s.ultra,
           s.links,
+          s.far,
+          s.near,
+          s.groups,
+          s.tried,
         ];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
@@ -206,6 +210,7 @@ extend(
         h(
           'div',
           { class: 'foot' },
+          trial.of('devices') === 'menu' && this.ways(s),
           h(
             'button',
             { class: 'hv' + (s.prefs ? ' on' : ''), 'aria-pressed': String(s.prefs), onClick: () => this.setState({ asking: true }) },

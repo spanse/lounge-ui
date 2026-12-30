@@ -105,6 +105,14 @@ class Gate extends Component {
     );
   }
 }
+// A wide picture for a small place: what is behind a film or a series here, or the picture of an episode.
+const still = (i, titles) => {
+  const t = titles && titles.get(i.Id),
+    tag = i.ImageTags && i.ImageTags.Primary,
+    size = { fillWidth: 320, fillHeight: 180 };
+  if (t && t.backdrop) return image(t.id, 'Backdrop/0', t.backdrop, size);
+  return tag ? image(i.Id, 'Primary', tag, size) : null;
+};
 const pulse = (cls, i, style) => h('i', { key: i, class: 'pulse ' + cls, style: { ...style, animationDelay: i * 90 + 'ms' } });
 
 // A mouse wheel moves the row it is over sideways, and the page behind it stays put.

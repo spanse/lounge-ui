@@ -98,7 +98,7 @@ const music = {
     }
   },
   // Plays the queue from one of its songs on.
-  async jump(n) {
+  async jump(n, from = 0) {
     const song = music.list[n];
     if (!song) return;
     const { ids, at } = given(music.list, n),
@@ -106,7 +106,7 @@ const music = {
     music.at = n;
     music.theirs = { ids, at };
     music.expect(song, again);
-    await music.press('Play', { ItemIds: ids, PlayCommand: 'PlayNow', StartIndex: at, StartPositionTicks: 0 });
+    await music.press('Play', { ItemIds: ids, PlayCommand: 'PlayNow', StartIndex: at, StartPositionTicks: Math.round(from) });
     // Jellyfin's player starts without it every time.
     if (music.repeat !== TURNS[0]) music.press('GeneralCommand', { Name: 'SetRepeatMode', Arguments: { RepeatMode: music.repeat } });
   },
@@ -122,10 +122,15 @@ const music = {
     }, 20000);
     music.say('wait');
   },
-  // items: songs as the server lists them. n: the one to start with. mix: in a random order.
-  async start(items, n = 0, mix = false) {
+  // items: songs as the server lists them. n: the one to start with. mix: in a random order. from: where in it.
+  async start(items, n = 0, mix = false, from = 0) {
     if (!items.length) {
       if (app) app.say('There is nothing to play here.');
+      return;
+    }
+    if (app && app.there()) {
+      const { ids, at } = given(mix ? mixed(items) : items, mix ? 0 : n);
+      await app.startThere(async () => ({ id: ids.join(), at: 0, StartIndex: at }), mix ? 'Music' : items[n].Name);
       return;
     }
     tuner.stop();
@@ -135,7 +140,7 @@ const music = {
     music.order = mix ? list : null;
     music.list = mix ? mixed(list) : list;
     await leaveChannel();
-    await music.jump(mix ? 0 : n);
+    await music.jump(mix ? 0 : n, from);
   },
   toggle() {
     if (!music.live()) return;
@@ -353,6 +358,12 @@ const music = {
       music.say(status);
     }
   },
+  // The songs with these ids, in that order. What the server no longer has is left out.
+  async named(ids) {
+    const { Items } = await get('Items', { userId: api().getCurrentUserId(), Ids: ids.join(','), EnableTotalRecordCount: false }),
+      known = new Map(Items.map((i) => [i.Id, i]));
+    return ids.map((i) => known.get(i)).filter(Boolean);
+  },
   // Something that was started on one of Jellyfin's own pages, or on another device: the queue is read from the server.
   async adopt(id, status) {
     if (music.adopting === id) return;
@@ -364,9 +375,8 @@ const music = {
         place = exact < 0 ? ids.indexOf(id) : exact,
         from = within(place, ids.length),
         want = place < 0 ? [id] : ids.slice(from, from + ATONCE),
-        { Items } = await get('Items', { userId: api().getCurrentUserId(), Ids: want.join(','), EnableTotalRecordCount: false }),
-        known = new Map(Items.map((i) => [i.Id, i])),
-        list = want.map((i) => known.get(i)).filter(Boolean);
+        list = await music.named(want),
+        known = new Set(list.map((i) => i.Id));
       if (!list.length && NowPlayingItem) list.push(NowPlayingItem);
       if (!list.length) return;
       music.listen();

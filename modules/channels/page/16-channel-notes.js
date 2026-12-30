@@ -57,7 +57,7 @@ const notes = {
 };
 // Goes to a channel from wherever the viewer is, also from the middle of a film.
 async function goToChannel(key, name) {
-  if (app && !player.on && document.documentElement.classList.contains('lounge-on')) return app.start(() => joinChannel(key), name);
+  if (app && !player.on && document.documentElement.classList.contains('lounge-on')) return app.start(() => joinChannel(key), name, true);
   channelled.again = true;
   // Jellyfin can close its player for a moment, and it is still a channel when it opens again.
   setTimeout(() => (channelled.again = false), 10000);

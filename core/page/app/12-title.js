@@ -342,7 +342,7 @@ class Title extends Component {
   quality() {
     const v = streams(this.source(this.state.target), 'Video')[0],
       end = this.ends();
-    return joined([v && (v.DisplayTitle || v.Codec), end && 'Ends ' + end]);
+    return joined([this.props.whither || (v && (v.DisplayTitle || v.Codec)), end && 'Ends ' + end]);
   }
   async trailer() {
     const { t, onPlay, userId, onError } = this.props,
@@ -643,7 +643,7 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, ultra, downloads, onSave, onWatched, onPlay }, s) {
+  render({ t, phone, ultra, downloads, onSave, onWatched, onPlay, way }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = tabs.includes(s.tab) ? s.tab : tabs[0],
@@ -740,6 +740,7 @@ class Title extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.playTitle() }, icon('play'), h('span', null, playText(t))),
+          way && way(() => this.playTitle()),
           !ultra &&
             (phone
               ? this.more(actions)

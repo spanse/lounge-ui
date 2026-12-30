@@ -160,13 +160,7 @@ class Playlist extends Component {
     }
   }
   picture(i) {
-    if (i.MediaType === 'Audio') return songPicture(i, 160);
-    const { titles } = this.props,
-      t = titles.get(i.Id),
-      size = { fillWidth: 320, fillHeight: 180 };
-    if (t && t.backdrop) return image(t.id, 'Backdrop/0', t.backdrop, size);
-    const tag = i.ImageTags && i.ImageTags.Primary;
-    return tag ? image(i.Id, 'Primary', tag, size) : null;
+    return i.MediaType === 'Audio' ? songPicture(i, 160) : still(i, this.props.titles);
   }
   item(i, place) {
     const { queue, titles, onPlay, onOpen, onAlbum } = this.props,

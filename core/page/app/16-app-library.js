@@ -18,6 +18,7 @@ extend(
           admin: !!can.IsAdministrator,
           curate: !!(can.IsAdministrator || can.EnableCollectionManagement),
           downloads: !!can.EnableContentDownloading,
+          groups: can.SyncPlayAccess || 'None',
         };
         this.setState({ data, ...may }, () =>
           // On a phone, a part of the library can be chosen before it is here.
@@ -48,7 +49,14 @@ extend(
             clearTimeout(this.heardTimer);
             this.heardTimer = setTimeout(() => this.visible() && this.refresh(), 300);
           },
-          stops = [api().subscribe(['LibraryChanged', 'UserDataChanged', 'UserUpdated'], heard), l.onStatusChange(aged)];
+          stops = [
+            api().subscribe(['LibraryChanged', 'UserDataChanged', 'UserUpdated'], heard),
+            api().subscribe(['SyncPlayGroupUpdate'], together.hear),
+            l.onStatusChange((status) => {
+              aged();
+              if (status !== WebSocket.OPEN) together.lost();
+            }),
+          ];
         this.deaf = () => stops.forEach((stop) => stop && stop());
       }
       this.aged = !open || !this.deaf;
@@ -443,9 +451,13 @@ extend(
         (s.find || (list.length ? 'titles' : s.people && s.people.list.length ? 'people' : this.countMusic() ? 'music' : 'titles'))
       );
     }
-    // name: what the screen says while it loads, when that is not the title that is chosen.
-    async start(getItem, name) {
+    // name: what the screen says while it loads, when that is not the title that is chosen. here: only this device can play it.
+    async start(getItem, name, here) {
       if (this.starting) return;
+      if (!here && (this.there() || (remote.once && remote.status === 'off'))) {
+        this.startThere(getItem, name);
+        return;
+      }
       const turn = (this.starting = {});
       tuner.stop();
       this.setState({ busy: true });
@@ -454,7 +466,7 @@ extend(
         r = !this.pressed && el && el.getBoundingClientRect();
       if (clips.spare.play && clips.spare.play.tune) sounds.hold();
       else sounds.say('play');
-      if (this.lively())
+      if (this.lively() && !castTo())
         moves.dark(
           ...(this.pressed
             ? [this.pressed.x, this.pressed.y]
@@ -510,7 +522,12 @@ extend(
           console.warn('Lounge could not ask what is playing.', e);
         }
         if (this.gone || this.playTimer !== turn || !document.documentElement.classList.contains('lounge-on')) return;
-        if (playing || this.shown === item) {
+        if (!playing && castTo()) {
+          // Jellyfin's own player was given to another device, and what plays there is not known as playing here.
+          this.setState({ busy: false });
+          this.say('Playing on ' + castTo() + '.');
+          this.refresh();
+        } else if (playing || this.shown === item) {
           // The app shows the film in a player of its own, on top of this page. The page is ready again for when that closes.
           this.shown = playing ? item : null;
           this.setState({ busy: false });

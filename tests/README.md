@@ -30,6 +30,7 @@ tests/
 │   ├── curator/
 │   ├── picture-of-the-day/
 │   ├── channels/
+│   ├── devices/
 │   ├── music/
 │   └── radio-player/
 └── support/         The demo server, and what the tests share
@@ -147,6 +148,15 @@ The container tests add a library of their own that is long enough for a channel
 | [container/music.spec.js](modules/music/container/music.spec.js) | The pages about music, sorting, playing with the bar, changing the queue, the same song several times, repeating, making way for the radio and for a film, search, favourites, lyrics, playlists, and phones |
 
 The container tests make a small music library of their own, and remove it again.
+
+## Modules: Devices
+
+| File | What it covers |
+|---|---|
+| [unit/devices.test.mjs](modules/devices/unit/devices.test.mjs) | What is known of another device between two answers of the server, when it does not start or is gone, the order of the list, and who is in a group |
+| [container/devices.spec.js](modules/devices/container/devices.spec.js) | Playing on another device and controlling it, going on here, asking before it takes the place of what someone else watches, groups, and who may use them |
+
+[support/device.js](support/device.js) is a TV that does what the server tells it. One test uses a second browser instead.
 
 ## Modules: Radio Player
 

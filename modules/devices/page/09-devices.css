@@ -1,0 +1,110 @@
+/* Playing on another device, and watching together. */
+/* The two buttons for it are above the others at the foot of the menu, or beside the one that is there for most people. */
+#lounge .foot {
+  flex-wrap: wrap;
+}
+#lounge .l-far-ways {
+  flex: 2 1 0;
+  display: flex;
+  min-width: 0;
+}
+#lounge .l-far-ways + button {
+  flex-basis: 0;
+  padding: 0 4px;
+}
+#lounge .l-far-ways > .drop {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* With more buttons below them they have a row to themselves, and the name of a device has more room. */
+#lounge .l-far-ways.l-row {
+  flex: 1 1 100%;
+  margin-bottom: 4px;
+}
+#lounge .l-far-ways.l-row + button {
+  flex-basis: auto;
+}
+#lounge .l-far-ways.l-row > .drop:first-child {
+  flex-grow: 1.4;
+}
+#lounge .foot .l-way {
+  display: block;
+  width: calc(100% - 4px);
+  padding: 0 4px;
+}
+#lounge .foot .l-way > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .foot .pop {
+  width: 380px;
+  max-width: calc(100vw - 48px);
+}
+#lounge .foot .pop button {
+  min-height: 42px;
+  margin: 4px 0;
+  border-radius: 13px;
+  text-align: left;
+}
+/* Each has the same height, so that nothing moves when a free one is taken. */
+#lounge .pop button.l-place-to,
+#lounge .pop p.l-place-to {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+#lounge .pop .l-place-to svg {
+  flex: none;
+  margin: 0 14px 0 0;
+}
+#lounge .l-place-to > span {
+  flex: 1;
+  min-width: 0;
+}
+#lounge .l-place-to > span > * {
+  display: block;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lounge .l-place-to b {
+  font-weight: 600;
+}
+#lounge .pop p.l-place-to {
+  margin: 4px 0;
+  padding: 6px 14px;
+  border-radius: 13px;
+}
+#lounge .pop .l-free {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1);
+  line-height: 1.35;
+}
+/* a name over some of the choices in a menu */
+#lounge .pop h3 {
+  margin: 12px 14px 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* What plays there, in the same bar as music */
+#lounge .l-cover.l-still::before {
+  padding-top: 56.25%;
+}
+#lounge .l-deck .l-what .l-still {
+  width: 92px;
+}
+#lounge .l-deck-far .l-what {
+  width: 330px;
+}
+#lounge .l-deck > .drop {
+  flex: none;
+}
+@media (max-width: 1240px) {
+  #lounge .l-deck-far .l-what {
+    width: 260px;
+  }
+}

@@ -56,6 +56,9 @@ class App extends Component {
       wide: innerWidth,
       phone: handheld(),
       links: [], // what the server adds to the menu
+      groups: 'None', // what this account may do with groups that watch together
+      far: 0, // changes with what plays on another device
+      near: 0, // changes with the group that this device is in
       menu: false, // on a phone: whether the menu is open
       seek: false, // on a phone: whether the search box is open
       scene: null,
@@ -183,6 +186,7 @@ class App extends Component {
     this.daily.ask();
     this.load();
     this.readLinks();
+    remote.wake();
     this.measure();
     this.connected();
   }
@@ -210,6 +214,7 @@ class App extends Component {
     clearTimeout(this.hollowTimer);
     clearTimeout(this.heardTimer);
     clearTimeout(this.connectedTimer);
+    clearTimeout(remote.timer);
     if (this.deaf) this.deaf();
   }
   componentDidCatch(error) {
@@ -323,6 +328,8 @@ class App extends Component {
           admin: s.admin,
           curate: s.curate,
           downloads: s.downloads,
+          whither: this.whither(),
+          way: trial.of('devices') === 'title' && !s.ultra ? (play) => this.besidePlay(play) : null,
           inSet: s.only && s.only.set && !s.only.set.playlist && s.only.set,
           onChanged: () => this.recount(open),
           onPerson: (p) => this.openPerson(p, open),

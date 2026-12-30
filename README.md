@@ -31,6 +31,7 @@ The redesign only affects the pages a watcher would see, and it only needs to be
 | Picture of the day | For its sources and what the server keeps: [Picture of the Day Documentation](modules/picture-of-the-day/README.md) |
 | TV Channels | For the channels, their themes and how the schedule is made: [TV Channels Documentation](modules/channels/README.md) |
 | Music | For what can be done with it and how it is played: [Music Documentation](modules/music/README.md) |
+| Devices | For playing on a TV from another device, and watching together: [Devices Documentation](modules/devices/README.md) |
 | Radio Player | For where stations come from and how they are played: [Radio Player Documentation](modules/radio-player/README.md) |
 | Core | For how the rest of the code is organized: [Core Documentation](core/README.md) |
 
