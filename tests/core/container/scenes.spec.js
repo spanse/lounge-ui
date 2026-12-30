@@ -42,6 +42,38 @@ test('a film starts from any of its scenes, and they begin where it was stopped'
   expect(await place(lounge)).toBeLessThan(130);
 });
 
+test.describe('as the first thing on the page of a film', () => {
+  test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lounge-trial', JSON.stringify({ scenes: 'first' }))));
+
+  test('they are there for a film that has them, and nothing else is in their place until that is known', async ({ lounge, page }) => {
+    const { find } = await library(),
+      open = (title) => lounge.root.locator('.title .tabs').getByRole('button', { name: title, exact: true });
+    let answer;
+    const asked = new Promise((done) => (answer = done));
+    await page.route(new RegExp(`/Items/${find('Moss').Id}\\?`), async (route) => {
+      const response = await route.fetch(),
+        item = await response.json();
+      await asked;
+      item.Chapters = ['The gate', 'The moss'].map((Name, i) => ({ Name, StartPositionTicks: i * 200 * TICKS }));
+      await route.fulfill({ response, json: item });
+    });
+    await lounge.open();
+    await lounge.openTitle('Moss');
+    const row = lounge.root.locator('.title .tabs'),
+      place = await row.boundingBox();
+    await expect(row).toBeHidden();
+    await expect(lounge.root.locator('.title .section')).toBeHidden();
+    answer();
+    await expect(open('Scenes')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tiles(lounge).locator('.t')).toHaveText(['The gate', 'The moss']);
+    expect(await row.boundingBox()).toEqual(place);
+    // One without any has its cast there, as always.
+    await lounge.root.getByRole('button', { name: 'Back', exact: true }).click();
+    await lounge.openTitle('Cobalt');
+    await expect(open('Cast')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test('without chapters, the pictures of the player are what a scene is chosen by', async ({ lounge, page }) => {
   const moss = (await library()).find('Moss'),
     colours = ['red', 'lime', 'blue', 'yellow'];

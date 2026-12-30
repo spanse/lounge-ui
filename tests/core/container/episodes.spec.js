@@ -41,6 +41,28 @@ test('titles come first, and what else was found is one press away', async ({ lo
   await expect(lounge.root.locator('.msg')).toHaveText('No episodes match.');
 });
 
+test('the buttons above the results keep their places when the rest of the answer comes in', async ({ lounge, page }) => {
+  let answer;
+  const asked = new Promise((done) => (answer = done));
+  await page.route(/\/Items\?.*IncludeItemTypes=Episode/i, async (route) => {
+    if (!/searchTerm=/i.test(route.request().url())) return route.continue();
+    await asked;
+    const response = await route.fetch(),
+      { Items } = await response.json();
+    // Enough for a second digit.
+    return route.fulfill({ response, json: { Items: Array.from({ length: 12 }, (_, i) => ({ ...Items[i % 2], Id: 'copy' + i })) } });
+  });
+  await lounge.open();
+  await search(lounge, 'slate');
+  const buttons = among(lounge, 'Search in'),
+    places = async () => Promise.all((await buttons.all()).map((b) => b.boundingBox()));
+  await expect(buttons).toHaveText(['Titles 1', 'Episodes', 'People']);
+  const before = await places();
+  answer();
+  await expect(buttons).toHaveText(['Titles 1', 'Episodes 12', 'People 0']);
+  expect(await places()).toEqual(before);
+});
+
 test('a favourite is among the favourites, as long as it is one', async ({ lounge }) => {
   const { find } = await library(),
     second = find('Slate S01E02');

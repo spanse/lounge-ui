@@ -100,6 +100,10 @@
 #lounge .l-deck-far .l-what {
   width: 330px;
 }
+/* room for hours, which are only known once it plays */
+#lounge .l-deck-far .l-along span {
+  min-width: 60px;
+}
 #lounge .l-deck > .drop {
   flex: none;
 }

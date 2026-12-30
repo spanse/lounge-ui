@@ -350,7 +350,7 @@
   height: 100%;
   font: 600 26px var(--big);
 }
-#lounge .l-away svg {
+#lounge .l-outside svg {
   flex: none;
   margin-left: 8px;
 }

@@ -116,3 +116,9 @@
 #lounge .bar.l-finding h1 {
   margin-right: 0;
 }
+/* Room for two digits, as some of the numbers come in later. */
+#lounge .l-finds .n {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: left;
+}

@@ -635,10 +635,14 @@ class Title extends Component {
   }
 
   /* the tabs under the buttons */
+  // Whether the scenes of a film come before its cast. If they do, that is only known once there is an answer about the film.
+  leading() {
+    return this.props.t.film && !this.props.ultra && trial.of('scenes') === 'first';
+  }
   tabs() {
     const { t, ultra } = this.props,
       first = t.film ? [] : ['Episodes'],
-      lead = t.film && trial.of('scenes') === 'first' && this.state.scenes.length > 0;
+      lead = this.leading() && this.state.scenes.length > 0;
     if (ultra) return first.concat('Cast', 'More like this');
     return first.concat(lead ? 'Scenes' : [], 'Cast', 'More like this', t.film && !lead ? 'Scenes' : [], 'Extras', 'Details');
   }
@@ -821,7 +825,7 @@ class Title extends Component {
             'span',
             null,
             info.ExternalUrls.map((l) =>
-              h('button', { key: l.Name, class: 'link l-away', onClick: () => outside(l.Url) }, l.Name, icon('away', 16)),
+              h('button', { key: l.Name, class: 'link l-outside', onClick: () => outside(l.Url) }, l.Name, icon('away', 16)),
             ),
           ),
       ],
@@ -853,6 +857,7 @@ class Title extends Component {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = tabs.includes(s.tab) ? s.tab : tabs[0],
+      unsure = !s.info && this.leading() ? ' l-unsure' : '',
       pick = (n) =>
         h(
           'button',
@@ -969,7 +974,7 @@ class Title extends Component {
         ),
         h(
           'div',
-          { class: 'tabs' },
+          { class: 'tabs' + unsure },
           pick(tabs[0]),
           phone
             ? rest.map(pick)
@@ -1006,7 +1011,7 @@ class Title extends Component {
               onShuffle: (season) => onPlay({ id: season.Id, at: 0, shuffle: true }),
             }),
         ),
-        h('div', { class: 'section' }, this.section(tab)),
+        h('div', { class: 'section' + unsure }, this.section(tab)),
         !t.film &&
           h(
             'div',

@@ -38,6 +38,7 @@
 #lounge .l-phone .pop button.l-place-to,
 #lounge .l-phone .pop p.l-place-to {
   min-height: 66px;
+  margin: 6px 0;
 }
 #lounge .l-phone .pop .l-place-to.on {
   background: rgba(255, 255, 255, 0.2);

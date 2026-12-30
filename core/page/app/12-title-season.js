@@ -48,7 +48,7 @@ class Seasons extends Component {
     const { t, eps, was, userId, downloads, onShuffle, onLists, say, onError } = this.props,
       { level } = this.state,
       here = (eps || []).filter((e) => e.LocationType !== 'Virtual'),
-      row = (text, act) => h('button', { key: text, class: 'hv', onClick: act }, text);
+      row = (text, act, off) => h('button', { key: text, class: 'hv', disabled: off, onClick: act }, text);
     return h(
       Menu,
       { key: 'more', name: 'More for this season', cls: 'round', label: icon('more'), onOpen: () => this.setState({ level: null }) },
@@ -75,15 +75,16 @@ class Seasons extends Component {
             }),
           ];
         if (level === 'saving') return [back, h(Downloads, { key: 'files', t, season: season.Id, userId, onError, onDone: shut })];
+        // What needs its episodes is dimmed while there are none, as they may still be on their way.
         return [
           this.marks(season, was[season.Id], last),
-          here.length > 1 &&
-            row(
-              'Shuffle',
-              last(() => onShuffle(season)),
-            ),
-          here.length > 0 && row('Add to playlist', () => this.setState({ level: 'playlist' })),
-          downloads && here.length > 0 && row('Download', () => this.setState({ level: 'saving' })),
+          row(
+            'Shuffle',
+            last(() => onShuffle(season)),
+            here.length < 2,
+          ),
+          row('Add to playlist', () => this.setState({ level: 'playlist' }), !here.length),
+          downloads && row('Download', () => this.setState({ level: 'saving' }), !here.length),
           row(
             'Open in Jellyfin',
             last(() => inJellyfin(season.Id)),

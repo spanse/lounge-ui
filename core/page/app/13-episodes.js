@@ -3,6 +3,7 @@ class EpisodeGrid extends Component {
   constructor() {
     super();
     this.state = { tags: {} };
+    this.asked = new Set();
   }
   componentDidMount() {
     this.componentDidUpdate({});
@@ -11,8 +12,9 @@ class EpisodeGrid extends Component {
   async componentDidUpdate(prev) {
     const { list, userId } = this.props;
     if (prev.list === list) return;
-    const ids = list.filter((e) => !e.ImageTags && !(e.Id in this.state.tags)).map((e) => e.Id);
+    const ids = list.filter((e) => !e.ImageTags && !this.asked.has(e.Id)).map((e) => e.Id);
     if (!ids.length) return;
+    ids.forEach((id) => this.asked.add(id));
     const parts = several(Math.ceil(ids.length / QUEUE), (n) => ids.slice(n * QUEUE, (n + 1) * QUEUE).join());
     try {
       const found = await Promise.all(

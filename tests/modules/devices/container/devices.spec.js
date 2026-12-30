@@ -1,4 +1,5 @@
 // Playing on another device and watching together, with a TV that does what the server tells it, and once with a second browser.
+import { devices } from '@playwright/test';
 import { ADMIN, VIEWER, call, must, signIn, signedIn } from '../../../support/server.js';
 import { turnOn } from '../../../support/device.js';
 import { library } from '../../../support/library.js';
@@ -173,6 +174,83 @@ test('Ultra Simple has neither button', async ({ lounge }) => {
   await expect(lounge.root.locator('.side .foot')).toBeVisible();
   await expect(foot(lounge, 'Play on')).toHaveCount(0);
   await expect(foot(lounge, 'Watch together')).toHaveCount(0);
+});
+
+test.describe('chosen beside Play', () => {
+  const start = async (lounge, title, device) => {
+    await lounge.openTitle(title);
+    await lounge.root.locator('.title').getByRole('button', { name: 'Play on another device, or together' }).click();
+    await lounge.root.locator('.title .pop .l-place-to', { hasText: device }).click();
+  };
+
+  test('a device gets that film, whatever it plays already, and everything after it starts here again', async ({ lounge, page }) => {
+    await page.addInitScript(() => localStorage.setItem('lounge-trial', JSON.stringify({ devices: 'title' })));
+    const { find } = await library(),
+      theirs = await turnOn({ who: VIEWER, name: 'Kitchen' });
+    await theirs.begin(find('Amber').Id);
+    await lounge.open();
+    await expect(foot(lounge, 'Settings')).toBeVisible();
+    await expect(foot(lounge, 'Play on')).toHaveCount(0);
+    await start(lounge, 'Moss', 'Kitchen');
+    await lounge.root.getByRole('button', { name: 'Use Kitchen' }).click();
+    await expect.poll(() => theirs.playing()).toMatchObject({ id: find('Moss').Id });
+    await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)On Kitchen');
+    await expect(page.locator('.videoPlayerContainer')).toHaveCount(0);
+    // The page is loaded again while it is on.
+    await page.reload();
+    await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)On Kitchen');
+    await press(lounge, 'Stop Kitchen');
+    await expect(bar(lounge)).toHaveCount(0);
+    await expect.poll(() => theirs.playing()).toBe(null);
+    await play(lounge, 'Moss');
+    await expect
+      .poll(() => page.locator('.videoPlayerContainer video').evaluate((v) => v.currentTime), { timeout: 30000 })
+      .toBeGreaterThan(0);
+    expect(theirs.playing()).toBe(null);
+    await theirs.off();
+  });
+});
+
+test.describe('on a phone', () => {
+  const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
+  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
+
+  test('the list has its size before the devices are in it, and the phone is a remote control', async ({ lounge, page }) => {
+    let answer;
+    const asked = new Promise((done) => (answer = done)),
+      { find } = await library();
+    await page.route(/\/Sessions\?/, async (route) => {
+      await asked;
+      await route.continue();
+    });
+    await lounge.open();
+    await lounge.root.locator('.l-tabbar button', { hasText: 'Menu' }).tap();
+    await foot(lounge, 'Play on').tap();
+    const sheet = lounge.root.locator('.l-sheet'),
+      tall = () => sheet.locator('.pop').evaluate((el) => el.offsetHeight);
+    await expect(sheet.locator('p.l-place-to')).toHaveCount(3);
+    const before = await tall();
+    answer();
+    await expect(sheet.getByRole('button', { name: TV })).toBeVisible();
+    expect(await tall()).toBe(before);
+    await sheet.getByRole('button', { name: TV }).tap();
+    await expect(sheet).toHaveCount(0);
+    await lounge.root.locator('.l-tabbar button', { hasText: 'Films' }).tap();
+    await lounge.openTitle('Moss');
+    await lounge.root.locator('.title .play').tap();
+    await expect.poll(() => tv.playing()).toMatchObject({ id: find('Moss').Id });
+    // The bar has one button. The others are behind what it shows.
+    await expect(bar(lounge).locator('.l-buttons button')).toHaveCount(1);
+    await bar(lounge).locator('.l-what').tap();
+    await expect(sheet.locator('.l-far-name')).toHaveText('Moss (2022)');
+    await sheet.getByRole('button', { name: 'Forward 30 seconds' }).tap();
+    await expect.poll(() => tv.playing().at).toBeGreaterThanOrEqual(30);
+    await sheet.getByRole('button', { name: 'Pause' }).tap();
+    await expect.poll(() => tv.playing().IsPaused).toBe(true);
+    await sheet.getByRole('button', { name: 'Stop' }).tap();
+    await expect.poll(() => tv.playing()).toBe(null);
+    await expect(bar(lounge)).toHaveCount(0);
+  });
 });
 
 test.describe('groups', () => {

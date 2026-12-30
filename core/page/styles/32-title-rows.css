@@ -186,6 +186,10 @@
 #lounge .section {
   height: 232px;
 }
+/* Which of them comes first is not known yet. Their place is kept. */
+#lounge .title .l-unsure {
+  visibility: hidden;
+}
 #lounge .section .info {
   height: 224px;
 }

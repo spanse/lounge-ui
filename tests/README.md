@@ -65,6 +65,7 @@ tests/
 | [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, who may, and who can see them |
 | [container/collections.spec.js](core/container/collections.spec.js) | Renaming and deleting a collection, on a computer and a phone, and who may |
 | [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the ways to its own pages, the links from its menu, and libraries that Lounge does not show |
+| [container/trial.spec.js](core/container/trial.spec.js) | Choosing between two versions of a part in the settings, for as long as there are two |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |

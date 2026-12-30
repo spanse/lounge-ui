@@ -6,12 +6,12 @@ extend(
     places(n) {
       const s = bare(this.state),
         asked = !!s.q.trim(),
-        count = (what) => (what ? what.list.length : 0);
+        count = (what) => (what ? what.list.length : '');
       return [
         ['titles', 'Titles', n],
         ['episodes', 'Episodes', asked ? count(s.episodes) : this.favourites(s).length],
         asked && ['people', 'People', count(s.people)],
-        asked && s.data.music.length > 0 && ['music', 'Music', this.countMusic()],
+        asked && s.data.music.length > 0 && ['music', 'Music', s.tunes ? this.countMusic() : ''],
       ].filter(Boolean);
     }
     finds(found, places) {
@@ -26,7 +26,8 @@ extend(
           h(
             'button',
             { key: k, class: found === k ? 'on' : '', 'aria-pressed': String(found === k), onClick: () => this.setState({ find: k }) },
-            name + ' ' + c,
+            name + ' ',
+            h('span', { class: 'n' }, c),
           ),
         ),
       );

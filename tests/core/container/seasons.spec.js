@@ -132,6 +132,29 @@ test('a season is shuffled and downloaded on its own', async ({ lounge, page }) 
   await expect(page.locator('.videoPlayerContainer video')).toBeAttached({ timeout: 30000 });
 });
 
+test('nothing in the menu of a season moves when its episodes come in', async ({ lounge, page }) => {
+  let answer;
+  const asked = new Promise((done) => (answer = done));
+  await page.route(/\/Shows\/\w+\/Episodes\?/, async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await lounge.open();
+  await lounge.openTitle('Slate');
+  await more(lounge).click();
+  const buttons = menu(lounge).getByRole('button'),
+    names = ['Mark as watched', 'Shuffle', 'Add to playlist', 'Download', 'Open in Jellyfin'],
+    places = async () => Promise.all((await buttons.all()).map((b) => b.boundingBox()));
+  await expect(buttons).toHaveText(names);
+  // Settled, as it opens with a movement.
+  await expect.poll(async () => JSON.stringify(await places()) === JSON.stringify(await places())).toBe(true);
+  const before = await places();
+  for (const name of names.slice(1, 4)) await expect(buttons.filter({ hasText: name })).toBeDisabled();
+  answer();
+  for (const name of names) await expect(buttons.filter({ hasText: name })).toBeEnabled();
+  expect(await places()).toEqual(before);
+});
+
 test('an episode becomes a favourite, and is listed with the others at once', async ({ lounge }) => {
   const { find } = await library(),
     second = find('Slate S01E02');
