@@ -320,3 +320,47 @@
     margin-top: 14px;
   }
 }
+
+/* The scenes of a film and what comes with a title. Their names are long, and there is no tick beside them. */
+#lounge .l-starts .ep > .t {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-right: 0;
+  white-space: normal;
+}
+#lounge .l-starts .ep > .s {
+  margin-right: 0;
+}
+#lounge .ep canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.35s;
+}
+#lounge .ep canvas.wait {
+  opacity: 0;
+}
+/* What is there instead of a picture: when the scene begins */
+#lounge .l-without {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font: 600 26px var(--big);
+}
+#lounge .l-away svg {
+  flex: none;
+  margin-left: 8px;
+}
+/* The same for an episode, as a list */
+#lounge .l-also .pop button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#lounge .l-also .pop .n {
+  flex: none;
+  margin-left: 16px;
+}

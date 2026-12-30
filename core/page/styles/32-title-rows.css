@@ -110,6 +110,10 @@
   width: auto;
   max-width: 860px;
 }
+/* With what critics think of it */
+#lounge .l-known.l-six {
+  grid-template-columns: 92px minmax(0, 1fr) 138px 128px 116px 122px;
+}
 #lounge .l-about {
   display: flex;
   height: 84px;
@@ -234,6 +238,9 @@
   #lounge .l-known {
     display: grid;
     grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px;
+  }
+  #lounge .l-known.l-six {
+    grid-template-columns: 70px minmax(0, 1fr) 106px 104px 96px 98px;
   }
   #lounge .l-known div,
   #lounge .l-known div:nth-child(2) {

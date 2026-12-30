@@ -9,6 +9,9 @@
 - **Devices** is new at the foot of the menu, and plays on a TV or any other device where Jellyfin is open. While something plays there, a bar at the bottom of every page has pause, 10 seconds back, 30 seconds forward, the next episode, the place in the film, the volume, subtitles and audio. On a phone it is a remote control. **Continue on this device** goes on from the same moment. Google Cast is reached there too, through Jellyfin's own menu.
 - **Together** is new beside it: everyone in a group sees the same at the same moment, each on a device of their own. It uses Jellyfin's SyncPlay.
 - When Jellyfin's own player was given to another device, Lounge says where the film plays. It said that nothing had started.
+- **Scenes** is new on the page of a film, under **More...**: its chapters with a picture and a name, each of which starts the film there. A film without chapters has a picture every few minutes, if the server has made those that the player shows over its bar. Those of an episode are under its own **More...**
+- **Extras** is new beside it, with everything that comes with a film, a series or a season, such as deleted scenes and interviews.
+- **Details** leads to a title's pages on IMDb and other sites, and has its tagline. What critics think is beside the rating, when Jellyfin knows it.
 - **Open in Jellyfin** leads from a film, series, episode, collection or playlist to Jellyfin's own page about it, for whatever Lounge does not have. It is under **More...**, and behind the three dots of a collection or playlist.
 - **The links that an administrator adds to Jellyfin's menu** are in Lounge's menu too, at the end.
 - **An account that has only home videos, books or Live TV** can open them from Ultra Simple too. There was nothing to choose there before.

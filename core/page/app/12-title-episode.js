@@ -28,7 +28,7 @@ const Frames = ({ shown, ultra, downloads }) => {
 class Episode extends Component {
   constructor() {
     super();
-    this.state = { info: null };
+    this.state = { info: null, choosing: false };
   }
   componentDidMount() {
     const { e, userId } = this.props,
@@ -73,21 +73,39 @@ class Episode extends Component {
   }
   // What is not needed to watch it.
   more() {
-    const { e } = this.props;
-    return h(Menu, { key: 'more', name: 'More for this episode', label: 'More...', up: true }, (shut) => [
-      h(
-        'button',
-        {
-          key: 'j',
-          class: 'hv',
-          onClick: () => {
-            shut();
-            inJellyfin(e.Id);
-          },
-        },
-        'Open in Jellyfin',
-      ),
-    ]);
+    const { e, onPlay } = this.props,
+      { info, choosing } = this.state,
+      scenes = (info.Chapters || []).length > 1 ? scenesOf(info) : [],
+      row = (key, text, act) => h('button', { key, class: 'hv', onClick: act }, text);
+    return h(
+      Menu,
+      { key: 'more', name: 'More for this episode', label: 'More...', up: true, onOpen: () => this.setState({ choosing: false }) },
+      (shut) => {
+        const last = (act) => () => {
+          shut();
+          act();
+        };
+        if (choosing)
+          return [
+            h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ choosing: false }) }, 'Back'),
+            ...scenes.map((x) =>
+              row(
+                x.at,
+                [h('span', null, x.name), h('span', { class: 'n' }, x.about)],
+                last(() => onPlay(x.at)),
+              ),
+            ),
+          ];
+        return [
+          scenes.length > 0 && row('scenes', 'Start from a scene', () => this.setState({ choosing: true })),
+          row(
+            'j',
+            'Open in Jellyfin',
+            last(() => inJellyfin(e.Id)),
+          ),
+        ];
+      },
+    );
   }
   render({ e, ultra, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,

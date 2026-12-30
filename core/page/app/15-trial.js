@@ -2,6 +2,7 @@
 // Every part starts with its first version. What was chosen is kept on this device.
 const TRIAL = {
   devices: { name: 'Devices and Together', versions: { menu: 'In the menu', title: 'Beside Play' } },
+  scenes: { name: 'Scenes of a film', versions: { tab: 'Behind More...', first: 'Always shown' } },
 };
 const TRIED = 'lounge-trial';
 const trial = {

@@ -859,7 +859,7 @@
   margin: 18px -3px 0;
 }
 #lounge .l-phone .tabs .l-tab {
-  flex: 1 1 auto;
+  flex: 1 1 28%;
   height: 46px;
   margin: 0 3px 8px;
   padding: 0 9px;

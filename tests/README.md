@@ -46,6 +46,7 @@ tests/
 | [unit/library.test.mjs](core/unit/library.test.mjs) | Reading the library, what was being watched, and what Play starts |
 | [unit/loudness.test.mjs](core/unit/loudness.test.mjs) | How loud each number on the volume slider is, in a browser and in the desktop app |
 | [unit/lists.test.mjs](core/unit/lists.test.mjs) | Sorting, searching, and what each part of the menu lists |
+| [unit/scenes.test.mjs](core/unit/scenes.test.mjs) | The scenes that a film can be started from, with and without chapters |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
@@ -55,6 +56,7 @@ tests/
 | [container/accessibility.spec.js](core/container/accessibility.spec.js) | The two panels of the settings, and Accessible Defaults: what it sets, what it leaves alone, and undoing it |
 | [container/ultra-simple.spec.js](core/container/ultra-simple.spec.js) | Ultra Simple: what it leaves out, on a computer and a phone, and that all of it comes back |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
+| [container/scenes.spec.js](core/container/scenes.spec.js) | Starting a film from a scene, the extras of a film, a series and a season, and the ways to other sites |
 | [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, and who may |
 | [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the ways to its own pages, the links from its menu, and libraries that Lounge does not show |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |

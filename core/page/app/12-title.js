@@ -21,6 +21,11 @@ class Title extends Component {
     super();
     this.state = this.blank();
     this.rail = createRef();
+    // The scenes begin where the film was stopped.
+    this.toHere = (rail) => {
+      const now = rail && rail.querySelector('.now');
+      if (now) rail.scrollLeft = now.offsetLeft - 60;
+    };
     this.spot = createRef();
     this.ghost = createRef();
   }
@@ -32,6 +37,8 @@ class Title extends Component {
       season: null,
       eps: null,
       like: null,
+      scenes: [],
+      extras: null,
       tab: null,
       picks: {}, // the version, audio and subtitles picked for a film or an episode, by its id
       adding: null,
@@ -81,10 +88,10 @@ class Title extends Component {
     try {
       const [info, seasons] = await Promise.all([
         get('Items/' + t.id, { userId }),
-        t.film ? null : get('Shows/' + t.id + '/Seasons', { userId }),
+        t.film ? null : get('Shows/' + t.id + '/Seasons', { userId, Fields: 'SpecialFeatureCount' }),
       ]);
       if (!this.same(t)) return;
-      this.setState({ info });
+      this.setState({ info, scenes: t.film ? scenesOf(info) : [] });
       if (seasons) {
         const l = seasons.Items,
           at = t.next && l.find((s) => s.Id === t.next.SeasonId),
@@ -95,6 +102,30 @@ class Title extends Component {
       }
     } catch (e) {
       onError('Could not load everything about this title. Try again in a moment.', e);
+    }
+  }
+  // What comes with the title beside it, and with each of its seasons. Trailers are among it, as Trailer only plays the first.
+  extraCount() {
+    const { info, seasons } = this.state,
+      count = (i) => i.SpecialFeatureCount || 0;
+    return info ? (seasons || []).reduce((n, s) => n + count(s), count(info) + (info.LocalTrailerCount || 0)) : 0;
+  }
+  async loadExtras() {
+    const { t, userId, onError } = this.props,
+      { info, seasons, extras } = this.state;
+    if (extras || !this.extraCount()) return;
+    const ask = (i, what) => get('Items/' + i.Id + '/' + what, { userId }),
+      // Those of a season say so.
+      among = async (i) => (await ask(i, 'SpecialFeatures')).map((x) => ({ ...x, of: i === info ? '' : i.Name }));
+    try {
+      const lists = await Promise.all([
+        ...[info, ...(seasons || [])].filter((i) => i.SpecialFeatureCount).map(among),
+        info.LocalTrailerCount ? ask(info, 'LocalTrailers') : [],
+      ]);
+      if (this.same(t)) this.setState({ extras: [].concat(...lists) });
+    } catch (e) {
+      if (this.same(t)) this.setState({ extras: [] });
+      onError('Could not load the extras. Try again in a moment.', e);
     }
   }
   // The film or episode that Play would start, with its versions, audio and subtitles.
@@ -483,19 +514,30 @@ class Title extends Component {
 
   // What the title is, each part with its name over it.
   about() {
-    const { t, genre } = this.props;
+    const { t, genre, phone } = this.props;
     return [
       ['Year', t.y],
       ['Genres', genreText(t, genre, 9)],
       t.film ? ['Length', length(t.ticks)] : ['Seasons', t.seasons],
       ['Age rating', t.cert],
       ['Rating', t.r ? t.r.toFixed(1) + ' / 10' : ''],
-    ].map(([n, v]) => [n, v || '\u2013']);
+      !phone && t.critics && ['Critics', t.critics + ' / 100'],
+    ]
+      .filter(Boolean)
+      .map(([n, v]) => [n, v || '\u2013']);
   }
 
   /* the tabs under the buttons */
   tabs() {
-    return (this.props.t.film ? [] : ['Episodes']).concat('Cast', 'More like this', this.props.ultra ? [] : 'Details');
+    const { t, ultra } = this.props,
+      first = t.film ? [] : ['Episodes'],
+      lead = t.film && trial.of('scenes') === 'first' && this.state.scenes.length > 0;
+    if (ultra) return first.concat('Cast', 'More like this');
+    return first.concat(lead ? 'Scenes' : [], 'Cast', 'More like this', t.film && !lead ? 'Scenes' : [], 'Extras', 'Details');
+  }
+  // A tab without anything behind it keeps its place, and is dimmed.
+  bare(tab) {
+    return (tab === 'Scenes' && !this.state.scenes.length) || (tab === 'Extras' && !this.extraCount());
   }
   ghostRail(kind) {
     return h(
@@ -588,6 +630,49 @@ class Title extends Component {
             ),
           ),
       );
+    if (tab === 'Scenes') {
+      const list = inScenes(s.scenes, t.ticks, t.at);
+      return gate(
+        'scenes',
+        s.info,
+        () =>
+          list
+            .slice(0, 6)
+            .map((x) => x.pic)
+            .filter(Boolean),
+        this.ghostRail('ep'),
+        () =>
+          h(
+            'div',
+            { class: 'rail l-starts', ref: this.toHere, onWheel: sideways },
+            list.map((x) => h(Start, { ...x, key: x.at, without: time(x.at), onClick: () => this.play({ id: t.id, at: x.at }) })),
+          ),
+      );
+    }
+    if (tab === 'Extras') {
+      const pic = (x) => still(x) || (t.backdrop ? image(t.id, 'Backdrop/0', t.backdrop, { fillWidth: 400, fillHeight: 226 }) : null);
+      return gate(
+        'extras',
+        s.extras,
+        () => s.extras.slice(0, 6).map(pic).filter(Boolean),
+        this.ghostRail('ep'),
+        () =>
+          h(
+            'div',
+            { class: 'rail l-starts', onWheel: sideways },
+            s.extras.map((x) =>
+              h(Start, {
+                key: x.Id,
+                name: x.Name,
+                about: joined([x.of, EXTRAS[x.ExtraType] || (x.Type === 'Trailer' ? 'Trailer' : 'Extra'), length(x.RunTimeTicks)]),
+                pic: pic(x),
+                without: icon('film', 34),
+                onClick: () => this.props.onPlay({ id: x.Id, at: 0 }),
+              }),
+            ),
+          ),
+      );
+    }
     return gate(
       'info',
       s.info && s.target,
@@ -621,6 +706,18 @@ class Title extends Component {
             t.genres.map((g) => h('button', { key: g, class: 'link', onClick: () => onGenre(g) }, g)),
           ),
       ],
+      [
+        'Links',
+        (info.ExternalUrls || []).length > 0 &&
+          h(
+            'span',
+            null,
+            info.ExternalUrls.map((l) =>
+              h('button', { key: l.Name, class: 'link l-away', onClick: () => outside(l.Url) }, l.Name, icon('away', 16)),
+            ),
+          ),
+      ],
+      ['Tagline', (info.Taglines || [])[0]],
       ['Director', people(info, 'Director')],
       ['Writer', people(info, 'Writer')],
       [
@@ -632,6 +729,7 @@ class Title extends Component {
       ],
       ['Ends', end && end + (t.film ? '' : ', for ' + epCode(target)) + ' if you start now'],
       ['Added', t.added && new Date(t.added).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' })],
+      ['Critics', t.critics && t.critics + ' / 100'],
       ['Video', v && (v.DisplayTitle || v.Codec)],
       ['Audio', names('Audio')],
       ['Subtitles', names('Subtitle')],
@@ -654,8 +752,10 @@ class Title extends Component {
             key: n,
             class: 'l-tab hv' + (n === tab ? ' on' : ''),
             'aria-pressed': String(n === tab),
+            disabled: this.bare(n),
             onClick: () => {
               if (n !== tab) this.closeEpisode();
+              if (n === 'Extras') this.loadExtras();
               this.setState({ tab: n });
             },
           },
@@ -732,7 +832,7 @@ class Title extends Component {
         h(Name, { text: t.t }),
         h(
           'dl',
-          { class: 'l-known' },
+          { class: 'l-known' + (known.length > 5 ? ' l-six' : '') },
           known.map(([n, v]) => h('div', { key: n, title: String(v) }, h('dt', null, n), h('dd', null, v))),
         ),
         h(About, { key: 'about' + t.id, text: t.about }),

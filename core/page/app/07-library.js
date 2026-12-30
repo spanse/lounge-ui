@@ -12,6 +12,7 @@ function entry(i) {
     genres: i.Genres || [],
     about: i.Overview || '',
     r: i.CommunityRating,
+    critics: i.CriticRating,
     critic: i.CriticRating,
     mine: u.Rating,
     released: i.PremiereDate,
