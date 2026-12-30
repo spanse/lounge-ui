@@ -222,6 +222,25 @@ test('shows the library in four views, and keeps the title', async ({ lounge }) 
   }
 });
 
+test.describe('below the case in Bookshelf', () => {
+  test.use({ choices: { view: 'Bookshelf' } });
+  test('has a line for each thing about the title, and room for what it says', async ({ lounge, page }) => {
+    await lounge.open();
+    await page.keyboard.press('End');
+    await expect(lounge.root.locator('.l-desk h2')).toHaveText('Slate');
+    const lines = lounge.root.locator('.l-desk .l-facts p');
+    await expect(lines.filter({ hasText: 'Time left' })).toHaveCount(1);
+    const seen = await lines.evaluateAll((all) =>
+      all.map((p) => {
+        const { left, width } = p.getBoundingClientRect(),
+          says = p.querySelector('span');
+        return { left, whole: width > p.parentElement.clientWidth - 40, cut: says.scrollWidth > says.clientWidth };
+      }),
+    );
+    expect(seen).toEqual(seen.map(() => ({ left: seen[0].left, whole: true, cut: false })));
+  });
+});
+
 for (const [name, title] of [
   ['Flow', '.cap h2'],
   ['Bookshelf', '.l-desk h2'],
