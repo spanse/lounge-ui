@@ -1129,11 +1129,15 @@ public partial class Checks(ILibraryManager library, IMediaSourceManager media, 
         }
     }
 
-    // A poster that is wider than it is tall is nearly always a frame from the video.
-    private static string? Artwork(BaseItem item)
+    // A poster that is wider than it is tall is nearly always a frame from the video. A library can be set to do without the
+    // pictures that belong behind a page.
+    private string? Artwork(BaseItem item)
     {
         var image = item.GetImageInfo(ImageType.Primary, 0);
-        return image is null ? "none" : image.Width > image.Height && image.Height > 0 ? "frame" : null;
+        return image is null ? "none"
+            : image.Width > image.Height && image.Height > 0 ? "frame"
+            : HasMatch(item) && !item.HasImage(ImageType.Backdrop) && _libraries[Root(item.Path)!].LibraryOptions?.GetTypeOptions(item.GetType().Name)?.IsEnabled(ImageType.Backdrop) != false ? "backdrop"
+            : null;
     }
 
     /* ------------------------------------------------------ audio and subtitles */

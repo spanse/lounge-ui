@@ -183,10 +183,11 @@ public sealed class CuratorServiceTests : IDisposable
     public async Task Goes_on_when_one_title_cannot_be_refreshed()
     {
         _library.Film("Cobalt").ImageInfos = [];
-        _library.Film("Moss").ImageInfos = [];
+        var moss = _library.Film("Moss");
+        (var pictures, moss.ImageInfos) = (moss.ImageInfos, []);
         using var curator = Start();
         await Check(curator);
-        OnRefresh = i => i.ImageInfos = i.Name == "Cobalt" ? throw new HttpRequestException("Down") : _library.Films.First().ImageInfos.Append(new ItemImageInfo { Type = ImageType.Primary, Path = "a.jpg", Width = 2, Height = 3 }).ToArray();
+        OnRefresh = i => i.ImageInfos = i.Name == "Cobalt" ? throw new HttpRequestException("Down") : pictures;
         curator.Fetch("group:artwork-none");
         Assert.Equal("Cobalt", Text(Assert.Single(await Check(curator, true)), "Title"));
     }

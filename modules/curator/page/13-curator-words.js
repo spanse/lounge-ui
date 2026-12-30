@@ -72,7 +72,12 @@ const KINDS = [
     'artwork',
     'Missing artwork',
     'title',
-    { none: ['No poster'], frame: ['Video frame used as the poster'], seasons: ['No season poster'] },
+    {
+      none: ['No poster'],
+      frame: ['Video frame used as the poster'],
+      seasons: ['No season poster'],
+      backdrop: ['No background picture', 'Its page uses the poster instead.'],
+    },
   ],
   [
     'audio',

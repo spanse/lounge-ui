@@ -182,7 +182,7 @@ public sealed class Library : IDisposable
         item.Overview = "About it.";
         (item.Genres, item.OfficialRating) = (["Drama"], "PG");
         item.ProviderIds = new() { ["Tmdb"] = (++_ids).ToString(System.Globalization.CultureInfo.InvariantCulture) };
-        item.ImageInfos = [new ItemImageInfo { Type = ImageType.Primary, Path = "poster.jpg", Width = 200, Height = 300 }];
+        item.ImageInfos = [new ItemImageInfo { Type = ImageType.Primary, Path = "poster.jpg", Width = 200, Height = 300 }, new ItemImageInfo { Type = ImageType.Backdrop, Path = "backdrop.jpg", Width = 1920, Height = 1080 }];
         _streams[item.Id] = [new() { Type = MediaStreamType.Video, Width = 1920, Height = 1080 }, new() { Type = MediaStreamType.Audio, Language = "eng" }, new() { Type = MediaStreamType.Subtitle, Language = "eng" }];
         _items.Add(item);
         return item;

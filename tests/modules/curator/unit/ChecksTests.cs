@@ -2,6 +2,7 @@ using System.Text.Json;
 using Jellyfin.Plugin.Lounge.Curator;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Entities;
 using Xunit;
 
@@ -195,6 +196,11 @@ public sealed class ChecksTests : IDisposable
             var show = l.Show("Slate", 2);
             l.Fill(show);
             l.Seasons(show).Single().ImageInfos = [];
+        },
+        ["artwork-backdrop"] = l =>
+        {
+            var film = l.Film("Cobalt", 2021);
+            film.ImageInfos = film.ImageInfos[..1];
         },
 
         /* languages */
@@ -616,6 +622,22 @@ public sealed class ChecksTests : IDisposable
         Assert.Equal(["other-length"], (await _library.Check()).Findings.Select(Name));
         _library.Part(film, "Films/Cobalt (2021)/Cobalt (2021) cd2.mkv", 48);
         Assert.Empty((await _library.Check()).Findings.Select(Name));
+    }
+
+    [Fact]
+    public async Task Does_not_miss_a_backdrop_where_none_is_wanted()
+    {
+        var show = _library.Show("Slate", 2);
+        _library.Fill(show);
+        show.ImageInfos = show.ImageInfos[..1];
+        Assert.Equal(["artwork-backdrop"], (await _library.Check()).Findings.Select(Name));
+
+        // Set in the library, or because nobody knows which title it is.
+        _library.ShowLibrary.LibraryOptions.TypeOptions = [new TypeOptions { Type = "Series", ImageOptions = [new ImageOption { Type = ImageType.Backdrop, Limit = 0 }] }];
+        Assert.Empty((await _library.Check()).Findings.Select(Name));
+        _library.ShowLibrary.LibraryOptions.TypeOptions = [];
+        show.ProviderIds = [];
+        Assert.Equal(["match-none"], (await _library.Check()).Findings.Select(Name));
     }
 
     [Fact]

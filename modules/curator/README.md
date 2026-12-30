@@ -11,7 +11,7 @@ Curator lists what is missing or wrong in the library. It is a page for administ
 | Coming soon | Announced episodes in the next 90 days, and films in the next 12 months |
 | On Disk & Not In Library | Archives that were not extracted, videos that Jellyfin skipped, discs, and folders without a video |
 | Unidentified & Misidentified | Titles with no match, or with a match that is not out yet or does not fit the file's name, year, length or numbers. Films among series, and episodes among films. Episodes under the wrong season, or with a number that was misread |
-| Missing details, Missing artwork | No description, genre, episode number or poster. A file name, or a placeholder such as "Episode 5", shown as the title. No age rating, if an account has an age limit |
+| Missing details, Missing artwork | No description, genre, episode number, poster or background picture. A file name, or a placeholder such as "Episode 5", shown as the title. No age rating, if an account has an age limit |
 | No English audio, No English subtitles | Also files whose label is missing or looks wrong, and subtitle files that Jellyfin does not use. A commentary does not count as audio |
 | Low resolution | Below 720p, or filmed in a cinema |
 | Hard to play | Formats that browsers and many devices cannot play, so the server converts them every time |
