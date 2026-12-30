@@ -1,5 +1,7 @@
 // The Curator page. The server finds the problems, 13-curator-words.js says what they are.
-const MOST = 100; // the rows drawn of a list at first, as thousands at once would hold up the page
+// The rows drawn of a list at first, as thousands at once would hold up the page. Fewer where every list is shown.
+const MOST = 100;
+const FEW = 20;
 const LIST = 'group:'; // in front of the name of a whole list, where a finding has its key
 const countTitles = (l) => new Set(l.map((f) => f.ItemId || f.Title)).size;
 const byTitle = (a, b) => {
@@ -407,7 +409,7 @@ class Curator extends Component {
       const [name, tip] = this.heading(set[0]),
         about = mixed ? kindName(KIND.get(set[0].Kind), this.wanted()) : tip,
         away = data.HiddenGroups.includes(id),
-        most = whole[id] ? set.length : MOST;
+        most = whole[id] ? set.length : mixed ? FEW : MOST;
       return h(
         'section',
         { key: id, class: away ? 'past' : '' },

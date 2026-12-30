@@ -515,8 +515,8 @@ public sealed class CuratorService : IDisposable
         }
     }
 
-    // Says since when each finding is there, and if it stayed after a fetch. What was found before is not new when it comes back, and other rules, sources or
-    // languages find other things, which does not make those new in the library.
+    // Says since when each finding is there, and if it stayed after a fetch. What was found before is not new when it comes
+    // back, and other rules, sources or languages find other things, which does not make those new in the library.
     private void Compare(Report report, Report last)
     {
         var known = last.Version != Report.Current || _rechosen;

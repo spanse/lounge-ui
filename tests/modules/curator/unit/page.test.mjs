@@ -445,6 +445,12 @@ test('draws a long list in parts', () => {
   assert.match(said(page.now(), 'skipped')[0], /the first 100 of 130\./);
   page.press('Show all');
   assert.equal(page.rows().length, 130);
+  // Less of each where every list is shown.
+  page.show('artwork');
+  page.search('amber');
+  assert.equal(page.rows().length, 20);
+  page.press('Show all');
+  assert.equal(page.rows().length, 130);
 });
 
 /* what the page says */
