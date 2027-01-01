@@ -95,11 +95,11 @@ extend(
     // Something was deleted here. The library can be being read just then, and would still have it.
     drop(id) {
       this.dropped.push(id);
-      this.without(this.state.data);
+      this.without(this.state.data, [id]);
       this.touch();
     }
-    without({ titles, sets, playlists }) {
-      for (const id of this.dropped) for (const all of [titles, sets, playlists]) all.delete(id);
+    without({ titles, sets, playlists }, ids) {
+      for (const id of ids) for (const all of [titles, sets, playlists]) all.delete(id);
     }
     // Reads the library again and puts it in place of what is here.
     async refresh() {
@@ -109,12 +109,15 @@ extend(
         return;
       }
       this.listen();
-      this.dropped = [];
+      // It can be read twice at a time, and then the first answer can be the last to come.
+      const turn = (this.readings += 1),
+        since = this.dropped.length;
       try {
         const fresh = await loadLibrary(this.props.userId);
         await loadProgress(this.props.userId, fresh.titles);
-        if (this.gone) return;
-        this.without(fresh);
+        if (this.gone || turn < this.newest) return;
+        this.newest = turn;
+        this.without(fresh, this.dropped.slice(since));
         // Keep what is still being counted from the last time, so nothing flickers.
         for (const [id, t] of fresh.titles) {
           const old = this.state.data.titles.get(id);

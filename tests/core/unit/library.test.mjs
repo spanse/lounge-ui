@@ -22,6 +22,7 @@ const client = {
   },
 };
 const {
+  App,
   entry,
   loadLibrary,
   loadProgress,
@@ -42,7 +43,7 @@ const {
   epCode,
 } = run(
   everything(),
-  'entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
+  'App entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
   undefined,
   client,
   kept,
@@ -131,6 +132,49 @@ test('reads every library, and each title once', async () => {
   assert.deepEqual([...data.playlists.values()].map(playText), ['Play all', 'Play all']);
   // Films in a collection are asked for one by one, whatever the server is set to.
   assert.ok(asked.filter((a) => a.query.IncludeItemTypes === 'Movie,Series').every((a) => a.query.CollapseBoxSetItems === false));
+});
+
+test('reading it twice at a time shows the later answer, and never what was deleted meanwhile', async () => {
+  const waiting = [],
+    nothing = () => {},
+    app = Object.assign(Object.create(App.prototype), {
+      props: { userId: 'me' },
+      state: { data: { titles: new Map(), sets: new Map(), playlists: new Map() }, stamp: 0 },
+      dropped: [],
+      readings: 0,
+      newest: 0,
+      ...{ listen: nothing, loadSets: nothing, countEpisodes: nothing, filter: nothing },
+      setState: (change) => Object.assign(app.state, typeof change === 'function' ? change(app.state) : change),
+    }),
+    names = () => Array.from(app.state.data.playlists.keys()),
+    answer = (n, ...ids) => waiting[n]({ Items: ids.map((Id) => ({ Id, Type: 'Playlist', Name: Id })) });
+  answers = {
+    UserViews: { Items: [] },
+    'Items Season': { Items: [] },
+    'Items BoxSet,Playlist': () => new Promise((done) => waiting.push(done)),
+    'UserItems/Resume Movie,Episode': { Items: [] },
+    'Shows/NextUp': { Items: [] },
+  };
+  const first = app.refresh(),
+    second = app.refresh();
+  await new Promise(setImmediate);
+  answer(1, 'Later', 'Tonight');
+  await second;
+  answer(0, 'Old');
+  await first;
+  assert.deepEqual(names(), ['Later', 'Tonight']);
+  const third = app.refresh();
+  app.drop('Tonight');
+  const fourth = app.refresh();
+  assert.deepEqual(names(), ['Later']);
+  await new Promise(setImmediate);
+  answer(2, 'Later', 'Tonight');
+  await third;
+  assert.deepEqual(names(), ['Later']);
+  // One with the same name, made again.
+  answer(3, 'Later', 'Tonight');
+  await fourth;
+  assert.deepEqual(names(), ['Later', 'Tonight']);
 });
 
 test('leaves out what a collection has that is not in the library', async () => {
