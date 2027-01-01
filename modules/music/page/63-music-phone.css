@@ -173,9 +173,9 @@
 #lounge .l-phone .l-queue-top {
   margin-bottom: 8px;
 }
-#lounge .l-phone .l-rows {
+#lounge .l-phone .l-queue-rows {
   padding: 2px 2px 12px;
 }
-#lounge .l-phone .l-rows .l-song > .round + .round:not(:last-child) {
+#lounge .l-phone .l-queue-rows .l-song > .round + .round:not(:last-child) {
   display: none;
 }

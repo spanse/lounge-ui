@@ -207,7 +207,7 @@ class Playing extends Component {
           ),
           h(
             'div',
-            { class: 'l-rows', ref: this.rows },
+            { class: 'l-queue-rows', ref: this.rows },
             sung
               ? words.map((l, i) => h('p', { key: 'w' + i, class: 'l-word' + (i === this.line ? ' l-sung' : '') }, l.Text || '\u00a0'))
               : part.map((i, n) => this.row(i, n + from)),

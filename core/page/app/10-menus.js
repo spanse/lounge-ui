@@ -10,7 +10,7 @@ function glide(e) {
   while (
     box &&
     !(
-      box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.matches,.pop,.info,.l-guide,.l-rows') &&
+      box.matches('.scroll,.title,.menu,.finds,.kinds,.found ul,.matches,.pop,.info,.l-guide,.l-queue-rows') &&
       box.scrollHeight > box.clientHeight + 1
     )
   )

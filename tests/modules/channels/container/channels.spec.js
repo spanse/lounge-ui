@@ -181,6 +181,25 @@ test('shows what is on, and what comes later', async ({ lounge }) => {
   await expect(root.locator('.l-guide')).toHaveCount(0);
 });
 
+test('draws the programs right below their times, with one scroll bar for both', async ({ lounge }) => {
+  await openGuide(lounge);
+  const seen = await lounge.root.locator('.l-guide').evaluate((guide) => {
+    const sides = (el) => {
+      const { left, right } = el.getBoundingClientRect();
+      return [Math.round(left), Math.round(right)];
+    };
+    return {
+      times: sides(guide.querySelector('.l-hours .l-track')),
+      programs: sides(guide.querySelector('.l-lane .l-track')),
+      line: sides(guide.querySelector('.l-over .l-track')),
+      scrolls: [...guide.querySelectorAll('*')]
+        .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY))
+        .map((el) => el.className),
+    };
+  });
+  expect(seen).toEqual({ times: seen.times, programs: seen.times, line: seen.times, scrolls: [] });
+});
+
 test.describe('with all movement', () => {
   test.use({ choices: { view: 'Grid', motion: 'Full' } });
   test('slides to another time in one movement, in which nothing changes its size', async ({ lounge }) => {
