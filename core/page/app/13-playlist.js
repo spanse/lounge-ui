@@ -284,25 +284,30 @@ class Playlist extends Component {
       ),
     );
   }
-  more() {
-    const { queue, onRename, onDelete, onShare } = this.props,
-      { list, can, open, others } = queue;
-    return h(Menu, { key: 'more', name: 'More for this playlist', cls: 'round', label: icon('more') }, (shut) =>
-      h(ListActions, {
-        one: list,
-        may: { rename: can, remove: can },
-        open: can ? open : undefined,
-        others,
-        shut,
-        onRename,
-        onDelete,
-        onShare,
-      }),
+  // What is done with all of it, apart from what is done to one row.
+  whole() {
+    const { queue, advanced, brief, onRename, onDelete, onShare } = this.props,
+      { list, open, others } = queue;
+    return h(
+      Menu,
+      { key: 'whole', name: 'Whole playlist', cls: 'l-whole', label: brief ? 'Playlist' : 'Whole playlist', tall: true },
+      (shut) =>
+        h(ListActions, {
+          one: list,
+          may: { rename: true, remove: true, leave: advanced },
+          open: advanced ? open : undefined,
+          others,
+          shut,
+          onRename,
+          onDelete,
+          onShare,
+        }),
     );
   }
-  render({ queue, ultra, pane, onPlay, onShuffle }) {
-    const { editing, can } = queue,
-      changing = editing && can && !ultra,
+  render({ queue, basic, advanced, pane, onPlay, onShuffle }) {
+    const { editing } = queue,
+      can = queue.can && !basic,
+      changing = editing && can,
       n = queue.count(),
       last = queue.items.slice(0, queue.shown);
     let place = 0;
@@ -317,7 +322,6 @@ class Playlist extends Component {
           { class: 'acts' },
           h('button', { class: 'play', disabled: !n, onClick: () => onPlay(0) }, icon('play'), h('span', null, 'Play all')),
           can &&
-            !ultra &&
             h(
               'button',
               {
@@ -328,7 +332,7 @@ class Playlist extends Component {
               changing ? 'Done' : 'Edit',
             ),
           !changing &&
-            !ultra &&
+            !basic &&
             h(
               'button',
               { key: 's', class: 'second hv l-mix', disabled: n < 2, onClick: onShuffle },
@@ -336,7 +340,7 @@ class Playlist extends Component {
               h('span', null, 'Shuffle'),
             ),
           changing && this.tools(),
-          !ultra && this.more(),
+          changing && this.whole(),
         ),
         h(
           'p',
@@ -347,7 +351,7 @@ class Playlist extends Component {
               : 'Choose what to move or remove'
             : joined([
                 length(queue.ticks()) && length(queue.ticks()) + ' in all',
-                can && !ultra && queue.open !== undefined && seenBy(queue) + ' can see it',
+                can && advanced && queue.open !== undefined && sharedWith(queue),
               ]),
         ),
       ),

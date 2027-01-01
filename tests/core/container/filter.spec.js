@@ -4,10 +4,16 @@ import { change, library } from '../../support/library.js';
 import { expect, test } from '../../support/page.js';
 
 const ALL = ['Amber', 'Cobalt', 'Moss', 'Slate'];
-const quick = (lounge, name) => lounge.root.locator('.l-quick').getByRole('button', { name, exact: true });
+const button = (lounge) => lounge.root.locator('.l-finder').getByRole('button', { name: 'Filter' });
 const panel = (lounge) => lounge.root.getByRole('group', { name: 'Filter', exact: true });
 const group = (lounge, name) => panel(lounge).getByRole('group', { name, exact: true });
 const choice = (lounge, name) => panel(lounge).getByRole('button', { name: new RegExp('^' + name) });
+// One choice, on or off.
+const press = async (lounge, name) => {
+  await button(lounge).click();
+  await choice(lounge, name).click();
+  await choice(lounge, 'Done').click();
+};
 const count = (lounge, name) => lounge.row(name).locator('.n');
 const total = (lounge) => lounge.root.locator('.bar .n');
 const names = async (lounge) => (await lounge.titles().allTextContents()).map((t) => t.replace(/ \(.*/, ''));
@@ -28,17 +34,19 @@ const varied = (page) =>
   });
 
 test.describe('on a computer', () => {
-  test.use({ choices: { view: 'Grid' } });
+  test.use({ choices: { view: 'Grid', mode: 'advanced' } });
 
-  test('shows only what is not watched with one press, and counts by it', async ({ lounge, page }) => {
+  test('shows only what is not watched, and counts by it', async ({ lounge, page }) => {
     const { find } = await library();
     await change(find('Amber'), { Played: true });
     await change(find('Slate S01E01'), { Played: true });
     await lounge.open();
     await lounge.row('Everything').click();
     await lists(lounge, ALL);
-    await quick(lounge, 'Unwatched').click();
-    await expect(quick(lounge, 'Unwatched')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(lounge)).not.toHaveClass(/ on/);
+    await press(lounge, 'Unwatched');
+    // The button is lit for as long as anything is on.
+    await expect(button(lounge)).toHaveClass(/ on/);
     // A series with episodes left is not watched.
     await lists(lounge, ['Cobalt', 'Moss', 'Slate']);
     await expect(total(lounge)).toHaveText('3 of 4 titles');
@@ -51,15 +59,16 @@ test.describe('on a computer', () => {
     await lists(lounge, ['Amber']);
     await lounge.root.locator('#lounge-search').fill('');
     await lists(lounge, ['Cobalt', 'Moss']);
-    await quick(lounge, 'Unwatched').click();
+    await press(lounge, 'Unwatched');
     await lists(lounge, ALL.slice(0, 3));
     await expect(total(lounge)).toHaveText('3 titles');
+    await expect(button(lounge)).not.toHaveClass(/ on/);
     // The next visit starts with everything again.
-    await quick(lounge, 'Unwatched').click();
+    await press(lounge, 'Unwatched');
     await lists(lounge, ['Cobalt', 'Moss']);
     await page.reload();
-    await expect(quick(lounge, 'Unwatched')).toBeEnabled({ timeout: 30000 });
-    await expect(quick(lounge, 'Unwatched')).toHaveAttribute('aria-pressed', 'false');
+    await expect(button(lounge)).toBeEnabled({ timeout: 30000 });
+    await expect(button(lounge)).not.toHaveClass(/ on/);
     await lounge.row('Everything').click();
     await lists(lounge, ALL);
   });
@@ -67,7 +76,7 @@ test.describe('on a computer', () => {
   test('has every choice of the library, each with how many titles it leaves', async ({ lounge, page }) => {
     await varied(page);
     await lounge.open();
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     await expect(group(lounge, 'Show only').getByRole('button')).toHaveText(['Unwatched4', 'Watched0']);
     // The picture of a series is that of its episodes, as the server measured them.
     await expect(group(lounge, 'Picture').getByRole('button')).toHaveText(['4K1', 'HD1', 'SD2']);
@@ -94,14 +103,13 @@ test.describe('on a computer', () => {
     await lists(lounge, ALL);
     await choice(lounge, 'Done').click();
     await expect(panel(lounge)).toHaveCount(0);
-    await expect(quick(lounge, 'Filter')).toBeVisible();
   });
 
   test('is all in sight, beside the menu, and stays in the window when that gets smaller', async ({ lounge, page }) => {
     await varied(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     await lounge.open();
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     const side = await lounge.root.locator('.side').boundingBox(),
       whole = async (height) => {
         const box = await panel(lounge).boundingBox();
@@ -125,7 +133,7 @@ test.describe('on a computer', () => {
     await lounge.open();
     await lists(lounge, ['Moss']);
     await lounge.row('Everything').click();
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     await choice(lounge, 'Older').click();
     await lists(lounge, ['Amber']);
     await choice(lounge, 'Done').click();
@@ -140,7 +148,7 @@ test.describe('on a computer', () => {
   test('opens a title at random', async ({ lounge }) => {
     await lounge.open();
     await lounge.row('Films').click();
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     await choice(lounge, 'Random title').click();
     await expect(lounge.root.locator('.title .panel')).toContainText(/Amber|Cobalt|Moss/);
     await expect(panel(lounge)).toHaveCount(0);
@@ -148,12 +156,12 @@ test.describe('on a computer', () => {
 });
 
 test.describe('in Flow', () => {
-  test.use({ choices: { view: 'Flow' } });
+  test.use({ choices: { view: 'Flow', mode: 'advanced' } });
   const now = (lounge) => lounge.root.locator('.cap h2');
 
   test('goes on with the next one when a film is watched', async ({ lounge, page }) => {
     await lounge.open();
-    await quick(lounge, 'Unwatched').click();
+    await press(lounge, 'Unwatched');
     await page.keyboard.press('Home');
     await expect(now(lounge)).toHaveText('Amber (2020)');
     await page.keyboard.press('ArrowRight');
@@ -171,51 +179,21 @@ test.describe('in Flow', () => {
     await lounge.open();
     await page.keyboard.press('Home');
     await expect(now(lounge)).toHaveText('Amber (2020)');
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     await choice(lounge, 'Random title').click();
     await expect(now(lounge)).not.toHaveText('Amber (2020)');
     await expect(lounge.root.locator('.title')).toHaveCount(0);
     for (const view of ['Bookshelf', 'List'])
       await lounge.root.getByRole('group', { name: 'View' }).getByRole('button', { name: view, exact: true }).click();
-    await quick(lounge, 'Filter').click();
+    await button(lounge).click();
     await choice(lounge, 'Random title').click();
     await expect(lounge.root.locator('.title .panel')).toContainText(/Amber|Cobalt|Moss|Slate/);
   });
 });
 
-test.describe('as one button beside Search', () => {
-  test.use({ choices: { view: 'Grid' } });
-
-  test('has all of it behind that button, which is lit while anything is on', async ({ lounge, page }) => {
-    await page.addInitScript(() => localStorage.setItem('lounge-trial', JSON.stringify({ filter: 'beside' })));
-    await change((await library()).find('Amber'), { Played: true });
-    await lounge.open();
-    await expect(lounge.root.locator('.l-quick')).toHaveCount(0);
-    const button = lounge.root.locator('.l-finder').getByRole('button', { name: 'Filter' });
-    await button.click();
-    await choice(lounge, 'Unwatched').click();
-    await lists(lounge, ALL.slice(1));
-    await expect(button).toHaveClass(/ on/);
-    await choice(lounge, 'Show all').click();
-    await expect(button).not.toHaveClass(/ on/);
-    await lists(lounge, ALL);
-  });
-});
-
-test.describe('in Ultra Simple', () => {
-  test.use({ choices: { view: 'Grid', ultra: true } });
-
-  test('is left out', async ({ lounge }) => {
-    await lounge.open();
-    await expect(lounge.titles()).toHaveCount(4);
-    await expect(lounge.root.getByRole('button', { name: 'Filter' })).toHaveCount(0);
-    await expect(lounge.root.getByRole('button', { name: 'Unwatched' })).toHaveCount(0);
-  });
-});
-
 test.describe('on a phone', () => {
   const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
-  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
+  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid', mode: 'advanced' } });
 
   test('is among the options, which stay open while it is changed', async ({ lounge, page }) => {
     await varied(page);
@@ -223,29 +201,28 @@ test.describe('on a phone', () => {
     await lounge.open();
     const options = lounge.root.getByRole('button', { name: 'Options' }),
       sheet = lounge.root.locator('.l-sheet'),
-      press = (name) => sheet.getByRole('button', { name: new RegExp('^' + name) }).tap(),
+      tap = (name) => sheet.getByRole('button', { name: new RegExp('^' + name) }).tap(),
       where = lounge.root.locator('.l-top-bar p');
     await options.tap();
-    await press('Unwatched');
+    await tap('Filter');
+    await tap('Unwatched');
     await lists(lounge, ['Amber', 'Cobalt', 'Slate']);
     await expect(where).toHaveText('3 of 4 titles');
-    await press('Filter');
-    await press('1990s');
+    await tap('1990s');
     await lists(lounge, ['Cobalt']);
-    await press('Show all');
+    await tap('Show all');
     await lists(lounge, ALL);
-    await press('Older');
-    await press('Back');
+    await tap('Older');
+    await tap('Back');
     await expect(sheet.getByRole('button', { name: 'Filter' })).toHaveClass(/ on/);
-    await expect(sheet.getByRole('button', { name: 'Unwatched' })).toHaveAttribute('aria-pressed', 'false');
-    await press('Done');
+    await tap('Done');
     await expect(options).toHaveClass(/ on/);
     await lists(lounge, ['Amber']);
     // The options start with the first of them again.
     await options.tap();
-    await expect(sheet.getByRole('heading', { name: 'Show only' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'View' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Back' })).toHaveCount(0);
-    await press('Done');
+    await tap('Done');
     // It has no say in a search, so it is not among the options of one.
     await lounge.root.getByRole('button', { name: 'Search', exact: true }).tap();
     await lounge.root.locator('#lounge-search').fill('mos');
@@ -253,6 +230,6 @@ test.describe('on a phone', () => {
     await expect(options).not.toHaveClass(/ on/);
     await options.tap();
     await expect(sheet.getByRole('heading', { name: 'View' })).toBeVisible();
-    await expect(sheet.getByRole('heading', { name: 'Show only' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Filter' })).toHaveCount(0);
   });
 });

@@ -1,4 +1,4 @@
-/* The season that is shown, and beside it what can be done with all of it. A long name gives way to what is before it. */
+/* The season that is shown. A long name gives way to what is before it. */
 #lounge .tabs .l-tray {
   flex: none;
 }
@@ -22,15 +22,6 @@
 }
 #lounge .tabs .l-season .pick {
   max-width: 100%;
-}
-#lounge .tabs .l-season .round {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-left: 8px;
-  border-radius: 24px;
 }
 /* A row of a menu with something said at its end */
 #lounge .pop .l-said {
@@ -122,11 +113,6 @@
   }
   #lounge .app:not(.l-phone) .tabs .pick.l-strong svg {
     margin-left: 5px;
-  }
-  #lounge .app:not(.l-phone) .l-season .round {
-    width: 44px;
-    height: 44px;
-    margin-left: 4px;
   }
 }
 /* Two rows: the season above the tabs, and in the smallest windows beside the first of them. */

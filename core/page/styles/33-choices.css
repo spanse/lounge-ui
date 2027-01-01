@@ -83,8 +83,8 @@
 #lounge .ep .go:hover .l-go b {
   transform: none;
 }
-#lounge .ep > .t,
-#lounge .ep > .s {
+#lounge .ep .tick ~ .t,
+#lounge .ep .tick ~ .s {
   margin-right: 38px;
 }
 #lounge .ep .tick {

@@ -1,6 +1,6 @@
 // Where everything about an episode will be, as empty outlines. They have the space from the start, so opening one moves nothing.
 // shown: only among the episodes, but the space is kept everywhere.
-const Frames = ({ shown, ultra, downloads }) => {
+const Frames = ({ shown, basic, downloads }) => {
   const frame = (cls) => h('i', { class: 'l-frame ' + cls });
   return h(
     'div',
@@ -10,7 +10,7 @@ const Frames = ({ shown, ultra, downloads }) => {
       { class: 'l-screen' },
       frame('at-pic'),
       frame('at-play'),
-      !ultra && h('div', { class: 'l-also' }, downloads && frame('at-also'), frame('at-also')),
+      !basic && h('div', { class: 'l-also' }, downloads && frame('at-also'), frame('at-also')),
     ),
     h(
       'div',
@@ -73,7 +73,7 @@ class Episode extends Component {
   }
   // What is not needed to watch it.
   more(missing) {
-    const { e, userId, onPlay, onSave, onDone, onError } = this.props,
+    const { e, advanced, userId, onPlay, onSave, onDone, onError } = this.props,
       { info, level } = this.state,
       scenes = (info.Chapters || []).length > 1 ? scenesOf(info) : [],
       row = (key, text, act) => h('button', { key, class: 'hv', onClick: act }, text);
@@ -106,16 +106,17 @@ class Episode extends Component {
           scenes.length > 0 && row('scenes', 'Start from a scene', () => this.setState({ level: 'scenes' })),
           row('s', (e.UserData || {}).IsFavorite ? 'Remove from favourites' : 'Add to favourites', last(onSave)),
           !missing && row('p', 'Add to playlist', () => this.setState({ level: 'playlist' })),
-          row(
-            'j',
-            'Open in Jellyfin',
-            last(() => inJellyfin(e.Id)),
-          ),
+          advanced &&
+            row(
+              'j',
+              'Open in Jellyfin',
+              last(() => inJellyfin(e.Id)),
+            ),
         ];
       },
     );
   }
-  render({ e, ultra, pic, small, choices, onPlay, onClose }, { info }) {
+  render({ e, basic, pic, small, choices, onPlay, onClose }, { info }) {
     const at = (e.UserData || {}).PlaybackPositionTicks || 0,
       missing = e.LocationType === 'Virtual',
       menus = info && !missing ? choices(info).filter(Boolean) : [];
@@ -141,7 +142,7 @@ class Episode extends Component {
             h('span', null, missing ? 'Not in your library' : at ? 'Resume, ' + length(e.RunTimeTicks - at) + ' left' : 'Play episode'),
           ),
           at > 0 &&
-            !ultra &&
+            !basic &&
             h(
               'button',
               {
@@ -153,7 +154,7 @@ class Episode extends Component {
               icon('restart'),
             ),
         ),
-        !ultra &&
+        !basic &&
           info &&
           h(
             'div',

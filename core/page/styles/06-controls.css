@@ -90,10 +90,22 @@
   background: rgba(0, 0, 0, 0.35);
   user-select: text;
 }
-#lounge .adder form button {
+#lounge .pop .adder form button {
   width: auto;
   flex: none;
-  margin-left: 6px;
+  margin: 0 0 0 6px;
+}
+/* Deleting asks first. Keep it is where that was pressed, so that a second press there takes it back. On a phone, where a menu grows
+   upward, the question is above it. */
+#lounge .l-sure > :not(:first-child) {
+  animation: l-fade 0.25s;
+}
+#lounge .l-phone .l-sure {
+  display: flex;
+  flex-direction: column;
+}
+#lounge .l-phone .l-sure > :first-child {
+  order: 1;
 }
 #lounge .l-field {
   display: flex;

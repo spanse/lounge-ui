@@ -74,7 +74,7 @@
   height: 40px;
   border-radius: 20px;
 }
-#lounge .l-touch .ep > .t,
-#lounge .l-touch .ep > .s {
+#lounge .l-touch .ep .tick ~ .t,
+#lounge .l-touch .ep .tick ~ .s {
   margin-right: 46px;
 }

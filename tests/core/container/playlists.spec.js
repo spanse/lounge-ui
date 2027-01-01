@@ -129,58 +129,111 @@ test.describe('on a computer', () => {
 
   test('can be renamed and deleted, which leaves the films', async ({ lounge }) => {
     await openList(lounge);
+    // Apart from what is done to one row, and only while it is changed.
+    await expect(button(lounge, 'Whole playlist')).toHaveCount(0);
     await button(lounge, 'Edit').click();
-    await button(lounge, 'More for this playlist').click();
+    await button(lounge, 'Whole playlist').click();
     const menu = lounge.root.locator('.l-playlist .pop');
-    await menu.getByRole('button', { name: 'Rename' }).click();
     await menu.getByLabel('Name of the playlist').fill('Tonight');
     await menu.getByRole('button', { name: 'Rename' }).click();
     await expect(heading(lounge)).toHaveText('Tonight');
-    await button(lounge, 'More for this playlist').click();
-    await menu.getByRole('button', { name: 'Delete' }).click();
-    await expect(menu).toContainText('stays in your library');
+    await button(lounge, 'Whole playlist').click();
     await menu.getByRole('button', { name: 'Delete the playlist' }).click();
+    await expect(menu).toContainText('Delete "Tonight"? What is in it stays in your library.');
+    await menu.getByRole('button', { name: 'Delete it' }).click();
     // It was the only one.
     await expect(heading(lounge)).toHaveText('Everything');
     await expect(lounge.titles()).toHaveCount(4);
     await expect(lounge.row('Playlists')).toHaveCount(0);
   });
 
-  test('can be shown to everyone, or only to oneself', async ({ lounge }) => {
-    const total = lounge.root.locator('.l-total'),
-      menu = lounge.root.locator('.l-playlist .pop'),
-      note = lounge.root.locator('.note'),
-      // Someone who may not see it is told that it does not exist.
-      seen = async () => (await call('/Playlists/' + list.Id, { token: (await signIn(VIEWER)).token })).status,
-      choose = async (who) => {
-        await button(lounge, 'More for this playlist').click();
-        await menu.getByRole('button', { name: 'Who can see it' }).click();
-        await menu.getByRole('button', { name: who, exact: true }).click();
-      };
+  test('one that was deleted does not come back with what was being read meanwhile', async ({ lounge, page }) => {
+    const { find } = await library(),
+      menu = lounge.root.locator('.l-playlist .pop');
+    let answer;
+    const asked = new Promise((done) => (answer = done)),
+      had = [];
     await openList(lounge);
-    await expect(total).toContainText('Only you can see it');
-    expect(await seen()).toBe(404);
-    await button(lounge, 'More for this playlist').click();
-    await menu.getByRole('button', { name: 'Who can see it' }).click();
-    await expect(menu.getByRole('button')).toHaveText(['Back', 'Everyone on this server', 'Only you']);
-    await expect(menu.getByRole('button', { name: 'Only you' })).toHaveAttribute('aria-pressed', 'true');
-    await menu.getByRole('button', { name: 'Everyone on this server' }).click();
-    await expect(note).toHaveText('Everyone can see it now.');
-    await expect(total).toContainText('Everyone can see it');
-    expect(await seen()).toBe(200);
-    await choose('Only you');
-    await expect(note).toHaveText('Only you can see it now.');
-    expect(await seen()).toBe(404);
-    // Nothing else about it has changed.
-    expect(await kept()).toEqual(['Moss', 'Slate S01E01', 'Amber', 'Cobalt']);
+    await page.route(/\/Items\?.*IncludeItemTypes=BoxSet/i, async (route) => {
+      const response = await route.fetch();
+      had.push((await response.json()).Items.length);
+      await asked;
+      await route.fulfill({ response });
+    });
+    await change(find('Moss'), { IsFavorite: true });
+    await button(lounge, 'Edit').click();
+    await button(lounge, 'Whole playlist').click();
+    await menu.getByLabel('Name of the playlist').fill('Tonight');
+    await menu.getByRole('button', { name: 'Rename' }).click();
+    await expect.poll(() => had).toEqual([1]);
+    await button(lounge, 'Whole playlist').click();
+    await menu.getByRole('button', { name: 'Delete the playlist' }).click();
+    await menu.getByRole('button', { name: 'Delete it' }).click();
+    await expect(lounge.row('Playlists')).toHaveCount(0);
+    answer();
+    // That this is known now shows that the answer has come in.
+    await expect(lounge.row('Favourites').locator('.n')).toHaveText('1');
+    await expect(lounge.row('Playlists')).toHaveCount(0);
   });
 
-  test('say so when someone else can see them as well', async ({ lounge }) => {
-    const { token } = await signIn(ADMIN),
-      { id } = await signIn(VIEWER);
-    await must('/Playlists/' + list.Id, { token, method: 'POST', body: { Users: [{ UserId: id, CanEdit: false }] } });
-    await openList(lounge);
-    await expect(lounge.root.locator('.l-total')).toContainText('You and 1 other can see it');
+  test.describe('in Advanced', () => {
+    test.use({ choices: { view: 'Grid', mode: 'advanced' } });
+
+    test('can be shared with everyone, or made private again', async ({ lounge }) => {
+      const total = lounge.root.locator('.l-total'),
+        menu = lounge.root.locator('.l-playlist .pop'),
+        row = (name) => menu.getByRole('button', { name }),
+        // Someone who may not see it is told that it does not exist.
+        seen = async () => (await call('/Playlists/' + list.Id, { token: (await signIn(VIEWER)).token })).status;
+      await openList(lounge);
+      await expect(total).toContainText('Private');
+      expect(await seen()).toBe(404);
+      await button(lounge, 'Edit').click();
+      await button(lounge, 'Whole playlist').click();
+      await expect(menu.getByRole('heading', { name: 'Sharing' })).toBeVisible();
+      await expect(row('Private')).toHaveText('PrivateOnly you');
+      await expect(row('Private')).toHaveAttribute('aria-pressed', 'true');
+      await expect(row('Shared')).toHaveText('SharedEveryone on this server');
+      // The menu stays open and says which one it is, so that a mistake is taken back in the same place.
+      await row('Shared').click();
+      await expect(row('Shared')).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(seen).toBe(200);
+      await row('Private').click();
+      await expect.poll(seen).toBe(404);
+      await row('Shared').click();
+      await expect.poll(seen).toBe(200);
+      await lounge.page.keyboard.press('Escape');
+      await button(lounge, 'Done').click();
+      await expect(total).toContainText('Shared with everyone');
+      // Nothing else about it has changed.
+      expect(await kept()).toEqual(['Moss', 'Slate S01E01', 'Amber', 'Cobalt']);
+    });
+
+    test('a change that the server refuses is taken back', async ({ lounge, page }) => {
+      await page.route('**/Playlists/' + list.Id, (route) =>
+        route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 500, body: '' }),
+      );
+      await openList(lounge);
+      await button(lounge, 'Edit').click();
+      await button(lounge, 'Whole playlist').click();
+      const menu = lounge.root.locator('.l-playlist .pop');
+      await menu.getByRole('button', { name: 'Shared' }).click();
+      await expect(lounge.root.locator('.note')).toHaveText('Could not save that change.');
+      await expect(menu.getByRole('button', { name: 'Private' })).toHaveAttribute('aria-pressed', 'true');
+      // That it was told is what is tested here.
+      lounge.errors.length = 0;
+    });
+
+    test('say so when they are shared with someone by name, which other apps can do', async ({ lounge }) => {
+      const { token } = await signIn(ADMIN),
+        { id } = await signIn(VIEWER);
+      await must('/Playlists/' + list.Id, { token, method: 'POST', body: { Users: [{ UserId: id, CanEdit: false }] } });
+      await openList(lounge);
+      await expect(lounge.root.locator('.l-total')).toContainText('Shared with 1 other');
+      await button(lounge, 'Edit').click();
+      await button(lounge, 'Whole playlist').click();
+      await expect(lounge.root.locator('.l-playlist .pop').getByRole('button', { name: 'Private' })).toHaveText('PrivateYou and 1 other');
+    });
   });
 
   test('show up as soon as the first one is made', async ({ lounge }) => {
@@ -198,19 +251,18 @@ test.describe('on a computer', () => {
     await expect(lounge.row('Playlists')).toBeVisible();
   });
 
-  test.describe('in Ultra Simple', () => {
-    test.use({ choices: { view: 'Grid', ultra: true } });
+  test.describe('in Ultra Basic', () => {
+    test.use({ choices: { view: 'Grid', mode: 'basic' } });
     test('can only be opened and played', async ({ lounge }) => {
       await openList(lounge);
       await expect(lounge.root.locator('.l-playlist-top button')).toHaveText(['Play all']);
-      await expect(lounge.root.locator('.l-total')).not.toContainText('can see it');
       await expect(lounge.root.locator('.l-item').first().getByRole('button')).toHaveText(['Play', 'Open']);
     });
   });
 });
 
 test.describe('for someone it was shared with only to watch', () => {
-  test.use({ storageState: signedIn(VIEWER), choices: { view: 'Grid' } });
+  test.use({ storageState: signedIn(VIEWER), choices: { view: 'Grid', mode: 'advanced' } });
   test('cannot be changed', async ({ lounge }) => {
     const { token } = await signIn(ADMIN),
       { id } = await signIn(VIEWER);
@@ -220,7 +272,7 @@ test.describe('for someone it was shared with only to watch', () => {
     await openList(lounge);
     await expect(button(lounge, 'Shuffle')).toBeVisible();
     await expect(button(lounge, 'Edit')).toHaveCount(0);
-    await expect(lounge.root.locator('.l-total')).not.toContainText('can see it');
+    await expect(lounge.root.locator('.l-total')).not.toContainText(/Shared|Private/);
   });
 });
 

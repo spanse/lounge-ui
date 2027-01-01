@@ -63,7 +63,7 @@
 #lounge .l-tray {
   --lid: 96px;
 }
-@media (max-width: 1480px) {
+@media (max-width: 1530px) {
   #lounge .l-tray {
     --lid: 80px;
   }

@@ -1,4 +1,4 @@
-// All of a season at once. On the page of a series: choosing the one that is shown, and what can be done with it.
+// All of a season at once. On the page of a series: choosing the one that is shown, and marking any of them as watched.
 // How far it has got, for the list of seasons.
 const reached = ({ UserData: u, LocationType }) => {
   if (!u || u.UnplayedItemCount === undefined || LocationType === 'Virtual') return '';
@@ -28,103 +28,38 @@ const fewAtOnce = async (list, act) => {
   if (failed) throw failed.reason;
 };
 
-class Seasons extends Component {
-  constructor() {
-    super();
-    this.state = { level: null };
-  }
-  // What is done to every episode in it. was: how they were before that was last done here.
-  marks(season, was, act) {
-    const { onMark, onPutBack } = this.props,
-      u = season.UserData || {},
-      row = (text, does) => h('button', { key: text, class: 'hv', onClick: act(does) }, text);
-    return [
-      !u.Played && row('Mark as watched', () => onMark(season, true)),
-      (u.Played || u.PlayedPercentage > 0) && row('Mark as not watched', () => onMark(season, false)),
-      was && was.lost && row('Put back as it was', () => onPutBack(season)),
-    ];
-  }
-  more(season) {
-    const { t, eps, was, userId, downloads, onShuffle, onLists, say, onError } = this.props,
-      { level } = this.state,
-      here = (eps || []).filter((e) => e.LocationType !== 'Virtual'),
-      row = (text, act, off) => h('button', { key: text, class: 'hv', disabled: off, onClick: act }, text);
-    return h(
-      Menu,
-      { key: 'more', name: 'More for this season', cls: 'round', label: icon('more'), onOpen: () => this.setState({ level: null }) },
-      (shut) => {
-        const last = (act) => () => {
-            shut();
-            act();
-          },
-          back = h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ level: null }) }, 'Back');
-        if (level === 'playlist')
-          return [
-            back,
-            h(AddTo, {
-              key: 'to',
-              what: 'playlist',
-              t: { id: here.map((e) => e.Id).join() },
-              userId,
-              onError,
-              onDone: (text) => {
-                shut();
-                say(text);
-                onLists();
-              },
-            }),
-          ];
-        if (level === 'saving') return [back, h(Downloads, { key: 'files', t, season: season.Id, userId, onError, onDone: shut })];
-        // What needs its episodes is dimmed while there are none, as they may still be on their way.
-        return [
-          this.marks(season, was[season.Id], last),
-          row(
-            'Shuffle',
-            last(() => onShuffle(season)),
-            here.length < 2,
-          ),
-          row('Add to playlist', () => this.setState({ level: 'playlist' }), !here.length),
-          downloads && row('Download', () => this.setState({ level: 'saving' }), !here.length),
-          row(
-            'Open in Jellyfin',
-            last(() => inJellyfin(season.Id)),
-          ),
-        ];
-      },
-    );
-  }
-  // The other version: a tick beside every season in the list. Pressed again, it puts back what was there.
-  tick(season) {
-    const { was, onMark, onPutBack } = this.props,
-      on = !!(season.UserData || {}).Played,
-      name = (on ? 'Mark as not watched: ' : 'Mark as watched: ') + season.Name;
+// The list of seasons, with a tick beside each for every episode in it. It stays open, so that several can be marked in a row.
+const Seasons = ({ seasons, season, was, basic, onPick, onMark, onPutBack }) => {
+  // Pressed again, it puts back what was there. was: how the episodes were before that was done here.
+  const tick = (x) => {
+    const on = !!(x.UserData || {}).Played,
+      past = was[x.Id];
     return h(
       'button',
       {
         class: 'tick' + (on ? ' on' : ''),
         'aria-pressed': String(on),
-        'aria-label': name,
-        title: on ? 'Watched' : 'Mark as watched',
-        onClick: () => (was[season.Id] ? onPutBack(season) : onMark(season, !on)),
+        'aria-label': (past ? 'Put back as it was: ' : on ? 'Mark as not watched: ' : 'Mark as watched: ') + x.Name,
+        title: past ? 'Put back as it was' : on ? 'Watched' : 'Mark as watched',
+        onClick: () => (past ? onPutBack(x) : onMark(x, !on)),
       },
       icon('check', 18),
     );
-  }
-  render({ seasons, season, ultra, onPick }) {
-    const ticks = !ultra && trial.of('season') === 'ticks',
-      now = seasons.find((x) => x.Id === season);
-    return h(
-      'div',
-      { class: 'l-season' },
-      h(Field, {
-        name: 'Season',
-        pic: 'series',
-        strong: true,
-        value: season,
-        options: seasons.map((x) => ({ v: x.Id, t: x.Name, about: !ultra && reached(x), beside: ticks && this.tick(x) })),
-        onPick,
-      }),
-      !ultra && !ticks && now && this.more(now),
-    );
-  }
-}
+  };
+  return h(
+    'div',
+    { class: 'l-season' },
+    h(Field, {
+      name: 'Season',
+      pic: 'series',
+      strong: true,
+      value: season,
+      options: seasons.map((x) => ({
+        v: x.Id,
+        t: x.Name,
+        ...(basic ? {} : { about: reached(x), beside: x.LocationType !== 'Virtual' && tick(x) }),
+      })),
+      onPick,
+    }),
+  );
+};

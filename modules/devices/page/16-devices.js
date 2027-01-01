@@ -41,19 +41,34 @@ const remote = {
     remote.at = s ? { id: s.Id, device: s.DeviceId, name: s.DeviceName, user: api().getCurrentUserId(), once: once && 'next' } : null;
     remote.now = remote.goal = null;
     remote.held = remote.missed = 0;
-    if (s) sessionStorage.setItem(REMOTE, JSON.stringify(remote.at));
-    else sessionStorage.removeItem(REMOTE);
+    remote.note();
     remote.status = 'off';
     if (s) remote.hear(s);
     else remote.say();
     remote.look();
   },
-  // The page was loaded again.
-  wake() {
+  // Whether everything goes there, and not only one film.
+  always: () => !!remote.at && !remote.at.once,
+  // For when the page is loaded again.
+  note() {
+    if (remote.at) sessionStorage.setItem(REMOTE, JSON.stringify(remote.at));
+    else sessionStorage.removeItem(REMOTE);
+  },
+  // It goes on with what it plays, and nothing else is played there.
+  last() {
+    if (remote.status === 'off') {
+      remote.choose(null);
+      return;
+    }
+    remote.at.once = 'now';
+    remote.note();
+  },
+  // The page was loaded again. brief: a device only stays for what it plays now.
+  wake(brief) {
     remote.at = null;
     try {
       const was = JSON.parse(sessionStorage.getItem(REMOTE));
-      if (was && was.user === api().getCurrentUserId()) remote.at = { ...was, once: was.once && 'now' };
+      if (was && was.user === api().getCurrentUserId()) remote.at = { ...was, once: (brief || was.once) && 'now' };
     } catch (e) {
       console.warn('Lounge could not read which device it played on.', e);
     }
@@ -315,24 +330,38 @@ const castOpen = () => {
 extend(
   App,
   class {
-    // The device that Play goes to, if it is another one. Ultra Simple does not have that.
+    // The device that Play goes to, if it is another one.
     there() {
-      return this.state && !this.state.ultra && remote.at && remote.at.once !== 'now' ? remote.at : null;
+      return remote.at && remote.at.once !== 'now' ? remote.at : null;
     }
     // Whether the bar at the bottom is for the other device.
     afar() {
-      return !!this.state && !this.state.ultra && !!remote.at && remote.status !== 'off';
+      return !!remote.at && remote.status !== 'off';
+    }
+    // Only Advanced has a device for everything, and groups. What already plays there goes on, and keeps its bar at the bottom.
+    letGo() {
+      const { group } = together;
+      if (remote.always()) {
+        remote.last();
+        this.say('What you play now starts on this device. Devices is only in Advanced.');
+      }
+      if (group)
+        together.leave().then(
+          () => this.say('You left ' + group.name + '. Together is only in Advanced.'),
+          (e) => this.say('Could not leave the group.', e),
+        );
     }
     // Where Play starts it, if that is not only here.
     whither() {
       const { group } = together;
       return this.there() ? 'On ' + remote.at.name : group && group.people.length > 1 ? 'For ' + together.said() : '';
     }
-    // once: only what is played next.
+    // once: only what is played next. When a device was already chosen for everything, this one takes its place for everything.
     goThere(s, once) {
+      const only = once && !remote.always();
       if (s && together.group) together.leave();
-      remote.choose(s, once);
-      if (!once) this.say(s ? 'What you play now starts on ' + s.DeviceName + '.' : 'What you play now starts on this device.');
+      remote.choose(s, only);
+      if (!only) this.say(s ? 'What you play now starts on ' + s.DeviceName + '.' : 'What you play now starts on this device.');
     }
     // Nothing here has to make room for the film, so the page stays as it is, and the bar at the bottom says what happens.
     async startThere(getItem, name) {
@@ -405,8 +434,8 @@ extend(
         all && b('Next', 'next', remote.next, wait || !more),
       ];
     }
-    // Audio and subtitles of what plays there, and taking it over.
-    farMore(shut) {
+    // Audio and subtitles of what plays there.
+    farTracks(shut) {
       const { NowPlayingItem: item, PlayState: state = {} } = remote.now || {},
         of = (type) => ((item && item.MediaStreams) || []).filter((x) => x.Type === type),
         row = (key, text, on, act) =>
@@ -434,7 +463,6 @@ extend(
         audio = of('Audio'),
         subs = of('Subtitle');
       return [
-        row('here', 'Continue on this device', undefined, () => this.fetchHere()),
         subs.length > 0 &&
           remote.can('SetSubtitleStreamIndex') &&
           tracks('Subtitle', 'Subtitles', state.SubtitleStreamIndex === undefined ? -1 : state.SubtitleStreamIndex, [
@@ -442,7 +470,7 @@ extend(
             ...subs,
           ]),
         audio.length > 1 && remote.can('SetAudioStreamIndex') && tracks('Audio', 'Audio', state.AudioStreamIndex, audio),
-      ];
+      ].filter(Boolean);
     }
     // The bar at the bottom, for as long as something plays there.
     farDeck() {
@@ -472,7 +500,20 @@ extend(
             along,
             h('div', { key: 'b', class: 'l-buttons' }, this.farButtons(true)),
             loud,
-            this.farMore(shut),
+            h(
+              'button',
+              {
+                key: 'here',
+                class: 'hv',
+                disabled: status === 'wait',
+                onClick: () => {
+                  shut();
+                  this.fetchHere();
+                },
+              },
+              'Continue on this device',
+            ),
+            this.farTracks(shut),
             h('button', { key: 's', class: 'hv', onClick: remote.stop }, 'Stop'),
             h('button', { key: 'done', class: 'l-done', onClick: shut }, 'Done'),
           ]),
@@ -485,43 +526,28 @@ extend(
         h('div', { class: 'l-buttons' }, this.farButtons(true)),
         along,
         loud,
-        h(Menu, { name: 'More for what plays on ' + at.name, cls: 'round', label: icon('more'), up: true, tall: true }, (shut) =>
-          this.farMore(shut),
+        h(
+          Menu,
+          { name: 'Subtitles and audio', cls: 'round', label: icon('subs', 24), up: true, tall: true, off: !this.farTracks().length },
+          (shut) => this.farTracks(shut),
+        ),
+        h(
+          'button',
+          {
+            class: 'round second hv',
+            'aria-label': 'Continue on this device',
+            title: 'Continue on this device',
+            disabled: status === 'wait',
+            onClick: () => this.fetchHere(),
+          },
+          icon('laptop', 24),
         ),
         h('button', { class: 'round second hv', 'aria-label': 'Stop ' + at.name, title: 'Stop', onClick: remote.stop }, icon('stop', 24)),
       );
     }
-    // The same beside Play, for what Play would start.
-    besidePlay(play) {
-      const s = this.state;
-      return h(
-        Menu,
-        {
-          key: 'way',
-          name: 'Play on another device, or together',
-          cls: 'round' + (together.group ? ' on' : ''),
-          label: icon(together.group ? 'together' : 'cast'),
-          tall: true,
-        },
-        (shut) => [
-          h('h3', { key: 'd' }, 'Play on'),
-          h(Devices, {
-            key: 'devices',
-            shut,
-            away: true,
-            onChoose: (d) => {
-              this.goThere(d, true);
-              play();
-            },
-          }),
-          s.groups !== 'None' && h('h3', { key: 't' }, 'Watch together'),
-          s.groups !== 'None' && h(Groups, { key: 'groups', brief: true, shut, may: s.groups, say: (m, e) => this.say(m, e) }),
-        ],
-      );
-    }
     // The two buttons for it, at the foot of the menu.
     ways(s) {
-      if (s.ultra || !s.data) return null;
+      if (s.mode !== 'advanced' || !s.data) return null;
       const cast = !remote.at && castTo(),
         way = (key, name, pic, text, on, body) =>
           h(Menu, { key, name, cls: 'l-way' + (on ? ' on' : ''), up: true, tall: true, label: [icon(pic), h('span', null, text)] }, body);

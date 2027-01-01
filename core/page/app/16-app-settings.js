@@ -73,7 +73,7 @@ const heading = (name) =>
 
 // What Accessible Defaults sets: all of the settings under Accessibility and nothing else. Half a second is what Windows takes
 // for a double click. Animations stay on, because they show where things go.
-const EASY = { ultra: true, single: true, wait: 500, clutter: 1, motion: 'Full' };
+const EASY = { mode: 'basic', single: true, wait: 500, clutter: 1, motion: 'Full' };
 
 // The last panel of the page. When something at its end goes away it keeps the height that is in sight, because a browser scrolls a
 // page that gets shorter.
@@ -112,14 +112,13 @@ extend(
           'div',
           { class: 'scroll tuning', key: 'tuning' },
           phone && h('div', { class: 'l-alone', key: 'badge' }, this.badge()),
-          !guest && this.trialSettings(),
           admin && folk && folk.length > 1 && h('div', { class: 'list glass', key: 'whose' }, this.whose()),
           h(
             'div',
             { class: 'list glass', key: 'accessibility', role: 'region', 'aria-label': 'Accessibility' },
             heading('Accessibility'),
             this.easySettings(),
-            this.ultraSettings(),
+            this.modeSettings(),
             this.clickSettings(),
             this.spacingSettings(),
             this.motionSettings(),
@@ -177,7 +176,7 @@ extend(
           h(
             'p',
             null,
-            'Turns on Ultra Simple, ignores a second click for 0.5 seconds, adds space, and shows full animations. Look & Feel stays as it is.',
+            'Sets Ultra Basic, ignores a second click for 0.5 seconds, adds space, and shows full animations. Look & Feel stays as it is.',
           ),
         ),
       );
@@ -188,11 +187,20 @@ extend(
       clips.prepare();
       this.setState({ ...now, uneased });
     }
-    ultraSettings() {
+    modeSettings() {
       return setting(
-        'Ultra Simple',
-        'Only what is needed to find something and play it. No libraries, genres, sorting or details, and fewer buttons beside Play.',
-        onOff('Ultra Simple', this.state.ultra, (ultra) => this.setState({ ultra })),
+        'Mode',
+        'How much of Lounge is shown. Each mode has everything of the one before it.',
+        choices(
+          'Mode',
+          [
+            ['basic', 'Ultra Basic', 'Only what is needed to find something and play it.'],
+            ['normal', 'Normal', 'Adds libraries, genres, sorting, scenes, playing on a TV, and ticks for what was watched.'],
+            ['advanced', 'Advanced', 'Adds the filter, Devices and Together in the menu, and more for collections and playlists.'],
+          ],
+          this.state.mode,
+          (mode) => this.setState({ mode }),
+        ),
       );
     }
     // Whether this device, or for someone else their last connected one, can show moving backgrounds. It is at the top of the page

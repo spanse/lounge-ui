@@ -5,13 +5,10 @@ import { change, data, library } from '../../support/library.js';
 import { expect, test, withBar } from '../../support/page.js';
 
 test.use({ choices: { view: 'Grid' } });
-const more = (lounge) => lounge.root.getByRole('button', { name: 'More for this season' });
 const season = (lounge) => lounge.root.locator('.l-season .pick');
 const menu = (lounge) => lounge.root.locator('.l-season .pop, .l-sheet .pop');
-const press = async (lounge, name) => {
-  await more(lounge).click();
-  await menu(lounge).getByRole('button', { name, exact: true }).click();
-};
+const row = (lounge) => menu(lounge).locator('.l-with button').first();
+const tick = (lounge) => menu(lounge).locator('.tick');
 const says = (lounge) => lounge.root.locator('.rail .ep .s');
 const states = async () => {
   const { episodes } = await library();
@@ -39,7 +36,7 @@ test.afterEach(async () => {
   for (const { id } of await playlists()) await must('/Items/' + id, { token, method: 'DELETE' });
 });
 
-test('a season is marked as watched, and put back exactly as it was', async ({ lounge }) => {
+test('a season is ticked in the list, which stays open, and a second press puts it back exactly as it was', async ({ lounge }) => {
   const { episodes } = await library();
   await change(episodes[0], { Played: true, PlayCount: 3, LastPlayedDate: '2026-02-03T04:05:06Z' });
   await change(episodes[1], { PlaybackPositionTicks: 2e7, PlayCount: 1, LastPlayedDate: '2026-02-04T04:05:06Z' });
@@ -48,26 +45,25 @@ test('a season is marked as watched, and put back exactly as it was', async ({ l
   await lounge.openTitle('Slate');
   await expect(says(lounge)).toHaveText(['Watched', /left$/]);
   await season(lounge).click();
-  await expect(menu(lounge).getByRole('button')).toHaveText(['Season 11 left']);
-  await lounge.page.keyboard.press('Escape');
+  await expect(row(lounge)).toHaveText('Season 11 left');
+  await expect(tick(lounge)).toHaveAttribute('aria-pressed', 'false');
 
-  await press(lounge, 'Mark as watched');
+  await tick(lounge).click();
+  await expect(row(lounge)).toHaveText('Season 1Watched');
+  await expect(tick(lounge)).toHaveAttribute('aria-pressed', 'true');
   await expect(says(lounge)).toHaveText(['Watched', 'Watched']);
   await expect.poll(async () => (await states()).map((e) => e.Played)).toEqual([true, true]);
-  await season(lounge).click();
-  await expect(menu(lounge).getByRole('button')).toHaveText(['Season 1Watched']);
-  await lounge.page.keyboard.press('Escape');
 
-  await press(lounge, 'Put back as it was');
+  // Pressed by mistake: what was watched before stays watched, and the other goes on where it was stopped.
+  await expect(tick(lounge)).toHaveAccessibleName('Put back as it was: Season 1');
+  await tick(lounge).click();
+  await expect(row(lounge)).toHaveText('Season 11 left');
   await expect(says(lounge)).toHaveText(['Watched', /left$/]);
   await expect.poll(states).toEqual(before);
-  // Once is enough.
-  await more(lounge).click();
-  await expect(menu(lounge).getByRole('button', { name: 'Mark as watched', exact: true })).toBeVisible();
-  await expect(menu(lounge).getByRole('button', { name: 'Put back as it was' })).toHaveCount(0);
+  await expect(tick(lounge)).toHaveAccessibleName('Mark as watched: Season 1');
 });
 
-test('a season is marked as not watched, and the row of episodes stays where it is', async ({ lounge, page }) => {
+test('a watched season is marked as not watched, and the row of episodes stays where it is', async ({ lounge, page }) => {
   const { episodes } = await library();
   for (const e of episodes) await change(e, { Played: true });
   // So that there is something to move.
@@ -78,7 +74,9 @@ test('a season is marked as not watched, and the row of episodes stays where it 
   const rail = lounge.root.locator('.rail');
   await rail.evaluate((r) => (r.style.paddingRight = '900px'));
   await rail.evaluate((r) => (r.scrollLeft = 130));
-  await press(lounge, 'Mark as not watched');
+  await season(lounge).click();
+  await expect(tick(lounge)).toHaveAccessibleName('Mark as not watched: Season 1');
+  await tick(lounge).click();
   await expect.poll(async () => (await states()).map((e) => e.Played)).toEqual([false, false]);
   await expect(says(lounge)).not.toHaveText(['Watched', 'Watched']);
   await expect(lounge.root.locator('.title .acts .play').first()).toHaveText('Play');
@@ -91,68 +89,33 @@ test('a mark that the server refuses is taken back', async ({ lounge, page }) =>
   await lounge.openTitle('Slate');
   await expect(says(lounge)).toHaveCount(2);
   const was = await says(lounge).allTextContents();
-  await press(lounge, 'Mark as watched');
+  await season(lounge).click();
+  await tick(lounge).click();
   await expect(lounge.root.locator('.note')).toHaveText('Could not save that change.');
   await expect(says(lounge)).toHaveText(was);
-  await more(lounge).click();
-  await expect(menu(lounge).getByRole('button', { name: 'Put back as it was' })).toHaveCount(0);
+  await expect(tick(lounge)).toHaveAttribute('aria-pressed', 'false');
+  await expect(tick(lounge)).toHaveAccessibleName('Mark as watched: Season 1');
   // That it was told is what is tested here.
   lounge.errors.length = 0;
 });
 
-test('a season is added to a new playlist, in its order and for nobody else', async ({ lounge }) => {
+test('each episode has a tick of its own, beside its name', async ({ lounge }) => {
+  const { find } = await library(),
+    second = lounge.root.locator('.rail .ep').nth(1);
   await lounge.open();
   await lounge.openTitle('Slate');
-  await expect(says(lounge)).toHaveCount(2);
-  await press(lounge, 'Add to playlist');
-  await menu(lounge).getByLabel('New playlist').fill('Weekend');
-  await menu(lounge).getByRole('button', { name: 'Create' }).click();
-  await expect(lounge.root.locator('.note')).toHaveText('Added to Weekend.');
-  expect(await playlists()).toMatchObject([{ name: 'Weekend', open: false, items: ['Slate S01E01', 'Slate S01E02'] }]);
-  await expect(lounge.row('Playlists').locator('.n')).toHaveText('1');
-});
-
-test('a season is shuffled and downloaded on its own', async ({ lounge, page }) => {
-  const { token, user, find } = await library(),
-    { Items } = await must(`/Shows/${find('Slate').SeriesId || find('Slate').Id}/Seasons?userId=${user}`, { token }).catch(() => ({}));
-  const files = [];
-  page.on('download', (file) => files.push(file.suggestedFilename()));
-  await lounge.open();
-  await lounge.openTitle('Slate');
-  await expect(says(lounge)).toHaveCount(2);
-  await press(lounge, 'Download');
-  const row = menu(lounge).getByRole('button', { name: /^Season 1: 2 episodes/ });
-  await expect(menu(lounge).getByRole('button')).toHaveCount(2);
-  await row.click();
-  await expect.poll(() => files.sort()).toEqual(['Slate S01E01.webm', 'Slate S01E02.webm']);
-  const sent = page.waitForRequest((r) => /\/Sessions\/\w+\/Playing\?/.test(r.url()));
-  await press(lounge, 'Shuffle');
-  const asked = Object.fromEntries([...new URL((await sent).url()).searchParams].map(([k, v]) => [k.toLowerCase(), v]));
-  expect(asked).toMatchObject({ playcommand: 'PlayShuffle', itemids: Items[0].Id });
-  await expect(page.locator('.videoPlayerContainer video')).toBeAttached({ timeout: 30000 });
-});
-
-test('nothing in the menu of a season moves when its episodes come in', async ({ lounge, page }) => {
-  let answer;
-  const asked = new Promise((done) => (answer = done));
-  await page.route(/\/Shows\/\w+\/Episodes\?/, async (route) => {
-    await asked;
-    await route.continue();
-  });
-  await lounge.open();
-  await lounge.openTitle('Slate');
-  await more(lounge).click();
-  const buttons = menu(lounge).getByRole('button'),
-    names = ['Mark as watched', 'Shuffle', 'Add to playlist', 'Download', 'Open in Jellyfin'],
-    places = async () => Promise.all((await buttons.all()).map((b) => b.boundingBox()));
-  await expect(buttons).toHaveText(names);
-  // Settled, as it opens with a movement.
-  await expect.poll(async () => JSON.stringify(await places()) === JSON.stringify(await places())).toBe(true);
-  const before = await places();
-  for (const name of names.slice(1, 4)) await expect(buttons.filter({ hasText: name })).toBeDisabled();
-  answer();
-  for (const name of names) await expect(buttons.filter({ hasText: name })).toBeEnabled();
-  expect(await places()).toEqual(before);
+  await expect(second).toContainText('Slate S01E02');
+  await second.locator('.tick').click();
+  await expect(second.locator('.tick')).toHaveAttribute('aria-pressed', 'true');
+  await expect(says(lounge).nth(1)).toHaveText('Watched');
+  await expect.poll(async () => (await data(find('Slate S01E02'))).Played).toBe(true);
+  // The season counts along.
+  await season(lounge).click();
+  await expect(row(lounge)).toHaveText('Season 11 left');
+  await lounge.page.keyboard.press('Escape');
+  await second.locator('.tick').click();
+  await expect.poll(async () => (await data(find('Slate S01E02'))).Played).toBe(false);
+  expect((await data(find('Slate S01E01'))).Played).toBe(false);
 });
 
 test('an episode becomes a favourite, and is listed with the others at once', async ({ lounge }) => {
@@ -196,39 +159,14 @@ test('an episode is added to a playlist', async ({ lounge }) => {
   expect((await playlists())[0].items).toEqual(['Moss (2022)', 'Slate S01E02']);
 });
 
-test.describe('with ticks in the list of seasons', () => {
-  test('a season is ticked there, and the list stays open', async ({ lounge, page }) => {
-    await page.addInitScript(() => localStorage.setItem('lounge-trial', JSON.stringify({ season: 'ticks' })));
-    const { episodes } = await library();
-    await change(episodes[0], { Played: true });
-    const before = await states();
-    await lounge.open();
-    await lounge.openTitle('Slate');
-    await expect(more(lounge)).toHaveCount(0);
-    await season(lounge).click();
-    const tick = menu(lounge).locator('.tick'),
-      row = menu(lounge).locator('.l-said');
-    await expect(row).toHaveText('Season 11 left');
-    await expect(tick).toHaveAccessibleName('Mark as watched: Season 1');
-    await tick.click();
-    await expect(row).toHaveText('Season 1Watched');
-    await expect(tick).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => (await states()).map((e) => e.Played)).toEqual([true, true]);
-    // Pressed by mistake: a second press takes it back, and what was watched before stays watched.
-    await tick.click();
-    await expect(row).toHaveText('Season 11 left');
-    await expect.poll(states).toEqual(before);
-  });
-});
-
 // Next to the tabs of a series there is its season, so that row is the first to become too full.
 test('nothing in the row of a series lies over anything else, however wide the window is', async ({ lounge, page }) => {
   await lounge.open();
   await lounge.openTitle('Slate');
   await withBar(page);
   await lounge.root.locator('.tabs').getByRole('button', { name: 'More...' }).click();
-  const all = lounge.root.locator('.title .tabs').locator('.l-tab, .l-open, .pick, .round');
-  await expect(all).toHaveCount(8);
+  const all = lounge.root.locator('.title .tabs').locator('.l-tab, .l-open, .pick');
+  await expect(all).toHaveCount(7);
   const crowded = () =>
     all.evaluateAll((buttons) => {
       const edge = document.querySelector('#lounge .title .panel').getBoundingClientRect().right,
@@ -251,38 +189,33 @@ test('nothing in the row of a series lies over anything else, however wide the w
         ].filter(Boolean);
       });
     });
-  for (const width of [1010, 1024, 1110, 1111, 1200, 1279, 1280, 1340, 1341, 1366, 1420, 1421, 1541, 1600, 1640, 1641, 1799, 1800, 1920]) {
+  const widths = [
+    1010, 1024, 1110, 1111, 1200, 1240, 1241, 1279, 1280, 1290, 1291, 1340, 1341, 1366, 1400, 1401, 1420, 1421, 1530, 1531, 1541, 1600,
+    1620, 1621, 1640, 1641, 1799, 1800, 1920,
+  ];
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
     expect(await crowded(), 'in a window of ' + width).toEqual([]);
   }
-});
-
-test.describe('in Ultra Simple', () => {
-  test.use({ choices: { view: 'Grid', ultra: true } });
-  test('there is only the choice of a season', async ({ lounge }) => {
-    await lounge.open();
-    await lounge.openTitle('Slate');
-    await expect(lounge.root.locator('.l-season').getByRole('button')).toHaveCount(1);
-    await season(lounge).click();
-    await expect(menu(lounge).getByRole('button')).toHaveText(['Season 1']);
-  });
 });
 
 test.describe('on a phone', () => {
   const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
   test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
 
-  test('both are beside each other, and what can be done comes up from the bottom', async ({ lounge }) => {
+  test('the seasons come up from the bottom with their ticks, and nothing is wider than the screen', async ({ lounge }) => {
     await lounge.open();
     await lounge.openTitle('Slate');
     await expect(says(lounge)).toHaveCount(2);
-    const [a, b] = [await season(lounge).boundingBox(), await more(lounge).boundingBox()];
-    expect(a.x).toBeGreaterThan(0);
-    expect(b.x).toBeGreaterThan(a.x + a.width);
-    expect(b.x + b.width).toBeLessThan(viewport.width);
-    // Nothing makes the page wider than the screen.
     expect(await lounge.root.locator('.title').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    await press(lounge, 'Mark as watched');
+    await season(lounge).tap();
+    await expect(row(lounge)).toHaveText('Season 12 episodes');
+    const [a, b] = [await row(lounge).boundingBox(), await tick(lounge).boundingBox()];
+    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+    expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(40);
+    await tick(lounge).tap();
+    await expect(row(lounge)).toHaveText('Season 1Watched');
     await expect(says(lounge)).toHaveText(['Watched', 'Watched']);
   });
 });

@@ -326,11 +326,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  margin-right: 0;
   white-space: normal;
-}
-#lounge .l-starts .ep > .s {
-  margin-right: 0;
 }
 #lounge .ep canvas {
   width: 100%;

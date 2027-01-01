@@ -89,6 +89,7 @@ class App extends Component {
     this.zapping = {}; // where the program guide was left
     this.dialling = { own: {}, web: {} }; // the same for the two pages of the radio
     this.tunes = new Map(); // the pages of music that were read
+    this.dropped = []; // what was deleted here since the library was last read
     this.guide = createRef();
     this.dial = createRef();
     this.motionless = !tank; // known before the state is
@@ -191,7 +192,7 @@ class App extends Component {
     this.daily.ask();
     this.load();
     this.readLinks();
-    remote.wake();
+    remote.wake(this.state.mode !== 'advanced');
     this.measure();
     this.connected();
   }
@@ -236,6 +237,8 @@ class App extends Component {
     if (s.soon && !this.shifting) this.setState((x) => (x.soon ? { ...x.soon.to, sel: x.open ? x.sel : x.soon.to.sel, soon: null } : null));
     this.leaf();
     if (KEPT.some((k) => prev[k] !== s[k])) this.keep(prev);
+    // Only an own change of mode counts, not those of someone else whose settings are looked at.
+    if (prev.mode === 'advanced' && s.mode !== prev.mode && !s.guest && !prev.guest) this.letGo();
     // Leaving the settings also leaves the other person.
     if (s.guest && !s.prefs && !s.changing) this.become(null);
     if (prev.q !== s.q) {
@@ -327,7 +330,8 @@ class App extends Component {
           key: 'title',
           t: open,
           phone: s.phone,
-          ultra: s.ultra,
+          basic: s.mode === 'basic',
+          advanced: s.mode === 'advanced',
           stamp: s.stamp,
           titles: s.data.titles,
           userId,
@@ -340,7 +344,7 @@ class App extends Component {
           curate: s.curate,
           downloads: s.downloads,
           whither: this.whither(),
-          way: trial.of('devices') === 'title' && !s.ultra ? (play) => this.besidePlay(play) : null,
+          onDevice: (device) => this.goThere(device, true),
           inSet: s.only && s.only.set && !s.only.set.playlist && s.only.set,
           onChanged: () => this.recount(open),
           onLoved: (e) => this.love(open, e),
@@ -349,8 +353,7 @@ class App extends Component {
           onLists: () => this.refresh(),
           onLeaveSet: (t) => this.filter({ only: { ...s.only, ids: s.only.ids.filter((id) => id !== t.id) } }),
           onGone: (t) => {
-            s.data.titles.delete(t.id);
-            this.touch();
+            this.drop(t.id);
             this.filter({}, true);
             this.setState({ open: null });
             this.say(t.t + ' was deleted.');

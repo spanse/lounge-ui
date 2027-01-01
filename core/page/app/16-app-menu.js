@@ -29,12 +29,11 @@ extend(
           s.stations,
           s.prefs,
           s.phone,
-          s.ultra,
+          s.mode,
           s.links,
           s.far,
           s.near,
           s.groups,
-          s.tried,
         ];
       if (!this.menu || now.some((v, n) => v !== this.menu.now[n])) this.menu = { now, drawn: this.drawSide() };
       // Back has its place at the top whatever page this is, and is lit when there is something to go back from.
@@ -64,6 +63,7 @@ extend(
     }
     drawSide() {
       const s = this.chosen(),
+        basic = s.mode === 'basic',
         every = s.data ? Array.from(s.data.titles.values()) : [],
         all = every.filter((t) => this.within(t, s)),
         quiet = s.q || s.curator || s.guide || s.radio || s.music || s.prefs || (s.only && !s.only.set);
@@ -93,8 +93,8 @@ extend(
           t.genres.forEach((g) => genres.set(g, (genres.get(g) || 0) + 1));
       });
       const { libs, others } = s.data || { libs: [], others: [] },
-        // Ultra Simple has those only for someone who has nothing else.
-        away = s.ultra && s.data ? elsewhere(s.data) : others;
+        // Ultra Basic has those only for someone who has nothing else.
+        away = basic && s.data ? elsewhere(s.data) : others;
       return [
         !s.phone &&
           h(
@@ -115,9 +115,8 @@ extend(
                 onInput: (e) => this.filter({ q: e.target.value }),
               }),
             ),
-            !s.ultra && trial.of('filter') === 'beside' && this.filterButton(s),
+            s.mode === 'advanced' && this.filterButton(s),
           ),
-        !s.phone && !s.ultra && trial.of('filter') === 'under' && this.filterPair(s),
         h(
           'div',
           { class: 'menu', ref: this.menuBox },
@@ -136,7 +135,7 @@ extend(
             (s.stations !== 'library' || s.data.music.length > 0) && this.radioRow(s),
           ],
           !s.data && several(9, (i) => pulse('line', i)),
-          !s.ultra &&
+          !basic &&
             libs.length > 1 && [
               h(
                 'h2',
@@ -169,7 +168,7 @@ extend(
                 );
               }),
             ],
-          !s.ultra &&
+          !basic &&
             genres.size > 0 && [
               h('h2', { key: 'genres' }, 'Genres'),
               Array.from(genres)
@@ -205,7 +204,7 @@ extend(
               ),
             ),
           ],
-          !s.ultra &&
+          !basic &&
             s.links.length > 0 && [
               h('h2', { key: 'links' }, 'Links'),
               s.links.map((l) =>
@@ -221,7 +220,7 @@ extend(
         h(
           'div',
           { class: 'foot' },
-          trial.of('devices') === 'menu' && this.ways(s),
+          this.ways(s),
           h(
             'button',
             { class: 'hv' + (s.prefs ? ' on' : ''), 'aria-pressed': String(s.prefs), onClick: () => this.setState({ asking: true }) },

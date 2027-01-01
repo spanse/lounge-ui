@@ -5,7 +5,7 @@ import { turnOn } from '../../../support/device.js';
 import { library } from '../../../support/library.js';
 import { expect, test } from '../../../support/page.js';
 
-test.use({ choices: { view: 'Grid' } });
+test.use({ choices: { view: 'Grid', mode: 'advanced' } });
 
 const TV = 'Living Room TV';
 const foot = (lounge, name) => lounge.root.locator('.foot').getByRole('button', { name, exact: true });
@@ -20,6 +20,13 @@ const play = async (lounge, name) => {
   await lounge.root.locator('.title .play').click();
 };
 const note = (lounge, text) => expect(lounge.root.locator('.note')).toContainText(text);
+// Another mode, without loading the page again.
+const change = async (lounge, mode) => {
+  await foot(lounge, 'Settings').click();
+  await lounge.root.getByRole('button', { name: 'Lounge settings' }).click();
+  await lounge.root.getByRole('group', { name: 'Mode', exact: true }).getByRole('button', { name: mode }).click();
+  await lounge.root.locator('.l-back').click();
+};
 
 let tv;
 test.beforeEach(async () => {
@@ -72,12 +79,40 @@ test('what a device already plays is shown, and goes on here where it was', asyn
   await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)');
   await bar(lounge).getByRole('slider', { name: 'Place in the film' }).fill('120');
   await expect.poll(() => tv.playing().at).toBe(120);
-  await press(lounge, 'More for what plays on ' + TV);
-  await lounge.root.getByRole('button', { name: 'Continue on this device' }).click();
+  await press(lounge, 'Continue on this device');
   await expect.poll(() => tv.playing()).toBe(null);
   const video = lounge.page.locator('.videoPlayerContainer video');
   await expect.poll(() => video.evaluate((v) => v.currentTime), { timeout: 30000 }).toBeGreaterThan(119);
   await expect(lounge.root.locator('.l-deck-far')).toHaveCount(0);
+});
+
+test('its subtitles and audio are chosen from here', async ({ lounge, page }) => {
+  const stream = (Type, Index, DisplayTitle) => ({ Type, Index, DisplayTitle }),
+    tracks = bar(lounge).getByRole('button', { name: 'Subtitles and audio' }),
+    menu = bar(lounge).getByRole('group', { name: 'Subtitles and audio' });
+  let streams = [];
+  // The films of the demo library have neither.
+  await page.route(/\/Sessions\?/, async (route) => {
+    const response = await route.fetch(),
+      json = await response.json();
+    for (const s of json) if (s.NowPlayingItem) s.NowPlayingItem.MediaStreams = streams;
+    await route.fulfill({ response, json });
+  });
+  await tv.begin((await library()).find('Moss').Id);
+  await lounge.open();
+  await choose(lounge);
+  await expect(tracks).toBeDisabled();
+  streams = [stream('Video', 0, '4K'), stream('Audio', 1, 'English'), stream('Audio', 2, 'French'), stream('Subtitle', 3, 'Dutch')];
+  await expect(tracks).toBeEnabled();
+  await tracks.click();
+  await expect(menu.getByRole('button')).toHaveText(['Off', 'Dutch', 'English', 'French']);
+  await menu.getByRole('button', { name: 'Dutch' }).click();
+  await expect.poll(() => tv.state.SubtitleStreamIndex).toBe(3);
+  await expect(menu).toHaveCount(0);
+  await tracks.click();
+  await expect(menu.getByRole('button', { name: 'Dutch' })).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: 'French' }).click();
+  await expect.poll(() => tv.last('GeneralCommand')).toMatchObject({ Name: 'SetAudioStreamIndex', Arguments: { Index: '2' } });
 });
 
 test('the device is kept when the page is loaded again, and let go when it is turned off', async ({ lounge }) => {
@@ -162,36 +197,45 @@ test('another browser plays it as it was asked to', async ({ lounge, browser }) 
   await context.close();
 });
 
-test('Ultra Simple has neither button', async ({ lounge }) => {
+test('without Advanced, the device goes on with what it plays, and the next film starts here', async ({ lounge, page }) => {
+  const { find } = await library();
   await lounge.open();
   await choose(lounge);
-  await expect(foot(lounge, 'Watch together')).toBeVisible();
-  await lounge.page.evaluate(() => (location.hash = '#/home'));
-  const { token, id } = await signIn(ADMIN),
-    { data } = await call('/Lounge/Settings/' + id, { token });
-  await must('/Lounge/Settings/' + id, { token, method: 'POST', body: { ...data, ultra: true } });
-  await lounge.page.reload();
-  await expect(lounge.root.locator('.side .foot')).toBeVisible();
+  await play(lounge, 'Moss');
+  await expect.poll(() => tv.playing()).toMatchObject({ id: find('Moss').Id });
+  await change(lounge, 'Normal');
+  await note(lounge, 'What you play now starts on this device. Devices is only in Advanced.');
   await expect(foot(lounge, 'Play on')).toHaveCount(0);
   await expect(foot(lounge, 'Watch together')).toHaveCount(0);
+  await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)On ' + TV);
+  await lounge.row('Everything').click();
+  await lounge.openTitle('Amber');
+  await expect(lounge.root.locator('.title .l-quiet')).not.toContainText(TV);
+  await lounge.root.locator('.title .play').click();
+  await expect
+    .poll(() => page.locator('.videoPlayerContainer video').evaluate((v) => v.currentTime), { timeout: 30000 })
+    .toBeGreaterThan(0);
+  expect(tv.playing()).toMatchObject({ id: find('Moss').Id });
 });
 
-test.describe('chosen beside Play', () => {
-  const start = async (lounge, title, device) => {
-    await lounge.openTitle(title);
-    await lounge.root.locator('.title').getByRole('button', { name: 'Play on another device, or together' }).click();
-    await lounge.root.locator('.title .pop .l-place-to', { hasText: device }).click();
-  };
+test.describe('from the page of a film', () => {
+  // This does not take Advanced.
+  test.use({ choices: { view: 'Grid' } });
+  const cast = (lounge) => lounge.root.locator('.title').getByRole('button', { name: 'Play on a TV or another device' });
 
   test('a device gets that film, whatever it plays already, and everything after it starts here again', async ({ lounge, page }) => {
-    await page.addInitScript(() => localStorage.setItem('lounge-trial', JSON.stringify({ devices: 'title' })));
     const { find } = await library(),
       theirs = await turnOn({ who: VIEWER, name: 'Kitchen' });
     await theirs.begin(find('Amber').Id);
     await lounge.open();
     await expect(foot(lounge, 'Settings')).toBeVisible();
     await expect(foot(lounge, 'Play on')).toHaveCount(0);
-    await start(lounge, 'Moss', 'Kitchen');
+    await lounge.openTitle('Moss');
+    await lounge.root.locator('.title .acts').getByRole('button', { name: 'More...' }).click();
+    await cast(lounge).click();
+    // Only other devices, as Play is for this one.
+    await expect(lounge.root.locator('.title .pop .l-place-to', { hasText: 'This device' })).toHaveCount(0);
+    await lounge.root.locator('.title .pop .l-place-to', { hasText: 'Kitchen' }).click();
     await lounge.root.getByRole('button', { name: 'Use Kitchen' }).click();
     await expect.poll(() => theirs.playing()).toMatchObject({ id: find('Moss').Id });
     await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)On Kitchen');
@@ -213,7 +257,7 @@ test.describe('chosen beside Play', () => {
 
 test.describe('on a phone', () => {
   const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
-  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
+  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid', mode: 'advanced' } });
 
   test('the list has its size before the devices are in it, and the phone is a remote control', async ({ lounge, page }) => {
     let answer;
@@ -253,6 +297,24 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on a phone, from the page of a film', () => {
+  const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
+  test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
+
+  test('a TV is chosen in the same menu as everything else for it', async ({ lounge }) => {
+    const { find } = await library(),
+      sheet = lounge.root.locator('.l-sheet');
+    await lounge.open();
+    await lounge.openTitle('Moss');
+    await lounge.root.locator('.title .acts').getByRole('button', { name: 'More' }).tap();
+    await sheet.getByRole('button', { name: 'Play on a TV or another device' }).tap();
+    await sheet.getByRole('button', { name: TV }).tap();
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => tv.playing()).toMatchObject({ id: find('Moss').Id });
+    await expect(bar(lounge).locator('.l-what')).toContainText('Moss (2022)');
+  });
+});
+
 test.describe('groups', () => {
   const group = async (who, path, body) => must('/SyncPlay/' + path, { token: (await signIn(who)).token, method: 'POST', body });
   test.afterEach(async () => {
@@ -280,6 +342,16 @@ test.describe('groups', () => {
     await pop.getByRole('button', { name: 'Leave the group' }).click();
     await expect(foot(lounge, 'Watch together')).toHaveText('Together');
     await note(lounge, 'You left admin\u2019s group.');
+  });
+
+  test('one is left with Advanced', async ({ lounge }) => {
+    await lounge.open();
+    await foot(lounge, 'Watch together').click();
+    await lounge.root.getByRole('button', { name: 'Open a group' }).click();
+    await expect(foot(lounge, 'Watch together')).toHaveText('1 person');
+    await change(lounge, 'Ultra Basic');
+    await note(lounge, 'You left admin\u2019s group. Together is only in Advanced.');
+    await expect.poll(async () => must('/SyncPlay/List', { token: (await signIn(ADMIN)).token })).toEqual([]);
   });
 
   test('joining one brings Play back to this device', async ({ lounge }) => {

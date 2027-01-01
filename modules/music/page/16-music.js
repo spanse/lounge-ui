@@ -8,7 +8,7 @@ const MUSIC_TABS = {
   lists: 'Playlists',
   saved: 'Favourites',
 };
-const EASY_TABS = ['albums', 'artists', 'lists', 'saved']; // in Ultra Simple
+const EASY_TABS = ['albums', 'artists', 'lists', 'saved']; // in Ultra Basic
 const SONGS = 100; // songs read at a time
 // How albums and artists can be sorted here, and songs by the server, which can have a great many. down: the highest first.
 const WAYS = {
@@ -261,7 +261,7 @@ class Heart extends Component {
 }
 
 // A song in a list. n: its place there. Pressing it plays the list from it on.
-function Tune({ item, list, n, place, pictured, ultra, onGo, say }) {
+function Tune({ item, list, n, place, pictured, basic, onGo, say }) {
   const now = music.now(),
     on = music.live() && !!now && now.Id === item.Id,
     plays = on && music.status !== 'paused';
@@ -285,8 +285,8 @@ function Tune({ item, list, n, place, pictured, ultra, onGo, say }) {
       ),
       h('span', { class: 'l-time' }, time(item.RunTimeTicks)),
     ),
-    !ultra && h(Heart, { item, cls: 'round', say }),
-    !ultra && h(MoreMusic, { item, onGo, say }),
+    !basic && h(Heart, { item, cls: 'round', say }),
+    !basic && h(MoreMusic, { item, onGo, say }),
   );
 }
 
@@ -422,7 +422,7 @@ class Music extends Component {
     );
   }
   songs(name, list, { pictured = true, numbered } = {}) {
-    const { ultra, onGo, say } = this.props;
+    const { basic, onGo, say } = this.props;
     let disc = null;
     return (
       list.length > 0 &&
@@ -435,7 +435,7 @@ class Music extends Component {
           disc = item.ParentIndexNumber;
           return [
             next && h('h3', { key: 'd' + next }, 'Disc ' + next),
-            h(Tune, { key: item.Id + n, item, list, n, place: numbered ? item.IndexNumber || n + 1 : n + 1, pictured, ultra, onGo, say }),
+            h(Tune, { key: item.Id + n, item, list, n, place: numbered ? item.IndexNumber || n + 1 : n + 1, pictured, basic, onGo, say }),
           ];
         }),
       )
@@ -443,7 +443,7 @@ class Music extends Component {
   }
   // The top of a page about one thing: its picture, what it is, and what can be done with it.
   hero(item, kind, about, links) {
-    const { ultra, onGo, say } = this.props;
+    const { basic, onGo, say } = this.props;
     return h(
       'section',
       { class: 'l-hero', key: 'hero' },
@@ -460,8 +460,8 @@ class Music extends Component {
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.play(item) }, icon('play'), h('span', null, 'Play')),
           h('button', { class: 'second hv l-mix', onClick: () => this.play(item, true) }, icon('shuffle', 20), h('span', null, 'Shuffle')),
-          !ultra && item.Id && h(Heart, { item, cls: 'round', say }),
-          !ultra && h(MoreMusic, { item, onGo, say }),
+          !basic && item.Id && h(Heart, { item, cls: 'round', say }),
+          !basic && h(MoreMusic, { item, onGo, say }),
         ),
       ),
     );
@@ -629,10 +629,10 @@ class Music extends Component {
       ),
     );
   }
-  render({ place, phone, ultra, stamp, onGo, onTab, say }) {
+  render({ place, phone, basic, stamp, onGo, onTab, say }) {
     const kept = this.kept(place),
       { k } = place,
-      tabs = Object.keys(MUSIC_TABS).filter((t) => !ultra || EASY_TABS.includes(t)),
+      tabs = Object.keys(MUSIC_TABS).filter((t) => !basic || EASY_TABS.includes(t)),
       body = k !== 'now' && this.body(place, kept), // it also puts the list in order, which the letters need
       letters =
         (k === 'albums' || k === 'artists') &&
@@ -641,7 +641,7 @@ class Music extends Component {
         (place.way || 'A to Z') === 'A to Z' &&
         kept.sorted.list.length > 20;
     // The queue has a page of its own.
-    if (k === 'now') return h(Playing, { phone, ultra, stamp, onGo, say });
+    if (k === 'now') return h(Playing, { phone, basic, stamp, onGo, say });
     return [
       h(
         'header',
@@ -658,12 +658,12 @@ class Music extends Component {
             ),
           ),
         ),
-        !phone && !ultra && this.sorts(place),
+        !phone && !basic && this.sorts(place),
       ),
       h(
         'div',
         { class: 'scroll l-music' + (letters ? ' l-lettered' : ''), key: 'music', ref: this.pane, onScroll: (e) => this.onScroll(e) },
-        phone && !ultra && WAYS[k] && this.sorts(place),
+        phone && !basic && WAYS[k] && this.sorts(place),
         body,
       ),
       letters &&
@@ -693,7 +693,7 @@ extend(
         stamp: s.stamp,
         played: s.played,
         phone: s.phone,
-        ultra: s.ultra,
+        basic: s.mode === 'basic',
         say: (m, e) => this.say(m, e),
         onGo: (place) => this.goMusic(place),
         onTab: (k) => this.setState((x) => ({ music: [this.tabPlace(k, x)] })),
@@ -716,7 +716,9 @@ extend(
           ...(x.soon ? x.soon.to : {}),
           soon: null,
           music:
-            last && placeKey(last) === placeKey(place) ? there : there.concat(place || this.tabPlace(x.ultra ? 'albums' : 'overview', x)),
+            last && placeKey(last) === placeKey(place)
+              ? there
+              : there.concat(place || this.tabPlace(x.mode === 'basic' ? 'albums' : 'overview', x)),
           radio: false,
           guide: false,
           curator: false,
@@ -766,10 +768,17 @@ extend(
     }
     // What a search finds of it.
     musicFound() {
-      const { tunes, phone, ultra } = this.state;
+      const { tunes, phone, mode } = this.state;
       if (!tunes) return h('div', { class: 'msg', key: 'none' }, 'Looking for music.');
       if (!this.countMusic()) return h('div', { class: 'msg', key: 'none' }, 'No music matches.');
-      return h(MusicFound, { key: 'tunes', tunes, phone, ultra, onGo: (p) => this.goMusic(p), say: (m, e) => this.say(m, e) });
+      return h(MusicFound, {
+        key: 'tunes',
+        tunes,
+        phone,
+        basic: mode === 'basic',
+        onGo: (p) => this.goMusic(p),
+        say: (m, e) => this.say(m, e),
+      });
     }
     countMusic() {
       const { tunes } = this.state;

@@ -120,7 +120,7 @@ class Playing extends Component {
   }
   row(i, n) {
     const on = n === music.at,
-      { ultra } = this.props,
+      { basic } = this.props,
       b = (name, pic, act, off) =>
         h(
           'button',
@@ -138,12 +138,12 @@ class Playing extends Component {
         h('span', { class: 'l-song-words' }, h('b', null, i.Name), h('span', null, singers(i) || '\u00a0')),
         h('span', { class: 'l-time' }, time(i.RunTimeTicks)),
       ),
-      !ultra && b('Move up', 'up', () => music.move(n, -1), n <= music.at + 1),
-      !ultra && b('Move down', 'down', () => music.move(n, 1), n <= music.at || n === music.list.length - 1),
-      !ultra && b('Remove', 'close', () => music.remove(n), on),
+      !basic && b('Move up', 'up', () => music.move(n, -1), n <= music.at + 1),
+      !basic && b('Move down', 'down', () => music.move(n, 1), n <= music.at || n === music.list.length - 1),
+      !basic && b('Remove', 'close', () => music.remove(n), on),
     );
   }
-  render({ phone, ultra, onGo, say }, { words, lyrics }) {
+  render({ phone, basic, onGo, say }, { words, lyrics }) {
     const now = music.now(),
       sung = lyrics && !!words,
       artist = now && now.ArtistItems && now.ArtistItems[0];
@@ -163,13 +163,13 @@ class Playing extends Component {
           h('h2', null, now.Name),
           h('p', null, joined([singers(now), now.Album]) || '\u00a0'),
           phone && h(Along),
-          phone && h('div', { class: 'l-buttons' }, musicButtons(!ultra)),
+          phone && h('div', { class: 'l-buttons' }, musicButtons(!basic)),
           h(
             'div',
             { class: 'l-by' },
             h('button', { class: 'link', disabled: !now.AlbumId, onClick: () => onGo({ k: 'album', id: now.AlbumId }) }, 'Album'),
             h('button', { class: 'link', disabled: !artist, onClick: () => onGo({ k: 'artist', id: artist.Id }) }, 'Artist'),
-            !ultra && h(Heart, { item: now, cls: 'round', say, key: now.key }),
+            !basic && h(Heart, { item: now, cls: 'round', say, key: now.key }),
             phone && h('button', { class: 'link', onClick: () => music.stop() }, 'Stop'),
           ),
         ),
@@ -201,8 +201,8 @@ class Playing extends Component {
                 'Lyrics',
               ),
             ),
-            !ultra && h(SaveQueue, { say }),
-            !ultra &&
+            !basic && h(SaveQueue, { say }),
+            !basic &&
               h('button', { class: 'link', disabled: music.at >= music.list.length - 1, onClick: () => music.clear() }, 'Clear the rest'),
           ),
           h(
@@ -250,7 +250,7 @@ extend(
       return innerHeight - (this.decked() && !handheld() ? DECK : 0);
     }
     deck() {
-      const { phone, ultra } = this.state,
+      const { phone, mode } = this.state,
         now = music.live() && music.now();
       if (!this.decked()) return null;
       if (this.afar()) return this.farDeck();
@@ -290,7 +290,7 @@ extend(
           'div',
           { class: 'l-buttons' },
           now
-            ? musicButtons(!phone && !ultra)
+            ? musicButtons(!phone && mode !== 'basic')
             : [
                 h(
                   'button',

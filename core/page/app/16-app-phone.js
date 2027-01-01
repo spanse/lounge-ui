@@ -31,6 +31,7 @@ extend(
         found = s.data && this.finding(list),
         listed = !!s.data && !s.open && !s.prefs && !s.curator && !s.guide && !s.radio && !s.music,
         deep = this.deep(),
+        set = listed && !s.menu && this.editable(s),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       const name = s.menu
         ? 'Menu'
@@ -97,6 +98,12 @@ extend(
                       (ordered && !s.menu && s.sort !== 'A to Z' ? ', by ' + s.sort.toLowerCase() : ''),
                   ),
               ),
+              set &&
+                h(
+                  'div',
+                  { class: 'l-ways', key: 'set' },
+                  h(Menu, { name: 'Edit this collection', cls: 'l-tool', label: icon('edit', 26) }, (shut) => this.listActions(set, shut)),
+                ),
               h(
                 'button',
                 {
@@ -136,31 +143,22 @@ extend(
           h('span', null, text),
           more,
         );
-      const set = !s.ultra && s.only && s.only.set,
-        narrows = !s.ultra && this.siftable(s),
-        only = (s.filters.seen || []).includes('Unwatched');
+      const basic = s.mode === 'basic';
       if (s.sieving)
         return [h('button', { key: 'up', class: 'up', onClick: () => this.setState({ sieving: false }) }, 'Back'), this.filterPanel(shut)];
       return [
-        set && h('h3', { key: 'w' }, 'This collection'),
-        set && h('div', { class: 'l-pair', key: 'whole' }, this.listActions(set, shut, 'l-option')),
-        narrows && h('h3', { key: 'o' }, 'Show only'),
-        narrows &&
-          h(
-            'div',
-            { class: 'l-pair', key: 'only' },
-            one('Unwatched', only, () => this.sift('seen', 'Unwatched')),
-            one('Filter', this.sifts(s) > (only ? 1 : 0), () => this.setState({ sieving: true }, () => this.readAges()), icon('right', 18)),
-          ),
+        s.mode === 'advanced' &&
+          this.siftable(s) &&
+          one('Filter', this.sifts(s) > 0, () => this.setState({ sieving: true }, () => this.readAges()), icon('right', 18)),
         h('h3', { key: 'v' }, 'View'),
         h(
           'div',
           { class: 'l-pair', key: 'views' },
           VIEWS.map((v) => one(v, s.view === v, () => this.setState({ view: v, shown: PAGE }))),
         ),
-        ordered && !s.ultra && h('h3', { key: 's' }, 'Sort by'),
+        ordered && !basic && h('h3', { key: 's' }, 'Sort by'),
         ordered &&
-          !s.ultra &&
+          !basic &&
           h(
             'div',
             { class: 'l-pair', key: 'sorts' },
@@ -180,8 +178,8 @@ extend(
                 ),
               ),
           ),
-        !s.ultra && h('h3', { key: 'i' }, 'Show with each title'),
-        !s.ultra &&
+        !basic && h('h3', { key: 'i' }, 'Show with each title'),
+        !basic &&
           h(
             'div',
             { class: 'l-pair', key: 'infos' },

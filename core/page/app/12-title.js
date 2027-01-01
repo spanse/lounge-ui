@@ -198,7 +198,7 @@ class Title extends Component {
     const todo = eps.filter(({ u }) => (played ? !u.Played || u.PlaybackPositionTicks : begun(u))),
       before = season.UserData,
       // Marked twice, it is still put back to how it was at first.
-      past = this.state.was[season.Id] || { before, lost: eps.some(({ u }) => begun(u)), eps: [] },
+      past = this.state.was[season.Id] || { before, eps: [] },
       more = todo.filter(({ id }) => !past.eps.some((one) => one.id === id)),
       remember = (what) => this.setState(({ was }) => ({ was: { ...was, [season.Id]: what } }));
     eps.forEach(({ e, u }) => (e.UserData = { ...u, Played: played, PlaybackPositionTicks: 0 }));
@@ -316,8 +316,9 @@ class Title extends Component {
     else moves.glide(page, to, 460);
   }
   episode(e) {
-    const u = e.UserData || {},
-      next = upNext(this.props.t),
+    const { t, basic } = this.props,
+      u = e.UserData || {},
+      next = upNext(t),
       missing = e.LocationType === 'Virtual',
       open = this.state.opened === e.Id,
       pic = this.epPic(e);
@@ -341,6 +342,20 @@ class Title extends Component {
           h('span', { class: 'l-go' }, h('b', null, icon(open ? 'up' : 'down', 20), open ? 'Close' : 'Open')),
         ),
       ),
+      // Before its name, which takes all of the width when there is none.
+      !missing &&
+        !basic &&
+        h(
+          'button',
+          {
+            class: 'tick' + (u.Played ? ' on' : ''),
+            'aria-pressed': String(!!u.Played),
+            'aria-label': (u.Played ? 'Mark as not watched: ' : 'Mark as watched: ') + e.Name,
+            title: u.Played ? 'Watched' : 'Mark as watched',
+            onClick: () => this.markEpisode(e),
+          },
+          icon('check', 16),
+        ),
       h('span', { class: 't' }, (e.IndexNumber != null ? e.IndexNumber + '. ' : '') + e.Name),
       h(
         'span',
@@ -353,23 +368,11 @@ class Title extends Component {
               ? 'Watched'
               : length(e.RunTimeTicks),
       ),
-      !missing &&
-        h(
-          'button',
-          {
-            class: 'tick' + (u.Played ? ' on' : ''),
-            'aria-pressed': String(!!u.Played),
-            'aria-label': (u.Played ? 'Mark as not watched: ' : 'Mark as watched: ') + e.Name,
-            title: u.Played ? 'Watched' : 'Mark as watched',
-            onClick: () => this.markEpisode(e),
-          },
-          icon('check', 16),
-        ),
     );
   }
   openedEpisode() {
     const { opened, eps } = this.state,
-      { userId, stamp, ultra } = this.props,
+      { userId, stamp, basic, advanced } = this.props,
       e = opened && (eps || []).find((x) => x.Id === opened);
     return (
       e &&
@@ -378,7 +381,8 @@ class Title extends Component {
         e,
         userId,
         stamp,
-        ultra,
+        basic,
+        advanced,
         pic: this.epPic(e, 800),
         small: this.epPic(e),
         onClose: () => this.closeEpisode(),
@@ -500,8 +504,8 @@ class Title extends Component {
   }
   // actions: on a phone, what a computer has beside this button.
   more(actions) {
-    const { t, admin, curate, downloads, userId, say, onError, onGone, onLists, inSet, onLeaveSet } = this.props,
-      { info, adding, saving, sure, rating } = this.state;
+    const { t, advanced, admin, curate, downloads, userId, say, onError, onGone, onLists, inSet, onLeaveSet } = this.props,
+      { info, adding, saving, casting, sure, rating } = this.state;
     const row = (text, act, cls) => h('button', { key: text, class: 'hv ' + (cls || ''), onClick: act }, text);
     return h(
       Menu,
@@ -509,7 +513,7 @@ class Title extends Component {
         name: actions ? 'More for this title' : 'Lists and details',
         cls: actions ? 'l-more' : 'round',
         label: actions ? 'More...' : icon('more'),
-        onOpen: () => this.setState({ adding: null, saving: false, sure: false, rating: false }),
+        onOpen: () => this.setState({ adding: null, saving: false, casting: false, sure: false, rating: false }),
       },
       (shut) => {
         const done = (text, what) => {
@@ -528,6 +532,8 @@ class Title extends Component {
             h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ saving: false }) }, 'Back'),
             h(Downloads, { key: 'saving', t, userId, onError, onDone: shut }),
           ];
+        if (casting)
+          return [h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ casting: false }) }, 'Back'), this.devices(shut)];
         if (rating)
           return [h('button', { key: 'b', class: 'hv up', onClick: () => this.setState({ rating: false }) }, 'Back'), this.ratings(shut)];
         if (sure)
@@ -589,16 +595,32 @@ class Title extends Component {
                 onError('Could not refresh it.', e);
               }
             }),
-          row('Open in Jellyfin', () => {
-            shut();
-            inJellyfin(t.id);
-          }),
+          advanced &&
+            row('Open in Jellyfin', () => {
+              shut();
+              inJellyfin(t.id);
+            }),
           info && info.CanDelete && row('Delete', () => this.setState({ sure: true }), 'bad'),
         ];
       },
     );
   }
 
+  // The other devices that it can play on.
+  devices(shut) {
+    return [
+      h('h3', { key: 'on' }, 'Play on'),
+      h(Devices, {
+        key: 'devices',
+        shut,
+        away: true,
+        onChoose: (device) => {
+          this.props.onDevice(device);
+          this.playTitle();
+        },
+      }),
+    ];
+  }
   // Every rating that can be given, and none.
   ratings(shut) {
     const { t, onRate } = this.props;
@@ -635,16 +657,10 @@ class Title extends Component {
   }
 
   /* the tabs under the buttons */
-  // Whether the scenes of a film come before its cast. If they do, that is only known once there is an answer about the film.
-  leading() {
-    return this.props.t.film && !this.props.ultra && trial.of('scenes') === 'first';
-  }
   tabs() {
-    const { t, ultra } = this.props,
-      first = t.film ? [] : ['Episodes'],
-      lead = this.leading() && this.state.scenes.length > 0;
-    if (ultra) return first.concat('Cast', 'More like this');
-    return first.concat(lead ? 'Scenes' : [], 'Cast', 'More like this', t.film && !lead ? 'Scenes' : [], 'Extras', 'Details');
+    const { t, basic } = this.props,
+      more = basic ? [] : [t.film && 'Scenes', 'Extras', 'Details'];
+    return [!t.film && 'Episodes', 'Cast', 'More like this', ...more].filter(Boolean);
   }
   // A tab without anything behind it keeps its place, and is dimmed.
   bare(tab) {
@@ -853,11 +869,10 @@ class Title extends Component {
       facts.map(([k, x]) => [h('dt', { key: k }, k), h('dd', { key: k + 'v' }, x)]),
     );
   }
-  render({ t, phone, ultra, downloads, userId, say, onError, onLists, onSave, onWatched, onPlay, way }, s) {
+  render({ t, phone, basic, downloads, onSave, onWatched, onPlay }, s) {
     const tabs = this.tabs(),
       rest = tabs.slice(1),
       tab = tabs.includes(s.tab) ? s.tab : tabs[0],
-      unsure = !s.info && this.leading() ? ' l-unsure' : '',
       pick = (n) =>
         h(
           'button',
@@ -916,6 +931,12 @@ class Title extends Component {
             this.trailer();
           })
         : null,
+      // A phone has a level of the same menu for it.
+      phone
+        ? round('Play on a TV or another device', 'cast', () => this.setState({ casting: true }), undefined, 'Play on TV')
+        : h(Menu, { key: 'cast', name: 'Play on a TV or another device', cls: 'round', label: icon('cast'), tall: true }, (shut) =>
+            this.devices(shut),
+          ),
       round(t.saved ? 'Remove from favourites' : 'Add to favourites', 'saved', onSave, t.saved, 'Favourite'),
       round(t.watched ? 'Mark as not watched' : 'Mark as watched', 'check', onWatched, t.watched, 'Watched'),
       phone &&
@@ -953,8 +974,7 @@ class Title extends Component {
           'div',
           { class: 'acts' },
           h('button', { class: 'play', onClick: () => this.playTitle() }, icon('play'), h('span', null, playText(t))),
-          way && way(() => this.playTitle()),
-          !ultra &&
+          !basic &&
             (phone
               ? this.more(actions)
               : h(Tray, { key: 'acts' + t.id, name: 'More for this title' }, [
@@ -974,7 +994,7 @@ class Title extends Component {
         ),
         h(
           'div',
-          { class: 'tabs' + unsure },
+          { class: 'tabs' },
           pick(tabs[0]),
           phone
             ? rest.map(pick)
@@ -991,27 +1011,19 @@ class Title extends Component {
           s.seasons &&
             s.seasons.length > 0 &&
             h(Seasons, {
-              t,
               seasons: s.seasons,
               season: s.season,
-              eps: s.eps,
               was: s.was,
-              ultra,
-              downloads,
-              userId,
-              say,
-              onError,
-              onLists,
+              basic,
               onPick: (id) => {
                 this.setState({ tab: null });
                 this.openSeason(id);
               },
               onMark: (season, played) => this.markSeason(season, played),
               onPutBack: (season) => this.putBack(season),
-              onShuffle: (season) => onPlay({ id: season.Id, at: 0, shuffle: true }),
             }),
         ),
-        h('div', { class: 'section' + unsure }, this.section(tab)),
+        h('div', { class: 'section' }, this.section(tab)),
         !t.film &&
           h(
             'div',
@@ -1020,7 +1032,7 @@ class Title extends Component {
               'div',
               { class: 'l-stack', ref: this.spot },
               this.openedEpisode(),
-              h(Frames, { key: 'frames', shown: tab === 'Episodes' && !(s.eps && !s.eps.length), ultra, downloads }),
+              h(Frames, { key: 'frames', shown: tab === 'Episodes' && !(s.eps && !s.eps.length), basic, downloads }),
             ),
             h('div', { class: 'l-ghost', ref: this.ghost }),
           ),

@@ -271,9 +271,6 @@
   grid-template-columns: 1fr 1fr;
   grid-gap: 8px;
 }
-#lounge .l-pair > :not(button) {
-  grid-column: 1 / -1;
-}
 #lounge .l-phone .pop .l-option {
   display: flex;
   align-items: center;
@@ -304,7 +301,7 @@
   height: 50px;
   font-size: 18px;
 }
-#lounge .l-phone .adder form button {
+#lounge .l-phone .pop .adder form button {
   margin: 0 0 0 8px;
 }
 

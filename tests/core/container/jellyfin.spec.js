@@ -1,6 +1,6 @@
 // What Lounge leaves to Jellyfin: the ways there, and the links and libraries that only Jellyfin knows what to do with.
 import { devices } from '@playwright/test';
-import { ADMIN, VIEWER, must, signIn, signedIn } from '../../support/server.js';
+import { ADMIN, must, signIn } from '../../support/server.js';
 import { library } from '../../support/library.js';
 import { expect, test } from '../../support/page.js';
 
@@ -44,8 +44,8 @@ test.afterEach(async () => {
   for (const id of lists.made) await must('/Items/' + id, { token, method: 'DELETE' });
 });
 
-test.describe('on a computer', () => {
-  test.use({ choices: { view: 'Grid' } });
+test.describe('in Advanced', () => {
+  test.use({ choices: { view: 'Grid', mode: 'advanced' } });
 
   test('has a page for every title', async ({ lounge, page }) => {
     const { find } = await library();
@@ -80,13 +80,10 @@ test.describe('on a computer', () => {
     const { find } = await library(),
       set = await make('/Collections?name=Colours&ids=' + find('Moss').Id);
     await lounge.open();
-    // Among all titles, the three dots are for sorting.
-    await expect(lounge.root.getByRole('button', { name: 'More ways to sort' })).toBeEnabled();
     await lounge.row('Collections').click();
     await lounge.root.locator('.tile', { hasText: 'Colours' }).click();
     await expect(lounge.root.locator('.bar h1')).toHaveText('Colours');
-    await expect(lounge.root.getByRole('button', { name: 'More ways to sort' })).toHaveCount(0);
-    await lounge.root.getByRole('button', { name: 'More for this collection' }).click();
+    await lounge.root.getByRole('button', { name: 'Edit this collection' }).click();
     await leads(lounge).click();
     await expect(page).toHaveURL(about(set));
   });
@@ -96,10 +93,15 @@ test.describe('on a computer', () => {
     await lounge.open();
     await lounge.row('Playlists').click();
     await lounge.root.locator('.tile', { hasText: 'For later' }).click();
-    await lounge.root.getByRole('button', { name: 'More for this playlist' }).click();
+    await lounge.root.getByRole('button', { name: 'Edit', exact: true }).click();
+    await lounge.root.getByRole('button', { name: 'Whole playlist' }).click();
     await leads(lounge).click();
     await expect(page).toHaveURL(about(list));
   });
+});
+
+test.describe('in the menu', () => {
+  test.use({ choices: { view: 'Grid' } });
 
   test('has the links that the server adds to its menu, and only those that are links', async ({ lounge, page, context }) => {
     await context.route('https://requests.example/**', (route) => route.fulfill({ body: 'Requests', contentType: 'text/html' }));
@@ -136,18 +138,16 @@ test.describe('on a computer', () => {
   });
 });
 
-test.describe('in Ultra Simple', () => {
-  test.use({ choices: { view: 'Grid', ultra: true } });
+test.describe('in Ultra Basic', () => {
+  test.use({ choices: { view: 'Grid', mode: 'basic' } });
 
-  test('is left out of a title and the menu', async ({ lounge, page }) => {
+  test('is left out', async ({ lounge, page }) => {
     await withLinks(page, [{ name: 'Requests', url: 'https://requests.example/new' }]);
     const read = page.waitForResponse('**/web/config.json');
     await lounge.open();
     await read;
     await expect(lounge.row('Films')).toBeVisible();
     await expect(lounge.root.locator('.side h2')).toHaveCount(0);
-    await lounge.openTitle('Moss');
-    await expect(lounge.root.locator('.title .acts').getByRole('button')).toHaveText([/^Play/]);
   });
 
   test('is in the menu for someone who has nothing else', async ({ lounge, page }) => {
@@ -162,9 +162,9 @@ test.describe('in Ultra Simple', () => {
 
 test.describe('on a phone', () => {
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
-  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, choices: { 'phone-view': 'Grid', mode: 'advanced' } });
 
-  test('has a page for a collection, among the options', async ({ lounge, page }) => {
+  test('has a page for a collection', async ({ lounge, page }) => {
     const { find } = await library(),
       set = await make('/Collections?name=Colours&ids=' + find('Moss').Id);
     await lounge.open();
@@ -172,22 +172,8 @@ test.describe('on a phone', () => {
     await lounge.row('Collections').tap();
     await lounge.root.locator('.tile', { hasText: 'Colours' }).tap();
     await expect(lounge.root.locator('.l-where h1')).toHaveText('Colours');
-    await lounge.root.getByRole('button', { name: 'Options' }).tap();
-    await expect(page.locator('.l-sheet h3').first()).toHaveText('This collection');
+    await lounge.root.getByRole('button', { name: 'Edit this collection' }).tap();
     await leads(lounge).tap();
     await expect(page).toHaveURL(about(set));
-  });
-});
-
-test.describe('for someone who may not change the playlist', () => {
-  test.use({ storageState: signedIn(VIEWER), choices: { view: 'Grid' } });
-
-  test('has a page for it, and nothing that changes it', async ({ lounge }) => {
-    await make('/Playlists');
-    await lounge.open();
-    await lounge.row('Playlists').click();
-    await lounge.root.locator('.tile', { hasText: 'For later' }).click();
-    await lounge.root.getByRole('button', { name: 'More for this playlist' }).click();
-    await expect(lounge.root.getByRole('group', { name: 'More for this playlist' }).getByRole('button')).toHaveText(['Open in Jellyfin']);
   });
 });

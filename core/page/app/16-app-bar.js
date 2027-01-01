@@ -55,10 +55,9 @@ extend(
     folded(name, off, all, label = name) {
       return h('div', { class: 'seg glass' }, h(Menu, { name, cls: 'dots text', label, off, tall: true }, all));
     }
-    // A collection keeps the order that it has on the server. What can be done with it is behind the three dots there.
+    // A collection keeps the order that it has on the server.
     sorts(off, tight) {
       const s = this.chosen(),
-        set = !this.inPlaylist(s) && !s.q.trim() && s.only && s.only.set,
         up = !!sortOf(s.sort).down === s.flip,
         way = (on) => h('span', { class: 'way' + (on ? '' : ' off') + (up ? '' : ' down') }, icon('rise', 16));
       const words = (n, on) => ({
@@ -80,13 +79,9 @@ extend(
         Object.keys(SORTS).map((n) =>
           h('button', { key: n, class: s.sort === n ? 'on' : '', ...words(n, s.sort === n) }, n, way(s.sort === n)),
         ),
-        set
-          ? h(Menu, { key: 'set' + set.id, name: 'More for this collection', cls: 'dots', label: icon('more') }, (shut) =>
-              this.listActions(set, shut),
-            )
-          : h(Menu, { key: 'more', name: 'More ways to sort', cls: 'dots' + (MORE[s.sort] ? ' on' : ''), label: icon('more'), off }, () =>
-              listed(Object.keys(MORE)),
-            ),
+        h(Menu, { key: 'more', name: 'More ways to sort', cls: 'dots' + (MORE[s.sort] ? ' on' : ''), label: icon('more'), off }, () =>
+          listed(Object.keys(MORE)),
+        ),
       );
     }
     infos(off, tight) {
@@ -126,9 +121,12 @@ extend(
       const s = this.chosen(),
         total = s.soon ? s.soon.total : list.length,
         people = (found && found !== 'titles' && !s.open) || this.inPlaylist(s),
-        ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
+        ordered = (s.kind !== 'resume' && !s.only) || s.q.trim(),
+        basic = s.mode === 'basic',
+        set = this.editable(s);
+      // Where a collection can be changed, its name needs the room more than the order, which is always its own there.
       const places = found ? this.places(total) : [],
-        tight = found ? this.crowded(places.length) : {};
+        tight = found ? this.crowded(places.length) : { sorts: set && s.wide < 1500 };
       if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, places));
       return h(
         'header',
@@ -140,8 +138,9 @@ extend(
         h('h1', null, name),
         !found && h('span', { class: 'n' }, this.counted(s, total) + (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : '')),
         found && this.finds(found, places),
-        !s.ultra && this.infos(people, !!found),
-        !s.ultra && this.sorts(people || !ordered, tight.sorts),
+        set && this.folded('Edit this collection', false, (shut) => this.listActions(set, shut), 'Edit'),
+        !basic && this.infos(people, !!found),
+        !basic && this.sorts(people || !ordered, tight.sorts),
         this.seg('View', VIEWS, 'view', people, tight.views),
       );
     }

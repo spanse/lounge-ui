@@ -24,10 +24,10 @@ export const test = base.extend({
         motion: 'Reduced',
         clips: true,
         subjects: [],
+        mode: 'normal',
         // Lounge starts with this on. The tests click faster than people do.
         single: false,
         wait: 500,
-        ultra: false,
         stations: 'mix',
         tuned: [],
         ...choices,

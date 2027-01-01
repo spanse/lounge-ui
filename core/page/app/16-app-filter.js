@@ -13,7 +13,7 @@ extend(
         titles = Array.from(s.data.titles.values()).filter((t) => this.within(t, s)),
         kind = titles.some((t) => this.inKind(t, s.kind)) ? s.kind : 'all',
         genre = titles.some((t) => t.genres.includes(s.genre) && this.inKind(t, kind)) ? s.genre : null;
-      this.filter({ picks: s.picks, filters: s.filters, kind, genre, q: '' });
+      this.filter({ ...change, kind, genre, q: '' });
     }
     pick(picks) {
       this.narrow({ picks });
@@ -122,36 +122,6 @@ extend(
         n = (at + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
       if (/^(Flow|Bookshelf)$/.test(this.state.view)) this.jump(n);
       else this.openCard(list[n].id);
-    }
-    // Under the search box: what is used most, and the way to the rest.
-    filterPair(s) {
-      const on = (s.filters.seen || []).includes('Unwatched');
-      return h(
-        'div',
-        { class: 'l-quick', role: 'group', 'aria-label': 'Show only' },
-        h(
-          'button',
-          {
-            class: 'second hv' + (on ? ' on' : ''),
-            'aria-pressed': String(on),
-            disabled: !s.data,
-            onClick: () => this.sift('seen', 'Unwatched'),
-          },
-          'Unwatched',
-        ),
-        h(
-          Menu,
-          {
-            name: 'Filter',
-            cls: this.sifts(s) > (on ? 1 : 0) ? 'on' : '',
-            beside: true,
-            off: !s.data,
-            onOpen: () => this.readAges(),
-            label: [icon('filter', 18), 'Filter'],
-          },
-          (shut) => this.filterPanel(shut),
-        ),
-      );
     }
     // Beside the search box: all of it behind one button.
     filterButton(s) {

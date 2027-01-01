@@ -2,8 +2,8 @@
 import { ADMIN, VIEWER, call, signIn } from '../../support/server.js';
 import { expect, test } from '../../support/page.js';
 
-const MINE = { ultra: false, single: false, wait: 900, clutter: 4, motion: 'Reduced' };
-const EASY = { ultra: true, single: true, wait: 500, clutter: 1, motion: 'Full' };
+const MINE = { mode: 'normal', single: false, wait: 900, clutter: 4, motion: 'Reduced' };
+const EASY = { mode: 'basic', single: true, wait: 500, clutter: 1, motion: 'Full' };
 const LOOKS = { theme: 'default', view: 'List', back: 'none', sound: 'Off', posters: 'Simple' };
 
 const button = (lounge, name) => lounge.root.getByRole('button', { name, exact: true });
@@ -19,7 +19,7 @@ test.use({ choices: { ...MINE, ...LOOKS } });
 test('divides the settings into what makes Lounge easier to use, and how it looks and sounds', async ({ lounge }) => {
   await lounge.openSettings();
   const names = (panel) => lounge.root.getByRole('region', { name: panel, exact: true }).getByRole('heading', { level: 3 });
-  await expect(names('Accessibility')).toHaveText(['Ultra Simple', 'Double Click Protection', 'Spacing', 'Animations']);
+  await expect(names('Accessibility')).toHaveText(['Mode', 'Double Click Protection', 'Spacing', 'Animations']);
   await expect(names('Look & Feel')).toContainText(['Theme', 'Library View', 'Title Posters', 'Sounds', 'Background', 'Background Detail']);
 });
 
@@ -41,7 +41,7 @@ test('Accessible Defaults sets everything under Accessibility and nothing else, 
 test('Accessible Defaults can be used again after one of them is changed', async ({ lounge }) => {
   await lounge.openSettings();
   await button(lounge, 'Accessible Defaults').click();
-  await lounge.root.getByRole('group', { name: 'Ultra Simple' }).getByRole('button', { name: 'Off' }).click();
+  await lounge.root.getByRole('group', { name: 'Mode', exact: true }).getByRole('button', { name: 'Normal' }).click();
   await button(lounge, 'Accessible Defaults').click();
   await expect.poll(() => kept(ADMIN, EASY)).toEqual(EASY);
 });

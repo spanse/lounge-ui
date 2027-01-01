@@ -18,31 +18,6 @@
   height: 46px;
   border-radius: 23px;
 }
-#lounge .l-quick {
-  flex: none;
-  display: flex;
-  margin: 0 14px 10px;
-}
-#lounge .l-quick > * {
-  flex: 1 1 0;
-  min-width: 0;
-}
-#lounge .l-quick .drop {
-  margin-left: 8px;
-}
-#lounge .l-quick .second {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 42px;
-  border-radius: 21px;
-  font-size: 16px;
-  font-weight: 600;
-}
-#lounge .l-quick .second svg {
-  margin-right: 7px;
-}
 /* It is outside of the menu, which would cut it off, and goes by the window. Its place is worked out as it opens. */
 #lounge .pop.l-beside {
   position: fixed;

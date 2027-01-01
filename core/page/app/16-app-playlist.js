@@ -10,7 +10,9 @@ extend(
         queue,
         titles: s.data.titles,
         stamp: s.stamp,
-        ultra: s.ultra,
+        basic: s.mode === 'basic',
+        advanced: s.mode === 'advanced',
+        brief: s.phone || s.wide <= 1160,
         pane: this.pane,
         onError: (m, e) => this.say(m, e),
         onOpen: (id) => this.setState({ sel: id, open: id }),
@@ -57,7 +59,6 @@ extend(
           this.touch();
           try {
             await send('POST', 'Playlists/' + queue.list.id, null, { IsPublic: open });
-            this.say(seenBy(queue) + ' can see it now.');
           } catch (e) {
             queue.open = was;
             this.touch();
@@ -70,9 +71,14 @@ extend(
         },
       });
     }
-    listActions(set, shut, cls) {
+    // The collection that is open, if this account can change it here.
+    editable(s) {
+      const set = s.mode === 'advanced' && !s.q.trim() && !this.inPlaylist(s) && s.only && s.only.set;
+      return set && (s.admin || s.curate) ? set : null;
+    }
+    listActions(set, shut) {
       const { admin, curate } = this.state;
-      return h(ListActions, { one: set, may: { rename: admin, remove: curate }, shut, cls, ...this.changes(set) });
+      return h(ListActions, { one: set, may: { rename: admin, remove: curate, leave: true }, shut, ...this.changes(set) });
     }
     // Renaming and deleting. queue: what is being saved in it, if it is a playlist that is open.
     changes(list, queue) {
@@ -91,15 +97,12 @@ extend(
           }
         },
         onDelete: async () => {
-          const { id, t, playlist } = list,
-            { sets, playlists } = this.state.data;
           try {
             if (queue) await queue.work;
-            await send('DELETE', 'Items/' + id);
-            (playlist ? playlists : sets).delete(id);
-            this.touch();
+            await send('DELETE', 'Items/' + list.id);
+            this.drop(list.id);
             this.leaveList(list);
-            this.say(t + ' was deleted.');
+            this.say(list.t + ' was deleted.');
           } catch (e) {
             this.say('Could not delete it.', e);
           }

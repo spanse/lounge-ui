@@ -77,7 +77,7 @@ class Groups extends Component {
       'Could not open a group.',
     );
   }
-  render({ may, brief }, { list }) {
+  render({ may }, { list }) {
     const { group } = together;
     if (group)
       return [
@@ -91,7 +91,7 @@ class Groups extends Component {
       ];
     const canOpen = may !== 'JoinGroups';
     return [
-      !brief && h('p', { key: 'p' }, 'Everyone in a group sees the same at the same moment, each on a device of their own.'),
+      h('p', { key: 'p' }, 'Everyone in a group sees the same at the same moment, each on a device of their own.'),
       list
         ? list.map((g) =>
             h(

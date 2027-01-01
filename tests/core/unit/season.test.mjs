@@ -1,9 +1,11 @@
-// A whole season: how far it has got, and what can be done with it.
+// A whole season: how far it has got, and the tick that marks it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { everything, run } from '../../support/scripts.mjs';
 
-const { reached, marked, Seasons } = run(everything(), 'reached marked Seasons', { h: (type, props) => ({ type, props }) });
+const { reached, marked, Seasons } = run(everything(), 'reached marked Seasons', {
+  h: (type, props, ...children) => ({ type, props, children }),
+});
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const season = (UnplayedItemCount, PlayedPercentage) => ({
   Id: 's1',
@@ -27,33 +29,38 @@ test('counts at once when all of it is marked', () => {
   assert.deepEqual(plain(marked({ Key: 'k' }, true, 5)), { Key: 'k', Played: true, PlayedPercentage: 100, UnplayedItemCount: 0 });
 });
 
-// What the menu offers for marking. was: what is kept from before it was marked here.
-const offers = (one, was) => {
-  const pressed = [],
-    s = new Seasons();
-  s.props = { onMark: (x, played) => pressed.push('mark ' + played), onPutBack: () => pressed.push('back') };
-  const shown = Array.from(s.marks(one, was, (act) => act)).filter(Boolean);
-  shown.forEach((row) => row.props.onClick());
-  return plain([shown.map((row) => row.props.key), pressed]);
+// The tick of a season in the list: what it says, whether it is on, and what pressing it does.
+// was: how its episodes were before it was marked here.
+const tick = (one, was, basic) => {
+  let does = null;
+  const list = Seasons({
+      seasons: [one],
+      season: one.Id,
+      was: was ? { [one.Id]: was } : {},
+      basic,
+      onMark: (x, played) => (does = played ? 'mark' : 'unmark'),
+      onPutBack: () => (does = 'put back'),
+    }),
+    { beside } = list.children[0].props.options[0];
+  if (!beside) return null;
+  beside.props.onClick();
+  return [beside.props['aria-label'], beside.props['aria-pressed'], does];
 };
 
-test('offers only what would change something', () => {
-  assert.deepEqual(offers(season(5, 0)), [['Mark as watched'], ['mark true']]);
-  assert.deepEqual(offers(season(0, 100)), [['Mark as not watched'], ['mark false']]);
-  assert.deepEqual(offers(season(3, 40)), [
-    ['Mark as watched', 'Mark as not watched'],
-    ['mark true', 'mark false'],
-  ]);
+test('has a tick for a whole season, which is on when all of it was watched', () => {
+  assert.deepEqual(tick(season(5, 0)), ['Mark as watched: Season 1', 'false', 'mark']);
+  assert.deepEqual(tick(season(3, 40)), ['Mark as watched: Season 1', 'false', 'mark']);
+  assert.deepEqual(tick(season(0, 100)), ['Mark as not watched: Season 1', 'true', 'unmark']);
 });
 
-test('offers to put back what marking has taken away, and only that', () => {
-  assert.deepEqual(offers(season(0, 100), { lost: true }), [
-    ['Mark as not watched', 'Put back as it was'],
-    ['mark false', 'back'],
-  ]);
-  assert.deepEqual(offers(season(2, 0), { lost: true })[0], ['Mark as watched', 'Put back as it was']);
-  // None of it was ever begun, so marking it as not watched does the same.
-  assert.deepEqual(offers(season(0, 100), { lost: false })[0], ['Mark as not watched']);
+test('pressing the tick again puts back how it was', () => {
+  assert.deepEqual(tick(season(0, 100), {}), ['Put back as it was: Season 1', 'true', 'put back']);
+  assert.deepEqual(tick(season(5, 0), {}), ['Put back as it was: Season 1', 'false', 'put back']);
+});
+
+test('has no tick for a season that is not here, nor in Ultra Basic', () => {
+  assert.equal(tick({ ...season(0, 100), LocationType: 'Virtual' }), null);
+  assert.equal(tick(season(5, 0), undefined, true), null);
 });
 
 /* a series on a server that keeps what is watched the way Jellyfin does. refuses: whether it has had enough of a request */

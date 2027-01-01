@@ -95,15 +95,14 @@ const saveFiles = (items) => {
 };
 
 // What can be downloaded of a series: a season or everything. Each button says how much that is before it is pressed.
-// season: only that one.
 class Downloads extends Component {
   constructor() {
     super();
     this.state = { eps: null };
   }
   componentDidMount() {
-    const { t, season, userId, onDone, onError } = this.props;
-    get('Shows/' + t.id + '/Episodes', { userId, ...(season ? { SeasonId: season } : {}), Fields: 'CanDownload,Path,MediaSources' }).then(
+    const { t, userId, onDone, onError } = this.props;
+    get('Shows/' + t.id + '/Episodes', { userId, Fields: 'CanDownload,Path,MediaSources' }).then(
       (r) => !this.gone && this.setState({ eps: r.Items.filter((e) => e.CanDownload && e.LocationType !== 'Virtual') }),
       (e) => {
         if (this.gone) return;

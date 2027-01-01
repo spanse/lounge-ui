@@ -12,9 +12,9 @@ const ask = (...what) => void asked.push(JSON.parse(JSON.stringify(what)));
 let drawn = 0;
 let user = 'me';
 let sessions = async () => [];
-const { remote, together, trial, listed, inPlace, App, letAppBe, setNow, letLoungeShow } = run(
+const { remote, together, listed, inPlace, App, letAppBe, setNow, letLoungeShow } = run(
   everything(),
-  'remote together trial listed inPlace App letAppBe:(to)=>(app=to) setNow:(to)=>(Date.now=()=>to) ' +
+  'remote together listed inPlace App letAppBe:(to)=>(app=to) setNow:(to)=>(Date.now=()=>to) ' +
     'letLoungeShow:()=>(document.documentElement.classList.contains=()=>true)',
   {},
   {
@@ -38,6 +38,9 @@ const tv = (NowPlayingItem, at = 0, more) => ({
   PlayState: { PositionTicks: at * S, IsPaused: false, CanSeek: true, VolumeLevel: 50, ...more },
 });
 const seconds = () => remote.position() / S;
+// What the page does with them, without the page.
+const page = Object.assign(Object.create(App.prototype), { say: (text) => said.push(text) });
+const there = () => page.there();
 
 beforeEach(() => {
   letAppBe({ setState: () => drawn++, say: (text) => said.push(text), refresh() {} });
@@ -126,7 +129,6 @@ test('and when the film ends, but not one that was chosen to stay', async () => 
 });
 
 test('a device that was chosen for one film gets it, also when it was playing something else', async () => {
-  const there = () => App.prototype.there.call({ state: { ultra: false } });
   remote.choose(tv(film('a'), 60), true);
   assert.equal(there().name, 'TV');
   await remote.play({ id: 'b' }, { name: 'B' });
@@ -150,19 +152,51 @@ test('it is still only for that film when the page is loaded again, and let go i
   };
   await again(film('b'));
   assert.equal(remote.status, 'on');
-  assert.equal(App.prototype.there.call({ state: {} }), null);
+  assert.equal(there(), null);
   await again();
   assert.equal(remote.at, null);
 });
 
-test('the other version of choosing one starts without any, as it could not take that back', () => {
+test('only Advanced has one for everything: without it, a device goes on with what it plays and no longer', async () => {
   remote.choose(tv());
-  trial.choose('devices', 'title');
+  page.letGo();
+  assert.equal(remote.at, null, 'nothing played there');
+  assert.equal(said.length, 1);
+
+  remote.choose(tv(film('a'), 60));
+  page.letGo();
+  assert.equal(there(), null);
+  assert.ok(page.afar(), 'its bar stays');
+  // Also when the page is loaded again after Advanced was chosen once more.
+  remote.wake();
+  assert.equal(there(), null);
+  remote.hear(tv());
   assert.equal(remote.at, null);
+
   remote.choose(tv(), true);
-  trial.choose('devices', 'title');
-  assert.ok(remote.at, 'but pressing the one that is shown changes nothing');
-  trial.choose('devices', 'menu');
+  said.length = 0;
+  page.letGo();
+  assert.ok(remote.at, 'one for a single film is in the other modes too');
+  assert.deepEqual(said, []);
+});
+
+test('one that was for everything is not any more when Lounge is opened in another mode', () => {
+  remote.choose(tv(film('a'), 60));
+  remote.wake(true);
+  assert.equal(there(), null);
+  assert.equal(remote.at.name, 'TV');
+});
+
+test('one for a single film takes the place of the one for everything, for everything', () => {
+  const other = { ...tv(), Id: 'tablet', DeviceId: 'tablet-device', DeviceName: 'Tablet' };
+  page.goThere(tv(), true);
+  assert.equal(remote.at.once, 'next');
+  remote.choose(null);
+  page.goThere(tv());
+  page.goThere(other, true);
+  assert.equal(there().name, 'Tablet');
+  assert.ok(!remote.at.once);
+  assert.deepEqual(said, ['What you play now starts on TV.', 'What you play now starts on Tablet.']);
 });
 
 test('the device is remembered for this window, and for the account that chose it', () => {
@@ -206,12 +240,10 @@ test('devices are listed with a TV first, whichever was used last, and keep thei
   assert.equal(names(inPlace(null, next, 'Id')), 'Bedroom, Living Room, Work');
 });
 
-test('Play goes to the other device, except in Ultra Simple', () => {
-  const at = (ultra) => App.prototype.there.call({ state: { ultra } });
-  assert.equal(at(false), null);
+test('Play goes to the other device', () => {
+  assert.equal(there(), null);
   remote.choose(tv());
-  assert.equal(at(false).name, 'TV');
-  assert.equal(at(true), null);
+  assert.equal(there().name, 'TV');
 });
 
 test('who is in the group is known from what the server tells', () => {

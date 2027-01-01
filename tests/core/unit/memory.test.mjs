@@ -23,27 +23,14 @@ test('takes only values that Lounge knows', () => {
 });
 
 test('leaves out double clicks until told otherwise, and ignores a time out of bounds', () => {
-  assert.deepEqual(plain(habits({})), { single: true, wait: 200, ultra: false, town: null, stations: 'mix', tuned: [] });
-  assert.deepEqual(plain(habits({ single: false, wait: 1000, ultra: true })), {
-    single: false,
-    wait: 1000,
-    ultra: true,
-    town: null,
-    stations: 'mix',
-    tuned: [],
-  });
-  assert.deepEqual(plain(habits({ single: 0, wait: 60000, ultra: 'yes' })), {
-    single: true,
-    wait: 200,
-    ultra: false,
-    town: null,
-    stations: 'mix',
-    tuned: [],
-  });
-  assert.deepEqual(plain(habits({ wait: 100 })), { single: true, wait: 200, ultra: false, town: null, stations: 'mix', tuned: [] });
+  const usual = { mode: 'normal', single: true, wait: 200, town: null, stations: 'mix', tuned: [] };
+  assert.deepEqual(plain(habits({})), usual);
+  assert.deepEqual(plain(habits({ single: false, wait: 1000, mode: 'basic' })), { ...usual, single: false, wait: 1000, mode: 'basic' });
+  assert.deepEqual(plain(habits({ single: 0, wait: 60000, mode: 'Advanced' })), usual);
+  assert.deepEqual(plain(habits({ wait: 100 })), usual);
   assert.equal(habits({ stations: 'library' }).stations, 'library');
   assert.equal(habits({ stations: 'all' }).stations, 'mix');
-  for (const k of ['single', 'wait', 'ultra', 'town', 'stations', 'tuned']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
+  for (const k of ['mode', 'single', 'wait', 'town', 'stations', 'tuned']) assert.ok(!(k in DRESS), k + ' does not change with the theme');
 });
 
 test('gives the subjects the name they have on the server', () => {
@@ -121,6 +108,20 @@ test('does not take a habit for chosen when the server does not have it', () => 
   assert.deepEqual(plain(saved.read('ada')), { sort: 'Year', theme: 'default' });
   account.take('ada', { Stamp: 2, Settings: { theme: 'default', single: false } });
   assert.deepEqual(plain(saved.read('ada')), { sort: 'Year', theme: 'default', single: false });
+});
+
+test('takes Ultra Simple, from before there were modes, for Ultra Basic', () => {
+  const kept = { 'lounge-ada': JSON.stringify({ sort: 'Year', ultra: true }), 'lounge-bob': JSON.stringify({ ultra: false }) },
+    { account, saved } = memory({}, kept);
+  assert.deepEqual(plain(saved.read('ada')), { mode: 'basic', sort: 'Year' });
+  assert.deepEqual(plain(saved.read('bob')), {});
+  // The server still has it, until another mode is chosen.
+  account.take('bob', { Stamp: 1, Settings: { theme: 'default', ultra: true } });
+  assert.deepEqual(plain(saved.read('bob')), { theme: 'default', mode: 'basic' });
+  account.take('bob', { Stamp: 2, Settings: { theme: 'default', ultra: true, mode: 'advanced' } });
+  assert.deepEqual(plain(saved.read('bob')), { theme: 'default', mode: 'advanced' });
+  account.take('bob', { Stamp: 3, Settings: { theme: 'default', ultra: false } });
+  assert.deepEqual(plain(saved.read('bob')), { theme: 'default' });
 });
 
 test('gives the server its first copy from the device', () => {

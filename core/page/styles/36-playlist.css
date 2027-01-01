@@ -20,6 +20,9 @@
 #lounge .l-playlist-top .acts .pop button {
   justify-content: flex-start;
 }
+#lounge .l-playlist-top .acts .pop .l-said {
+  justify-content: space-between;
+}
 #lounge .l-playlist .l-edit {
   width: 104px;
 }
@@ -45,6 +48,11 @@
 #lounge .l-tools .l-take {
   width: 116px;
   padding: 0;
+}
+/* Apart from those for one row, as it is about all of it. */
+#lounge .l-tools + .drop {
+  flex: none;
+  margin-left: 14px;
 }
 #lounge .l-total {
   height: 26px;
@@ -177,7 +185,7 @@
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
 }
-@media (max-width: 1240px) {
+@media (max-width: 1290px) {
   #lounge .l-playlist-top .acts .play {
     padding: 0 18px 0 14px;
   }
@@ -197,14 +205,28 @@
     padding: 0;
   }
 }
+@media (max-width: 1160px) {
+  #lounge .l-tools svg {
+    display: none;
+  }
+  #lounge .l-tools + .drop {
+    margin-left: 4px;
+  }
+}
+@media (max-width: 1040px) {
+  #lounge .app:not(.l-phone) .l-tools .second,
+  #lounge .app:not(.l-phone) .l-whole {
+    padding: 0 9px;
+  }
+  #lounge .l-tools .l-take {
+    width: 86px;
+  }
+}
 @media (max-width: 1000px) {
   #lounge .app:not(.l-phone) .l-playlist-top {
     top: 136px;
   }
   #lounge .app:not(.l-phone) .l-playlist .scroll {
     top: 246px;
-  }
-  #lounge .l-tools svg {
-    display: none;
   }
 }

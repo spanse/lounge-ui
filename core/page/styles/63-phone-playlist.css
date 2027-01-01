@@ -13,11 +13,22 @@
   margin: 0 4px 8px;
   font-size: 18px;
 }
-#lounge .l-phone .l-playlist-top .acts > .second:not(.round),
-#lounge .l-phone .l-playlist-top .acts > .play {
+#lounge .l-phone .l-playlist-top .acts > .second,
+#lounge .l-phone .l-playlist-top .acts > .play,
+#lounge .l-phone .l-playlist-top .acts > .drop {
   flex: 1 1 0;
   width: auto;
   padding: 0 6px;
+}
+#lounge .l-phone .l-playlist-top .acts > .drop {
+  flex-basis: 12px;
+  margin: 0 4px 8px;
+  padding: 0;
+}
+#lounge .l-phone .l-playlist-top .acts .l-whole {
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 #lounge .l-phone .l-total {
   margin-top: 0;

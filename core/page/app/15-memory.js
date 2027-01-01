@@ -22,7 +22,7 @@ const KEPT = [
   'looks',
   'single',
   'wait',
-  'ultra',
+  'mode',
   'town',
   'stations',
   'tuned',
@@ -54,36 +54,43 @@ const USUAL = {
 };
 const fitting = (from) => Object.keys(DRESS).reduce((all, k) => (DRESS[k](from[k]) ? { ...all, [k]: from[k] } : all), {});
 // The settings that belong to the person and not to a theme, so no theme sets them and none of them goes with a theme.
-// single: whether the second half of a double click is left out. wait: for how long after a click, in milliseconds.
-// ultra: whether Lounge is Ultra Simple. town: where the Radio Player looks for stations, or null before one is chosen. stations: where
-// the Radio Player gets its stations from: the internet, the library, or both. tuned: the favourite stations of internet radio.
+// mode: how much of Lounge is shown. single: whether the second half of a double click is left out. wait: for how long after a click, in
+// milliseconds. town: where the Radio Player looks for stations, or null before one is chosen. stations: where the Radio Player gets its
+// stations from: the internet, the library, or both. tuned: the favourite stations of internet radio.
+const MODES = ['basic', 'normal', 'advanced']; // each has everything of the one before it
 const WAIT = { least: 200, most: 1000, step: 100 };
 const STATIONS = ['mix', 'public', 'library'];
 const HABITS = {
+  mode: (v) => MODES.includes(v),
   single: (v) => typeof v === 'boolean',
   wait: (v) => Number.isInteger(v) && v >= WAIT.least && v <= WAIT.most,
-  ultra: (v) => typeof v === 'boolean',
   town: (v) => !!v && typeof v.Name === 'string' && typeof v.Code === 'string' && Number.isFinite(v.Lat) && Number.isFinite(v.Lon),
   stations: (v) => STATIONS.includes(v),
   tuned: (v) => Array.isArray(v) && v.every((s) => s && typeof s.Name === 'string' && Array.isArray(s.Feeds) && s.Feeds.length > 0),
 };
 const habits = (from) =>
   Object.keys(HABITS).reduce((all, k) => (HABITS[k](from[k]) ? { ...all, [k]: from[k] } : all), {
+    mode: 'normal',
     single: true,
     wait: 200,
-    ultra: false,
     town: null,
     stations: 'mix',
     tuned: [],
   });
-// Ultra Simple leaves out what narrows and sorts the library, and what is told about each title. What was chosen there is only
-// passed over, so it is back when Ultra Simple is turned off. One object, because lists compare what they were made with.
-const BARE = { sort: 'A to Z', flip: false, picks: [], filters: {}, genre: null, info: [] };
-const bare = (s) => (s.ultra ? { ...s, ...BARE } : s);
+// What a mode does without: Ultra Basic has nothing that narrows or sorts the library or tells about each title, and only Advanced has the
+// filter. What was chosen there is only passed over, so it is back with the mode. Always the same objects, as lists compare what they
+// were made with.
+const BARE = {
+  basic: { sort: 'A to Z', flip: false, picks: [], filters: {}, genre: null, info: [] },
+  normal: { filters: {} },
+};
+const bare = (s) => (BARE[s.mode] ? { ...s, ...BARE[s.mode] } : s);
+// Before there were modes, there was Ultra Simple, which was on or off.
+const moded = ({ ultra, ...rest }) => (ultra ? { mode: 'basic', ...rest } : rest);
 const saved = {
   read(userId) {
     try {
-      return JSON.parse(localStorage.getItem('lounge-' + userId)) || {};
+      return moded(JSON.parse(localStorage.getItem('lounge-' + userId)) || {});
     } catch (e) {
       return {};
     }
@@ -152,7 +159,7 @@ const account = {
 };
 // The server's copy, by the names that this device uses.
 const local = (kept) => {
-  const { themes, ...rest } = unpacked(kept);
+  const { themes, ...rest } = unpacked(moded(kept));
   return themes === undefined ? rest : { ...rest, subjects: themes };
 };
 

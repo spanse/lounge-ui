@@ -20,6 +20,7 @@ function app(state) {
     a = Object.assign(Object.create(App.prototype), {
       state: {
         data: { titles: new Map(titles.map((t) => [t.id, t])), sets: new Map(), playlists: new Map() },
+        mode: 'advanced',
         kind: 'all',
         genre: null,
         picks: [],
@@ -47,11 +48,19 @@ test('any choice of a group will do, but every group has to agree', () => {
   assert.ok(passes(titles[0], {}));
 });
 
-test('has no say in a search, in a collection, or in Ultra Simple', () => {
+test('has no say in a search, in a collection, or in a mode that does not have it', () => {
   const filters = { seen: ['Watched'] };
   assert.deepEqual(listed({ filters, q: 'o' }).length, 4);
   assert.deepEqual(listed({ filters, only: { name: 'Two', ids: ['Moss', 'Cobalt'] } }), ['Moss', 'Cobalt']);
-  assert.equal(listed({ filters, ultra: true }).length, titles.length);
+  for (const mode of ['basic', 'normal']) assert.equal(listed({ filters, mode }).length, titles.length, mode);
+});
+
+test('is kept for when its mode is chosen again, whatever else is narrowed meanwhile', () => {
+  const a = app({ mode: 'normal', filters: { seen: ['Watched'] } });
+  a.pick(['films']);
+  assert.ok(!('filters' in a.changes[0]));
+  // The list is only made again when something in it can be different.
+  assert.equal(a.chosen().filters, a.chosen().filters);
 });
 
 test('goes by the episodes that are left, once they are counted', () => {

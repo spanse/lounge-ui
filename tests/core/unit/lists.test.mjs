@@ -95,11 +95,12 @@ test('narrows by genre and library together', () => {
   assert.deepEqual(listed({ picks: ['more', 'shows'] }), ['Cobalt', 'Slate']);
 });
 
-test('passes over what was chosen while it is Ultra Simple', () => {
+test('passes over what was chosen in Ultra Basic, which has no buttons for it', () => {
   const chosen = { genre: 'Comedy', picks: ['more'], sort: 'Year', flip: false };
   assert.deepEqual(listed(chosen), ['Cobalt']);
-  assert.deepEqual(listed({ ...chosen, ultra: true }), ['Amber', 'Cobalt', 'Slate']);
-  assert.deepEqual(listed({ ...chosen, ultra: true, kind: 'resume' }), ['Slate', 'Amber'], 'the last one watched is still first');
+  for (const mode of ['normal', 'advanced']) assert.deepEqual(listed({ ...chosen, mode }), ['Cobalt'], mode);
+  assert.deepEqual(listed({ ...chosen, mode: 'basic' }), ['Amber', 'Cobalt', 'Slate']);
+  assert.deepEqual(listed({ ...chosen, mode: 'basic', kind: 'resume' }), ['Slate', 'Amber'], 'the last one watched is still first');
 });
 
 test('searches names, genres and years, everywhere', () => {

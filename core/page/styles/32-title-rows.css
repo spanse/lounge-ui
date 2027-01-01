@@ -186,10 +186,6 @@
 #lounge .section {
   height: 232px;
 }
-/* Which of them comes first is not known yet. Their place is kept. */
-#lounge .title .l-unsure {
-  visibility: hidden;
-}
 #lounge .section .info {
   height: 224px;
 }
@@ -228,16 +224,22 @@
   }
 }
 /* In a narrow window what slides out of More... has a row of its own, which is there before it is needed. */
-@media (max-width: 1540px) {
+@media (max-width: 1620px) {
   #lounge .title {
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 0 28px;
   }
 }
+@media (max-width: 1400px) {
+  #lounge .title {
+    grid-template-columns: 226px minmax(0, 1fr);
+    gap: 0 22px;
+  }
+}
 @media (max-width: 1340px) {
   #lounge .title {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 0 20px;
+    grid-template-columns: 176px minmax(0, 1fr);
+    gap: 0 16px;
   }
   #lounge .l-known {
     display: grid;
@@ -269,7 +271,7 @@
     display: none;
   }
 }
-@media (max-width: 1480px) {
+@media (max-width: 1530px) {
   #lounge .panel {
     padding-left: 26px;
     padding-right: 26px;
@@ -292,6 +294,23 @@
     width: 40px;
     height: 40px;
     margin: 0 2px;
+  }
+}
+@media (max-width: 1290px) {
+  #lounge .panel {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  #lounge .rail {
+    margin: 0 -22px;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  #lounge .panel .acts .l-tray {
+    --lid: 72px;
+  }
+  #lounge .panel .acts .l-open {
+    width: 72px;
   }
 }
 @media (max-height: 850px) {
@@ -336,6 +355,12 @@
   #lounge .panel .acts .l-tray .round {
     width: 44px;
     height: 44px;
+  }
+}
+@media (max-width: 1110px) {
+  #lounge .panel .acts .l-tray .round {
+    width: 40px;
+    height: 40px;
   }
 }
 @media (max-width: 1000px) {
