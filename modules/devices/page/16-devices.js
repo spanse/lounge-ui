@@ -2,6 +2,8 @@
 // asked of it. A Google Cast has none: only Jellyfin's own player can reach that, from Jellyfin's menu.
 const ROOM_FOR = 3; // how many other devices the list always has room for
 const REMOTE = 'lounge-remote'; // where this window remembers the device, for when the page is loaded again
+// Where a film is now that has gone on from a place since then. since: 0 while it stands still.
+const wentOn = ({ at, since }) => at + (since ? (Date.now() - since) * (TICKS / 1000) : 0);
 const remote = {
   // The device that was chosen, to which everything goes that is played: its session, itself, and its name. once: it was only chosen
   // for one film. 'next' until that is played, and then 'now', for as long as it is on.
@@ -10,10 +12,10 @@ const remote = {
   status: 'off', // what it does: on, paused, wait while something is about to start there, or off
   heard: { at: 0, since: 0 }, // where the film was, and since when it has gone on from there
   goal: null, // what it was asked to play, until it does
-  // The film that a button was pressed here for, and until when the server can still tell how it was before that. moved: the button
-  // was for the next or the previous one.
-  held: {},
-  quiet: 0, // until when it is waited for the next episode, while nothing plays
+  held: {}, // the film that a button was pressed here for, and until when the server can still tell how it was before that
+  moved: 0, // until when something else can take the place of what plays there, as that was asked for here
+  quiet: 0, // until when the next one is waited for, while nothing plays
+  told: 0, // when the server last told what it does
   missed: 0, // how many times in a row the server did not know the device
   changes: 0,
   timer: 0,
@@ -51,11 +53,12 @@ const remote = {
     remote.at = s ? { id: s.Id, device: s.DeviceId, name: s.DeviceName, user: api().getCurrentUserId(), once: once && 'next' } : null;
     remote.now = remote.goal = null;
     remote.held = {};
-    remote.quiet = remote.missed = 0;
+    remote.moved = remote.quiet = remote.missed = 0;
     remote.note();
-    remote.status = 'off';
-    if (s) remote.hear(s);
-    else remote.say();
+    if (s) {
+      remote.status = 'off';
+      remote.hear(s);
+    } else remote.say('off');
     remote.look();
   },
   // Whether everything goes there, and not only one film.
@@ -98,8 +101,10 @@ const remote = {
         remote.missed = s ? 0 : remote.missed + 1;
         if (s) remote.hear(s);
         else if (remote.missed > 2) {
+          // One that was only chosen for a film is let go without a word once that has ended.
+          const over = at.once && (remote.quiet || remote.late());
           remote.choose(null);
-          if (app) app.say(at.name + ' is no longer there. Lounge plays on this device again.');
+          if (app && !over) app.say(at.name + ' is no longer there. Lounge plays on this device again.');
           return;
         }
       } catch (e) {
@@ -113,48 +118,60 @@ const remote = {
   hear(s) {
     const item = s.NowPlayingItem,
       { PositionTicks, IsPaused } = s.PlayState || {},
+      place = PositionTicks || 0,
       { goal, now: was, held } = remote,
-      { name } = remote.at;
+      { name } = remote.at,
+      before = goal ? goal.before : was && was.NowPlayingItem,
+      same = !!(item && before && item.Id === before.Id),
+      late = remote.late(),
+      now = Date.now();
     remote.at.id = s.Id;
+    remote.told = now;
     if (goal) {
-      const waited = Date.now() - goal.since;
+      const waited = now - goal.since,
+        // It goes on with what it played before, until it has loaded the next. That can be the same one, from another place.
+        old = same && waited < (item.Id === goal.id ? 4000 : 15000) && Math.abs(place - wentOn(goal.from)) < 5 * TICKS;
       remote.now = s;
-      // It still says what it played before, until it has loaded the next.
-      if (!item || (item.Id === goal.before && waited < 4000)) {
+      if (!item || old) {
         if (waited < 25000) return;
         remote.goal = null;
         remote.say('off');
-        if (app) app.say('This did not start on ' + name + '. Please try again.');
+        if (app && !late) app.say('This did not start on ' + name + '. Please try again.');
         return;
       }
       remote.goal = null;
-    } else if (item ? item.Id === held.id && Date.now() < held.until : remote.between()) return;
+    } else if (item ? item.Id === held.id && now < held.until : !late && remote.between()) return;
     remote.now = s;
     remote.quiet = 0;
     if (item) remote.held = {};
-    remote.heard = { at: PositionTicks || 0, since: IsPaused ? 0 : Date.now() };
-    const status = !item ? 'off' : IsPaused ? 'paused' : 'on',
-      before = was && was.NowPlayingItem;
+    if (!same) remote.moved = 0;
+    remote.heard = { at: place, since: IsPaused ? 0 : now };
+    const status = !item ? 'off' : IsPaused ? 'paused' : 'on';
     if (goal || !was || status !== remote.status || remote.looks(was) !== remote.looks(s)) remote.say(status);
     // How far the one before it was watched has changed.
-    if (app && before && item && item.Id !== before.Id && before.MediaType !== 'Audio') app.refresh();
+    if (app && before && item && !same && before.MediaType !== 'Audio') app.refresh();
   },
-  // Whether the next episode may still begin. Nothing plays until the device has loaded it, and at the end of one, a TV can first
+  // Whether nobody asked for a while, as Lounge was out of sight. What was waited for before that is over.
+  late: () => Date.now() - remote.told > 10000,
+  // Whether the next one may still begin. Nothing plays until the device has loaded it, and at the end of an episode, a TV can first
   // show what comes next.
   between() {
-    const { moved } = remote.held,
-      left = remote.length() - remote.position();
-    if (remote.status === 'off' || !(moved || remote.more(remote.now || {}))) return false;
-    remote.quiet = remote.quiet || Date.now() + (moved || left < remote.length() / 10 ? 30000 : 4000);
-    return Date.now() < remote.quiet;
+    if (remote.status === 'off') return false;
+    const now = Date.now(),
+      left = remote.length() - remote.position(),
+      next = remote.more(remote.now || {}) ? now + (left < remote.length() / 10 ? 30000 : 10000) : 0;
+    remote.quiet = remote.quiet || Math.max(remote.moved, next);
+    return now < remote.quiet;
   },
 
   /* What it is asked */
   // shown: what the bar says until the device has it.
   async play({ id, at, shuffle, ...picked }, shown) {
-    const { at: there } = remote;
+    const { at: there, goal } = remote;
     if (there.once) there.once = 'now';
-    remote.goal = { before: ((remote.now && remote.now.NowPlayingItem) || {}).Id, since: Date.now(), ...shown };
+    // What it plays, and where, is what it was before the first of two that are asked for in a row.
+    remote.goal = { before: (remote.now || {}).NowPlayingItem, from: remote.heard, ...goal, ...shown, id, since: Date.now() };
+    remote.moved = Date.now() + 30000;
     remote.heard = { at: at || 0, since: 0 };
     remote.say('wait');
     try {
@@ -184,6 +201,7 @@ const remote = {
       await work(api(), id);
     } catch (e) {
       remote.held = {};
+      remote.moved = 0;
       if (app) app.say('Could not reach ' + name + '.', e);
     }
     remote.soon();
@@ -213,7 +231,7 @@ const remote = {
   previous: () => remote.move('PreviousTrack', Date.now()),
   move(name, since) {
     remote.command(name);
-    remote.held.moved = true;
+    remote.moved = Date.now() + 30000;
     remote.heard = { at: 0, since };
     remote.say();
   },
@@ -234,8 +252,7 @@ const remote = {
   /* Where it is, and how loud. The bar asks this as it asks the music. */
   length: () => (!remote.goal && remote.now && (remote.now.NowPlayingItem || {}).RunTimeTicks) || 0,
   position() {
-    const { at, since } = remote.heard,
-      now = at + (since ? (Date.now() - since) * (TICKS / 1000) : 0);
+    const now = wentOn(remote.heard);
     return Math.min(now, remote.length() || now);
   },
   get volume() {
