@@ -296,7 +296,10 @@ class Curator extends Component {
       h(
         'div',
         { class: 'acts' },
-        f.ItemId && button('Open title', () => (titles.has(f.ItemId) ? onOpen(f.ItemId) : inJellyfin(f.ItemId))),
+        f.ItemId &&
+          button('Open title', () =>
+            titles.has(f.ItemId) ? onOpen(f.ItemId) : go('#/details?id=' + f.ItemId + '&serverId=' + api().serverId()),
+          ),
         !f.Solved && [
           f.ItemId && f.Named && IDENTIFY.test(id) && button('Identify', () => this.setState({ picking: f })),
           f.ItemId && EDIT.test(id) && button('Edit details', () => go('#/metadata?id=' + f.ItemId)),

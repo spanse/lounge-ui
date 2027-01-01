@@ -73,7 +73,7 @@ class Episode extends Component {
   }
   // What is not needed to watch it.
   more(missing) {
-    const { e, advanced, userId, onPlay, onSave, onDone, onError } = this.props,
+    const { e, userId, onPlay, onSave, onDone, onError } = this.props,
       { info, level } = this.state,
       scenes = (info.Chapters || []).length > 1 ? scenesOf(info) : [],
       row = (key, text, act) => h('button', { key, class: 'hv', onClick: act }, text);
@@ -106,12 +106,6 @@ class Episode extends Component {
           scenes.length > 0 && row('scenes', 'Start from a scene', () => this.setState({ level: 'scenes' })),
           row('s', (e.UserData || {}).IsFavorite ? 'Remove from favourites' : 'Add to favourites', last(onSave)),
           !missing && row('p', 'Add to playlist', () => this.setState({ level: 'playlist' })),
-          advanced &&
-            row(
-              'j',
-              'Open in Jellyfin',
-              last(() => inJellyfin(e.Id)),
-            ),
         ];
       },
     );

@@ -219,7 +219,6 @@ class MoreMusic extends Component {
           item.Id && h('button', { key: 'p', class: 'hv', onClick: () => this.setState({ adding: true }) }, 'Add to playlist'),
           song && item.AlbumId && act('Go to the album', () => onGo({ k: 'album', id: item.AlbumId })),
           artist && act('Go to the artist', () => onGo({ k: 'artist', id: artist.Id })),
-          item.Id && act('Open in Jellyfin', () => inJellyfin(item.Id)),
         ];
       },
     );

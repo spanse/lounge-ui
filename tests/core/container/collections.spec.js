@@ -147,7 +147,7 @@ test.describe('for someone else', () => {
       await openCollection(lounge, 'Colours');
       await edit(lounge).click();
       // Only an administrator can rename one.
-      await expect(menu(lounge).getByRole('button')).toHaveText(['Open in Jellyfin', 'Delete the collection']);
+      await expect(menu(lounge).getByRole('button')).toHaveText(['Delete the collection']);
       await button(lounge, 'Delete the collection').click();
       await button(lounge, 'Delete it').click();
       await expect(heading(lounge)).toHaveText('Everything');

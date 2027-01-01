@@ -55,11 +55,6 @@ class ListActions extends Component {
         share(false, 'Private', others ? 'You and ' + plural(others, 'other') : 'Only you'),
         share(true, 'Shared', 'Everyone on this server'),
       ],
-      may.leave &&
-        row(
-          'Open in Jellyfin',
-          last(() => inJellyfin(one.id)),
-        ),
       // Pressed twice by mistake, it takes itself back: Keep it is where it was pressed, and what really deletes is beside that.
       may.remove &&
         h('div', { key: 'end', class: 'l-sure' }, [

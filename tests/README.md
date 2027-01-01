@@ -65,8 +65,8 @@ tests/
 | [container/scenes.spec.js](core/container/scenes.spec.js) | Starting a film from a scene, the extras of a film, a series and a season, and the ways to other sites |
 | [container/seasons.spec.js](core/container/seasons.spec.js) | The ticks of seasons and episodes, putting back what was marked, and adding an episode to the favourites or a playlist |
 | [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming, deleting and sharing, and who may |
-| [container/collections.spec.js](core/container/collections.spec.js) | Renaming and deleting a collection, on a computer and a phone, and who may |
-| [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the ways to its own pages, the links from its menu, and libraries that Lounge does not show |
+| [container/collections.spec.js](core/container/collections.spec.js) | Renaming and deleting a collection, on a computer and a phone, who may, and where Edit is in every view |
+| [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the links from its menu, and libraries that Lounge does not show |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |

@@ -333,7 +333,6 @@ class App extends Component {
           t: open,
           phone: s.phone,
           basic: s.mode === 'basic',
-          advanced: s.mode === 'advanced',
           stamp: s.stamp,
           titles: s.data.titles,
           userId,

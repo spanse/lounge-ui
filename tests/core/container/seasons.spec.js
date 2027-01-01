@@ -125,10 +125,17 @@ test('an episode becomes a favourite, and is listed with the others at once', as
   await lounge.openTitle('Slate');
   await lounge.root.getByRole('button', { name: 'Open Slate S01E02' }).click();
   const own = lounge.root.locator('.l-episode'),
+    more = own.getByRole('button', { name: 'More for this episode' }),
     pressed = async (name) => {
-      await own.getByRole('button', { name: 'More for this episode' }).click();
+      await more.click();
       await own.getByRole('button', { name, exact: true }).click();
     };
+  // It is at the end of the page, so its menu opens above it.
+  await more.click();
+  const button = await more.boundingBox(),
+    menu = await own.getByRole('group', { name: 'More for this episode' }).boundingBox();
+  expect(menu.y + menu.height).toBeLessThanOrEqual(button.y);
+  await more.click();
   await pressed('Add to favourites');
   await expect(lounge.root.locator('.note')).toHaveText('Added to your favourites.');
   await expect.poll(async () => (await data(second)).IsFavorite).toBe(true);

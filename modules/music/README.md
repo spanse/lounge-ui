@@ -31,7 +31,7 @@ Pressing a song plays the list that it is in from there on. While something play
 | Repeat | Off, the queue, or this song |
 | Stop | Ends it, and takes the bar away |
 
-**More** beside a song, an album, an artist or a genre has Play next, Add to queue, Instant mix, Add to playlist, and the way to Jellyfin's own page. In the queue, songs can be moved and removed, and all of it can be saved as a playlist.
+**More** beside a song, an album, an artist or a genre has Play next, Add to queue, Instant mix and Add to playlist. In the queue, songs can be moved and removed, and all of it can be saved as a playlist.
 
 - On a phone the bar has only Play and Next. The rest is on the page that the song opens.
 - The radio and a film make the music stop, and music stops the radio.

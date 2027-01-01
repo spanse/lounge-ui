@@ -32,8 +32,6 @@ const follow = (e, move, end) => {
 const go = (path) => {
   location.hash = path;
 };
-// Jellyfin's own page about something. It has what Lounge does not.
-const inJellyfin = (id) => go('#/details?id=' + id + '&serverId=' + api().serverId());
 const epCode = (e) =>
   'S' + (e.ParentIndexNumber != null ? e.ParentIndexNumber : '?') + ' E' + (e.IndexNumber != null ? e.IndexNumber : '?');
 // A link to another site, opened outside the app.

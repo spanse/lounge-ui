@@ -372,7 +372,7 @@ class Title extends Component {
   }
   openedEpisode() {
     const { opened, eps } = this.state,
-      { userId, stamp, basic, advanced } = this.props,
+      { userId, stamp, basic } = this.props,
       e = opened && (eps || []).find((x) => x.Id === opened);
     return (
       e &&
@@ -382,7 +382,6 @@ class Title extends Component {
         userId,
         stamp,
         basic,
-        advanced,
         pic: this.epPic(e, 800),
         small: this.epPic(e),
         onClose: () => this.closeEpisode(),
@@ -504,7 +503,7 @@ class Title extends Component {
   }
   // actions: on a phone, what a computer has beside this button.
   more(actions) {
-    const { t, advanced, admin, curate, downloads, userId, say, onError, onGone, onLists, inSet, onLeaveSet } = this.props,
+    const { t, admin, curate, downloads, userId, say, onError, onGone, onLists, inSet, onLeaveSet } = this.props,
       { info, adding, saving, casting, sure, rating } = this.state;
     const row = (text, act, cls) => h('button', { key: text, class: 'hv ' + (cls || ''), onClick: act }, text);
     return h(
@@ -594,11 +593,6 @@ class Title extends Component {
               } catch (e) {
                 onError('Could not refresh it.', e);
               }
-            }),
-          advanced &&
-            row('Open in Jellyfin', () => {
-              shut();
-              inJellyfin(t.id);
             }),
           info && info.CanDelete && row('Delete', () => this.setState({ sure: true }), 'bad'),
         ];

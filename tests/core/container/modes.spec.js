@@ -27,11 +27,7 @@ const BUTTONS = {
     ],
     [],
   ],
-  'behind its three dots': [
-    [],
-    ['Add to playlist', 'Add to collection', 'Download', 'Edit details', 'Refresh details', 'Delete'],
-    ['Open in Jellyfin'],
-  ],
+  'behind its three dots': [[], ['Add to playlist', 'Add to collection', 'Download', 'Edit details', 'Refresh details', 'Delete'], []],
   'in the row of its tabs': [['Cast', 'Less', 'More like this'], ['Scenes', 'Extras', 'Details'], []],
   'in the row of the tabs of a series': [['Episodes', 'Less', 'Cast', 'More like this', 'Season: Season 1'], ['Extras', 'Details'], []],
   'in the list of its seasons': [['Season 1'], ['Mark as watched: Season 1'], []],
@@ -41,11 +37,11 @@ const BUTTONS = {
     ['Play from the start', 'Download', 'More for this episode'],
     [],
   ],
-  'behind the three dots of an episode': [[], ['Add to favourites', 'Add to playlist'], ['Open in Jellyfin']],
-  'for changing a collection': [[], [], ['Rename', 'Open in Jellyfin', 'Delete the collection']],
+  'behind the three dots of an episode': [[], ['Add to favourites', 'Add to playlist'], []],
+  'for changing a collection': [[], [], ['Rename', 'Delete the collection']],
   'above a playlist': [['Play all'], ['Edit', 'Shuffle'], []],
   'for changing a playlist': [[], ['First', 'Up', 'Down', 'Last', 'Remove', 'Whole playlist'], []],
-  'for the whole of a playlist': [[], ['Rename', 'Delete the playlist'], ['Private', 'Shared', 'Open in Jellyfin']],
+  'for the whole of a playlist': [[], ['Rename', 'Delete the playlist'], ['Private', 'Shared']],
 };
 const MODES = { basic: 'Ultra Basic', normal: 'Normal', advanced: 'Advanced' };
 const ALL = ['Amber (2020)', 'Cobalt (2021)', 'Moss (2022)', 'Slate'];
@@ -276,7 +272,6 @@ test.describe('on a phone', () => {
         await expect(root.locator('.title .panel > .acts').getByRole('button')).toHaveCount(n ? 2 : 1);
         if (n) await root.locator('.title .acts').getByRole('button', { name: 'More' }).tap();
         await expect(sheet.getByRole('button', { name: 'Play on a TV or another device' })).toHaveCount(n ? 1 : 0);
-        await expect(sheet.getByRole('button', { name: 'Open in Jellyfin' })).toHaveCount(n > 1 ? 1 : 0);
         if (n) await sheet.locator('.l-dim').tap({ position: { x: 20, y: 60 } });
         await root.getByRole('button', { name: 'Back', exact: true }).tap();
         await tab('Series').tap();

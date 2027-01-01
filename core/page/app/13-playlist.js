@@ -294,7 +294,7 @@ class Playlist extends Component {
       (shut) =>
         h(ListActions, {
           one: list,
-          may: { rename: true, remove: true, leave: advanced },
+          may: { rename: true, remove: true },
           open: advanced ? open : undefined,
           others,
           shut,

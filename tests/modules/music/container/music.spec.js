@@ -177,7 +177,9 @@ test('changes the queue, and plays what it says', async ({ lounge, page }) => {
   await lounge.root.locator('.l-back').click();
   await tile(lounge, 'Cyd Two').click();
   await lounge.root.getByRole('button', { name: 'More for Cyd Two 4' }).click();
-  await lounge.root.locator('.pop').getByRole('button', { name: 'Play next' }).click();
+  const more = lounge.root.locator('.pop').getByRole('button');
+  await expect(more).toHaveText(['Play next', 'Add to queue', 'Instant mix', 'Add to playlist', 'Go to the album', 'Go to the artist']);
+  await more.filter({ hasText: 'Play next' }).click();
   await queue(lounge);
   await expect(rows(lounge)).toHaveText(['Bob One 1', 'Cyd Two 4', 'Bob One 2', 'Bob One 3', 'Bob One 4']);
   await lounge.root.getByRole('button', { name: 'Remove: Bob One 2' }).click();
