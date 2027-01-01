@@ -63,7 +63,7 @@ test('the buttons above the results keep their places when the rest of the answe
   expect(await places()).toEqual(before);
 });
 
-test('a favourite is among the favourites, as long as it is one', async ({ lounge }) => {
+test('a favourite is among the favourites, as long as it is one', async ({ lounge, page }) => {
   const { find } = await library(),
     second = find('Slate S01E02');
   await change(second, { IsFavorite: true });
@@ -77,8 +77,11 @@ test('a favourite is among the favourites, as long as it is one', async ({ loung
   await expect(opened(lounge)).toContainText('S01E02');
   await back(lounge).click();
   await expect(tiles(lounge)).toHaveCount(1);
-  // Taken back somewhere else. Lounge hears of it.
+  // Taken back in standard Jellyfin. Lounge has heard of it when it is opened again.
+  await page.evaluate(() => (location.hash = '#/mypreferencesmenu'));
+  await expect(lounge.root).toBeHidden();
   await change(second, { IsFavorite: false });
+  await page.evaluate(() => (location.hash = '#/home'));
   await expect(tiles(lounge)).toHaveCount(0);
   await expect(among(lounge, 'Favourites')).toHaveCount(0);
 });
