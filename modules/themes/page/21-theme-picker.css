@@ -54,7 +54,7 @@
   opacity: 0.85;
 }
 /* What only tells something is sunk, and never looks like a button. */
-#lounge .l-facts {
+#lounge .l-theme-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -119,6 +119,6 @@
   padding: 0 4px;
   font-size: 16px;
 }
-#lounge .l-phone:not(.l-flat) .l-facts {
+#lounge .l-phone:not(.l-flat) .l-theme-facts {
   grid-template-columns: minmax(0, 1fr);
 }

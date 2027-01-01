@@ -103,7 +103,7 @@ function wardrobe(s, choose, give) {
     all &&
       h(
         'div',
-        { class: 'l-facts', key: 'facts' },
+        { class: 'l-theme-facts', key: 'facts' },
         h(
           'div',
           { class: 'l-fact', key: 'about' },
