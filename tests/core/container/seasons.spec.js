@@ -2,7 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, must, signIn } from '../../support/server.js';
 import { change, data, library } from '../../support/library.js';
-import { expect, test, withBar } from '../../support/page.js';
+import { expect, resize, test, withBar } from '../../support/page.js';
 
 test.use({ choices: { view: 'Grid' } });
 const season = (lounge) => lounge.root.locator('.l-season .pick');
@@ -194,7 +194,7 @@ test('nothing in the row of a series lies over anything else, however wide the w
     1620, 1621, 1640, 1641, 1799, 1800, 1920,
   ];
   for (const width of widths) {
-    await page.setViewportSize({ width, height: 800 });
+    await resize(page, width);
     expect(await crowded(), 'in a window of ' + width).toEqual([]);
   }
 });

@@ -1,6 +1,6 @@
 // A title's own page: what can be done with a film, a series and an episode.
 import { ADMIN, call, must, signIn } from '../../support/server.js';
-import { expect, test, withBar } from '../../support/page.js';
+import { expect, resize, test, withBar } from '../../support/page.js';
 import { change, data, library, longStory, muchToSay, watchPage } from '../../support/library.js';
 
 test.use({ choices: { view: 'Grid' } });
@@ -195,7 +195,7 @@ test('a menu at the edge does not make the page scroll sideways', async ({ loung
   const menu = lounge.root.locator('.title .pop');
   await expect(menu).toBeVisible();
   for (const width of [1366, 1345, 1300, 1280, 1245]) {
-    await page.setViewportSize({ width, height: 800 });
+    await resize(page, width);
     expect(await lounge.root.locator('.title').evaluate((el) => el.scrollWidth - el.clientWidth), 'in a window of ' + width).toBe(0);
     // Nor is there anything to scroll to in the menu.
     expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);

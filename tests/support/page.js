@@ -54,6 +54,12 @@ export { expect };
 // The page of a title always has a scroll bar on a computer, but the browser of the tests hides it. So its width is taken away.
 export const withBar = (page) => page.addStyleTag({ content: '#lounge .title { border-right: 26px solid transparent; }' });
 
+// The page only hears of it when it draws the next time, and puts some things in place by that.
+export const resize = async (page, width, height = 800) => {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+};
+
 // There is no GPU here, so the browser is made to say that it has one.
 export const GPU = 'ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 export const withGpu = (page) =>

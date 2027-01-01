@@ -2,7 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, VIEWER, must, signIn, signedIn } from '../../support/server.js';
 import { library } from '../../support/library.js';
-import { expect, test } from '../../support/page.js';
+import { expect, resize, test } from '../../support/page.js';
 
 const heading = (lounge) => lounge.root.locator('.bar h1, .l-where h1');
 const edit = (lounge) => lounge.root.getByRole('button', { name: 'Edit this collection' });
@@ -113,7 +113,7 @@ test.describe('on a computer', () => {
       [1600, 'Rating'],
       [1280, 'Sort'],
     ]) {
-      await page.setViewportSize({ width, height: 800 });
+      await resize(page, width);
       await expect(edit(lounge)).toBeEnabled();
       await expect(lounge.root.locator('.bar').getByRole('button', { name: sort, exact: true })).toBeDisabled();
       const cut = await lounge.root.locator('.bar').evaluate((bar) => bar.scrollWidth - bar.clientWidth);
