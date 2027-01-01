@@ -97,6 +97,137 @@ test('a button shows what it did before the server knows', () => {
   assert.equal(seconds(), 0, 'not to before the beginning');
 });
 
+test('a slow device does not undo what was pressed, and what it does after all is shown', () => {
+  const told = (more, after) => {
+    setNow(1e12 + after);
+    remote.hear(tv(film('a'), 60, more));
+    return [remote.status, remote.volume, remote.now.PlayState.SubtitleStreamIndex];
+  };
+  remote.choose(tv(film('a'), 60));
+  remote.toggle();
+  remote.track('Subtitle', 3);
+  remote.volume = 20;
+  clearTimeout(remote.loud);
+  drawn = 0;
+  for (const after of [500, 1500, 2500, 3500]) assert.deepEqual(told({}, after), ['paused', 20, 3]);
+  assert.equal(drawn, 0);
+  // It never did.
+  assert.deepEqual(told({}, 4500), ['on', 50, undefined]);
+  assert.equal(drawn, 1);
+
+  remote.choose(tv(film('a'), 60));
+  remote.stop();
+  assert.equal(told({}, 6000)[0], 'off');
+  assert.equal(told({}, 9000)[0], 'on', 'it is still on');
+});
+
+test('after Next, the next episode is shown as soon as the device has it', () => {
+  const episode = (Id) => film(Id, { Type: 'Episode' });
+  remote.choose(tv(episode('a'), 60));
+  remote.next();
+  drawn = 0;
+  remote.hear(tv(episode('a'), 61));
+  // It can take long to load.
+  for (const after of [1000, 3000, 20000]) {
+    setNow(1e12 + after);
+    remote.hear(tv());
+    assert.deepEqual([remote.now.NowPlayingItem.Id, remote.status, seconds(), drawn], ['a', 'on', 0, 0]);
+  }
+  remote.hear(tv(episode('b')));
+  assert.deepEqual([remote.now.NowPlayingItem.Id, seconds(), drawn], ['b', 0, 1]);
+  setNow(1e12 + 25000);
+  remote.hear(tv(episode('b'), 5));
+  assert.equal(drawn, 1);
+  // That one was stopped at the TV.
+  remote.hear(tv());
+  setNow(1e12 + 30000);
+  remote.hear(tv());
+  assert.equal(remote.status, 'off');
+});
+
+test('back to the beginning of a song, or to the one before it', () => {
+  const song = (Id) => film(Id, { MediaType: 'Audio' }),
+    last = { NowPlayingQueue: [{ Id: 'a' }, { Id: 'b' }] },
+    plays = (id, at) => remote.hear({ ...tv(id && song(id), at), ...last });
+  for (const to of ['b', 'a']) {
+    setNow(1e12);
+    remote.choose({ ...tv(song('b'), 60), ...last });
+    remote.previous();
+    setNow(1e12 + 1000);
+    plays('b', 61);
+    assert.equal(seconds(), 1);
+    plays();
+    setNow(1e12 + 5000);
+    plays(to, 5);
+    assert.deepEqual([remote.now.NowPlayingItem.Id, remote.status, seconds()], [to, 'on', 5]);
+  }
+});
+
+test('between two episodes the bar stays, and so does a device that was chosen for one film', () => {
+  const episode = (Id) => film(Id, { Type: 'Episode' }),
+    // Whether it is still on, this long after it was last told what plays.
+    on = (after) => {
+      setNow(1e12 + after);
+      remote.hear(tv());
+      return remote.status === 'on' && !!remote.at;
+    },
+    at = (item, place, more) => {
+      setNow(1e12);
+      remote.choose({ ...tv(item, place), ...more }, true);
+      remote.at.once = 'now';
+    };
+  // At its end a TV can first ask whether to go on.
+  at(episode('a'), 5990);
+  assert.deepEqual([1000, 20000, 30900, 31100].map(on), [true, true, true, false]);
+  assert.equal(remote.at, null);
+  at(episode('a'), 5990);
+  assert.ok(on(20000));
+  remote.hear(tv(episode('b')));
+  setNow(1e12 + 21000);
+  assert.ok(on(22000), 'it is waited for again after the next one');
+  // Next did nothing there, and a while later it is stopped there.
+  at(episode('a'), 600);
+  remote.next();
+  setNow(1e12 + 6000);
+  remote.hear(tv(episode('a'), 606));
+  assert.deepEqual([7000, 10900, 11100].map(on), [true, true, false]);
+  // Stopped there in the middle, or skipped.
+  at(episode('a'), 600);
+  assert.deepEqual([1000, 4900, 5100].map(on), [true, true, false]);
+  // Nothing comes after these.
+  const queue = {
+    NowPlayingQueue: [
+      { Id: 'a', PlaylistItemId: '1' },
+      { Id: 'b', PlaylistItemId: '2' },
+    ],
+    PlaylistItemId: '2',
+  };
+  at(film('a'), 5990);
+  assert.ok(!on(1000));
+  at(episode('b'), 5990, queue);
+  assert.ok(!on(1000));
+});
+
+test('Next is there for what has something after it', () => {
+  const list = (...ids) => ({ NowPlayingQueue: ids.map((Id, n) => ({ Id, PlaylistItemId: 'n' + n })) }),
+    song = { Id: 'a', MediaType: 'Audio' },
+    episode = { Id: 'a', Type: 'Episode' };
+  const more = (NowPlayingItem, s) => remote.more({ NowPlayingItem, ...s });
+  assert.ok(!more());
+  assert.ok(!more(film('a')));
+  assert.ok(more(film('a'), list('a', 'b')));
+  assert.ok(!more(film('b'), list('a', 'b')));
+  // The same one twice: the place says which.
+  assert.ok(more(song, { ...list('a', 'b', 'a'), PlaylistItemId: 'n0' }));
+  assert.ok(!more(song, { ...list('a', 'b', 'a'), PlaylistItemId: 'n2' }));
+  assert.ok(!more(song, list('a')));
+  // A list from before.
+  assert.ok(!more(film('c'), { ...list('a', 'b'), PlaylistItemId: 'n0' }));
+  // The device goes on by itself, or did not say what else it was given.
+  for (const s of [{}, { NowPlayingQueue: null }, list('a')]) assert.ok(more(episode, s));
+  assert.ok(more(song, list('x')));
+});
+
 test('what was asked for is waited for, also while the device still says what it played before', async () => {
   remote.choose(tv(film('a'), 60));
   await remote.play({ id: 'b', at: 30 * S, AudioStreamIndex: 2 }, { name: 'B' });

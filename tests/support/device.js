@@ -3,7 +3,8 @@ import { ADMIN, URL, must, signIn, until } from './server.js';
 
 const TICKS = 1e7;
 
-export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'Jellyfin Android TV' } = {}) {
+// slow: how long it takes, in milliseconds, until it does what it is asked, and until the next film is loaded.
+export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'Jellyfin Android TV', slow = 0 } = {}) {
   const device = { client, name, id: name.toLowerCase().replaceAll(' ', '-') + '-' + who.name },
     { token } = await signIn(who, URL, device),
     post = (path, body) => must(path, { method: 'POST', token, device, body }),
@@ -12,23 +13,27 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
   let on = null, // what it plays
     at = 0,
     busy = null; // what it is still doing
-  const say = (what = '/Progress') =>
-    post('/Sessions/Playing' + what, {
-      ...state,
-      ItemId: on.Id,
-      MediaSourceId: on.Id,
-      PlaySessionId: device.id,
-      PlayMethod: 'DirectPlay',
-      CanSeek: true,
-      PositionTicks: at,
-      NowPlayingQueue: on.queue.map((Id, n) => ({ Id, PlaylistItemId: 'place' + n })),
-      PlaylistItemId: 'place' + on.n,
-    });
+  // What comes after it is in every report, but this server only takes it from the one for stopping.
+  const what = ({ Id, queue, n }) => ({
+    ItemId: Id,
+    MediaSourceId: Id,
+    PlaySessionId: device.id,
+    NowPlayingQueue: queue.map((Id, n) => ({ Id, PlaylistItemId: 'place' + n })),
+    PlaylistItemId: 'place' + n,
+  });
+  const say = (kind = '/Progress') =>
+    post('/Sessions/Playing' + kind, { ...state, ...what(on), PlayMethod: 'DirectPlay', CanSeek: true, PositionTicks: at });
+  const wait = () => new Promise((done) => setTimeout(done, slow));
   const begin = async (queue, n = 0, from = 0) => {
     on = { Id: queue[n], queue, n };
     at = from;
     state.IsPaused = false;
     await say('');
+  };
+  const stop = async () => {
+    const last = on;
+    on = null;
+    await post('/Sessions/Playing/Stopped', { ...what(last), PositionTicks: at });
   };
   const does = {
     Play: ({ ItemIds, StartIndex = 0, StartPositionTicks = 0, AudioStreamIndex, SubtitleStreamIndex }) => {
@@ -37,13 +42,13 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
     },
     Playstate: async ({ Command, SeekPositionTicks }) => {
       if (!on) return;
-      if (Command === 'Stop') {
-        const { Id } = on;
-        on = null;
-        await post('/Sessions/Playing/Stopped', { ItemId: Id, MediaSourceId: Id, PlaySessionId: device.id, PositionTicks: at });
-        return;
+      if (Command === 'Stop') return stop();
+      if (Command === 'NextTrack') {
+        const { queue, n } = on;
+        await stop();
+        await wait();
+        return begin(queue, n + 1);
       }
-      if (Command === 'NextTrack') return begin(on.queue, on.n + 1);
       if (Command === 'Seek') at = SeekPositionTicks;
       if (/pause/i.test(Command)) state.IsPaused = Command === 'Pause';
       await say();
@@ -59,7 +64,7 @@ export async function turnOn({ who = ADMIN, name = 'Living Room TV', client = 'J
     const { MessageType, Data } = JSON.parse(data);
     if (!does[MessageType]) return;
     told.push({ MessageType, ...Data });
-    busy = Promise.all([busy, does[MessageType](Data)]);
+    busy = Promise.all([busy, wait().then(() => does[MessageType](Data))]);
   };
   await new Promise((done, failed) => {
     line.onopen = done;

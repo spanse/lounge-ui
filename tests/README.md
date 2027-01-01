@@ -163,8 +163,8 @@ The container tests make a small music library of their own, and remove it again
 
 | File | What it covers |
 |---|---|
-| [unit/devices.test.mjs](modules/devices/unit/devices.test.mjs) | What is known of another device between two answers of the server, when it does not start or is gone, the order of the list, and who is in a group |
-| [container/devices.spec.js](modules/devices/container/devices.spec.js) | Playing on another device and controlling it, for everything or from the page of one film, going on here, asking before it takes the place of what someone else watches, groups, what ends with Advanced, and who may use them |
+| [unit/devices.test.mjs](modules/devices/unit/devices.test.mjs) | What is known of another device between two answers of the server and between two episodes, when it is slow, does not start or is gone, the order of the list, and who is in a group |
+| [container/devices.spec.js](modules/devices/container/devices.spec.js) | Playing on another device and controlling it, also when it is slow, for everything or from the page of one film, going on here, asking before it takes the place of what someone else watches, groups, what ends with Advanced, and who may use them |
 
 [support/device.js](support/device.js) is a TV that does what the server tells it. One test uses a second browser instead.
 

@@ -115,6 +115,41 @@ test('its subtitles and audio are chosen from here', async ({ lounge, page }) =>
   await expect.poll(() => tv.last('GeneralCommand')).toMatchObject({ Name: 'SetAudioStreamIndex', Arguments: { Index: '2' } });
 });
 
+test('with a slow TV, the bar shows what was pressed straight away, and stays between two episodes', async ({ lounge, page }) => {
+  const { episodes } = await library(),
+    slow = await turnOn({ name: 'Old TV', slow: 1300 }),
+    what = bar(lounge).locator('.l-what'),
+    pause = bar(lounge).getByRole('button', { name: 'Pause', exact: true });
+  await slow.begin(...episodes.map((e) => e.Id));
+  await lounge.open();
+  await choose(lounge, 'Old TV');
+  await expect(what).toContainText('S1 E1On Old TV');
+  await page.evaluate(() => {
+    window.changes = [];
+    const look = () => {
+      const deck = document.querySelector('.l-deck-far'),
+        now = deck ? deck.querySelector('.l-what b').textContent + ' ' + deck.querySelector('.l-main').getAttribute('aria-label') : 'gone';
+      if (now !== window.changes.at(-1)) window.changes.push(now);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await pause.click();
+  await expect.poll(() => slow.playing().IsPaused).toBe(true);
+  await press(lounge, 'Play');
+  await expect.poll(() => slow.playing().IsPaused).toBe(false);
+  await press(lounge, 'Next');
+  await expect(what).toContainText('S1 E2');
+  // Nothing comes after it.
+  await expect(bar(lounge).getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await press(lounge, 'Stop Old TV');
+  await expect.poll(() => slow.playing()).toBe(null);
+  await expect(bar(lounge)).toHaveCount(0);
+  const [one, two] = ['Slate  \u00b7  S1 E1', 'Slate  \u00b7  S1 E2'];
+  expect(await page.evaluate(() => window.changes)).toEqual([one + ' Pause', one + ' Play', one + ' Pause', two + ' Pause', 'gone']);
+  await slow.off();
+});
+
 test('the device is kept when the page is loaded again, and let go when it is turned off', async ({ lounge }) => {
   const { find } = await library();
   await tv.begin(find('Moss').Id);

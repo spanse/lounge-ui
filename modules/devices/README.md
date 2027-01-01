@@ -4,7 +4,7 @@ Plays on another device, such as a TV, and watches together with others.
 
 - **Play on a TV or another device**, under **More...** on the page of a title, lists every other device where Jellyfin is open, with a TV first. The one that is chosen plays that title, and what is played after it starts here again. The list keeps places for devices that are turned on later.
 - **Devices**, at the foot of the menu, chooses one for everything. Play starts everything there from then on, and the button is lit and has its name.
-- While something plays there, the bar at the bottom controls it: pause, 10 seconds back, 30 seconds forward, the next episode, the place in the film, the volume, subtitles and audio. On a phone the bar opens into a remote control.
+- While something plays there, the bar at the bottom controls it: pause, 10 seconds back, 30 seconds forward, the next episode, the place in the film, the volume, subtitles and audio. It stays when the device goes on with the next episode. On a phone the bar opens into a remote control.
 - **Continue on this device** goes on here from the same moment.
 - **Google Cast** opens Jellyfin's own menu, as only Jellyfin's player can reach that.
 - **Together** opens a group, or joins one of someone else. What anyone in a group plays starts for everyone, and so do pauses and jumps.
@@ -13,7 +13,9 @@ Plays on another device, such as a TV, and watches together with others.
 
 ## How It Works
 
-Every app that is open has a session on the server, and the server passes on what is asked of it. Lounge asks the server what the chosen device does every two seconds while something plays there, and every five seconds otherwise, but not while Lounge is out of sight. Between two answers it counts on by itself. The device is remembered for as long as the window is open.
+Every app that is open has a session on the server, and the server passes on what is asked of it. Lounge asks the server what the chosen device does every two seconds while something plays there, every second after a button was pressed, and every five seconds otherwise, but not while Lounge is out of sight. Between two answers it counts on by itself. The device is remembered for as long as the window is open.
+
+A device can take a few seconds to do what was pressed. Until then, for up to four seconds, the bar shows it as done. It also plays nothing until it has loaded the next episode, and a TV can first show what comes next. So the bar waits for the next episode: for up to thirty seconds at the end of one or after **Next**, and four seconds otherwise. The server often does not know whether anything comes next, and then Lounge expects it after an episode and a song, but not after a film.
 
 Groups are Jellyfin's own [SyncPlay](https://jellyfin.org/docs/general/server/syncplay/). Jellyfin's player keeps everyone at the same moment, and Lounge only opens, joins and leaves groups. An administrator decides for each account whether it may control the devices of others, and whether it may open or join groups.
 

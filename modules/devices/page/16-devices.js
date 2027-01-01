@@ -10,7 +10,10 @@ const remote = {
   status: 'off', // what it does: on, paused, wait while something is about to start there, or off
   heard: { at: 0, since: 0 }, // where the film was, and since when it has gone on from there
   goal: null, // what it was asked to play, until it does
-  held: 0, // until when the server can still tell what was before the last button that was pressed here
+  // The film that a button was pressed here for, and until when the server can still tell how it was before that. moved: the button
+  // was for the next or the previous one.
+  held: {},
+  quiet: 0, // until when it is waited for the next episode, while nothing plays
   missed: 0, // how many times in a row the server did not know the device
   changes: 0,
   timer: 0,
@@ -25,12 +28,19 @@ const remote = {
     if (was !== 'off' && status === 'off' && app) app.refresh();
   },
   // What of a session can be seen here. Most of the time nothing of it is new, and then nothing is drawn.
-  looks: ({ NowPlayingItem: item, NowPlayingQueue: queue, PlayState: p } = {}) =>
-    [
-      item && item.Id,
-      queue && queue.length > 1,
-      p && [p.IsPaused, p.VolumeLevel, p.IsMuted, p.AudioStreamIndex, p.SubtitleStreamIndex],
-    ].join(),
+  looks(s) {
+    const { NowPlayingItem: item, PlayState: p } = s;
+    return [item && item.Id, remote.more(s), p && [p.IsPaused, p.VolumeLevel, p.IsMuted, p.AudioStreamIndex, p.SubtitleStreamIndex]].join();
+  },
+  // Whether something comes after what plays there. The server often does not know, or only knows an older list. Most apps go on with
+  // the next episode by themselves.
+  more({ NowPlayingItem: item, NowPlayingQueue, PlaylistItemId: place } = {}) {
+    if (!item) return false;
+    const queue = NowPlayingQueue || [],
+      song = item.MediaType === 'Audio',
+      n = queue.findIndex((x) => x.Id === item.Id && (!place || x.PlaylistItemId === place));
+    return n >= 0 && (song || queue.length > 1) ? n < queue.length - 1 : song || item.Type === 'Episode';
+  },
   // Every open app of this account, and those of others where this account may use them.
   async list() {
     const c = api(),
@@ -40,7 +50,8 @@ const remote = {
   choose(s, once) {
     remote.at = s ? { id: s.Id, device: s.DeviceId, name: s.DeviceName, user: api().getCurrentUserId(), once: once && 'next' } : null;
     remote.now = remote.goal = null;
-    remote.held = remote.missed = 0;
+    remote.held = {};
+    remote.quiet = remote.missed = 0;
     remote.note();
     remote.status = 'off';
     if (s) remote.hear(s);
@@ -96,17 +107,18 @@ const remote = {
       }
     if (remote.at !== at) return;
     clearTimeout(remote.timer);
-    remote.timer = setTimeout(remote.look, remote.status === 'off' ? 5000 : 2000);
+    const soon = remote.goal || Date.now() < Math.max(remote.held.until || 0, remote.quiet);
+    remote.timer = setTimeout(remote.look, remote.status === 'off' ? 5000 : soon && !remote.missed ? 1000 : 2000);
   },
   hear(s) {
     const item = s.NowPlayingItem,
       { PositionTicks, IsPaused } = s.PlayState || {},
-      { goal, now: was } = remote,
+      { goal, now: was, held } = remote,
       { name } = remote.at;
-    remote.now = s;
     remote.at.id = s.Id;
     if (goal) {
       const waited = Date.now() - goal.since;
+      remote.now = s;
       // It still says what it played before, until it has loaded the next.
       if (!item || (item.Id === goal.before && waited < 4000)) {
         if (waited < 25000) return;
@@ -116,10 +128,25 @@ const remote = {
         return;
       }
       remote.goal = null;
-    } else if (item && Date.now() < remote.held) return;
+    } else if (item ? item.Id === held.id && Date.now() < held.until : remote.between()) return;
+    remote.now = s;
+    remote.quiet = 0;
+    if (item) remote.held = {};
     remote.heard = { at: PositionTicks || 0, since: IsPaused ? 0 : Date.now() };
-    const status = !item ? 'off' : IsPaused ? 'paused' : 'on';
+    const status = !item ? 'off' : IsPaused ? 'paused' : 'on',
+      before = was && was.NowPlayingItem;
     if (goal || !was || status !== remote.status || remote.looks(was) !== remote.looks(s)) remote.say(status);
+    // How far the one before it was watched has changed.
+    if (app && before && item && item.Id !== before.Id && before.MediaType !== 'Audio') app.refresh();
+  },
+  // Whether the next episode may still begin. Nothing plays until the device has loaded it, and at the end of one, a TV can first
+  // show what comes next.
+  between() {
+    const { moved } = remote.held,
+      left = remote.length() - remote.position();
+    if (remote.status === 'off' || !(moved || remote.more(remote.now || {}))) return false;
+    remote.quiet = remote.quiet || Date.now() + (moved || left < remote.length() / 10 ? 30000 : 4000);
+    return Date.now() < remote.quiet;
   },
 
   /* What it is asked */
@@ -148,17 +175,21 @@ const remote = {
     clearTimeout(remote.timer);
     remote.timer = setTimeout(remote.look, 700);
   },
+  // A device can take a while to do what was pressed here. Until then, this shows it as done.
+  hold: () => (remote.held = { id: ((remote.now || {}).NowPlayingItem || {}).Id, until: Date.now() + 4000 }),
   async press(work) {
     const { id, name } = remote.at;
-    remote.held = Date.now() + 1500;
+    remote.hold();
     try {
       await work(api(), id);
     } catch (e) {
-      remote.held = 0;
+      remote.held = {};
       if (app) app.say('Could not reach ' + name + '.', e);
     }
     remote.soon();
   },
+  // part: what of its state this changes.
+  become: (part) => (remote.now = { ...remote.now, PlayState: { ...(remote.now || {}).PlayState, ...part } }),
   command: (name, options) => remote.press((c, id) => c.sendPlayStateCommand(id, name, options)),
   set: (Name, Arguments) => remote.press((c, id) => c.sendCommand(id, { Name, Arguments })),
   can: (name) => {
@@ -174,12 +205,24 @@ const remote = {
   stop() {
     remote.goal = null;
     remote.command('Stop');
-    remote.held = 0;
     if (remote.now) remote.now = { ...remote.now, NowPlayingItem: null };
     remote.say('off');
   },
-  next: () => remote.command('NextTrack'),
-  previous: () => remote.command('PreviousTrack'),
+  next: () => remote.move('NextTrack', 0),
+  // Most apps first go back to the beginning of a song.
+  previous: () => remote.move('PreviousTrack', Date.now()),
+  move(name, since) {
+    remote.command(name);
+    remote.held.moved = true;
+    remote.heard = { at: 0, since };
+    remote.say();
+  },
+  // type: Audio or Subtitle.
+  track(type, Index) {
+    remote.become({ [type + 'StreamIndex']: Index });
+    remote.set('Set' + type + 'StreamIndex', { Index });
+    remote.say();
+  },
   seek(ticks) {
     const at = Math.max(0, Math.min(ticks, remote.length() || ticks));
     remote.heard = { at, since: remote.status === 'on' ? Date.now() : 0 };
@@ -201,10 +244,10 @@ const remote = {
   },
   // A slider says every step that it takes, and the device is only told of the last one.
   set volume(value) {
-    remote.now = { ...remote.now, PlayState: { ...remote.now.PlayState, VolumeLevel: value, IsMuted: false } };
+    remote.become({ VolumeLevel: value, IsMuted: false });
     clearTimeout(remote.loud);
     remote.loud = setTimeout(() => remote.set('SetVolume', { Volume: value }), 150);
-    remote.held = Date.now() + 1500;
+    remote.hold();
   },
 };
 document.addEventListener('visibilitychange', () => !document.hidden && remote.look());
@@ -412,7 +455,6 @@ extend(
       const { status, now } = remote,
         item = (now && now.NowPlayingItem) || {},
         song = item.MediaType === 'Audio',
-        more = item.Type === 'Episode' || song || ((now && now.NowPlayingQueue) || []).length > 1,
         b = (name, pic, act, off, cls = '') =>
           h(
             'button',
@@ -431,7 +473,7 @@ extend(
           'l-main' + (wait ? ' l-waits' : ''),
         ),
         all && !song && b('Forward 30 seconds', 'forward', () => remote.skip(30), fixed),
-        all && b('Next', 'next', remote.next, wait || !more),
+        all && b('Next', 'next', remote.next, wait || !remote.more(now || {})),
       ];
     }
     // Audio and subtitles of what plays there.
@@ -455,9 +497,7 @@ extend(
         tracks = (type, name, now, l) => [
           h('h3', { key: type }, name),
           l.map((x) =>
-            row(type + x.Index, x.DisplayTitle || x.Language || 'Track ' + x.Index, x.Index === now, () =>
-              remote.set('Set' + type + 'StreamIndex', { Index: x.Index }),
-            ),
+            row(type + x.Index, x.DisplayTitle || x.Language || 'Track ' + x.Index, x.Index === now, () => remote.track(type, x.Index)),
           ),
         ],
         audio = of('Audio'),
