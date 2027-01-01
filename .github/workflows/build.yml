@@ -43,22 +43,22 @@ jobs:
       matrix:
         jellyfin: ${{ fromJSON(github.event_name == 'pull_request' && '["12.4"]' || '["12.0", "12.4"]') }}
         tests:
-          - light 1/5
-          - light 2/5
-          - light 3/5
-          - light 4/5
-          - light 5/5
-          - heavy 1/11
-          - heavy 2/11
-          - heavy 3/11
-          - heavy 4/11
-          - heavy 5/11
-          - heavy 6/11
-          - heavy 7/11
-          - heavy 8/11
-          - heavy 9/11
-          - heavy 10/11
-          - heavy 11/11
+          - light 1/6
+          - light 2/6
+          - light 3/6
+          - light 4/6
+          - light 5/6
+          - light 6/6
+          - heavy 1/10
+          - heavy 2/10
+          - heavy 3/10
+          - heavy 4/10
+          - heavy 5/10
+          - heavy 6/10
+          - heavy 7/10
+          - heavy 8/10
+          - heavy 9/10
+          - heavy 10/10
           - speed 1/4
           - speed 2/4
           - speed 3/4
@@ -83,13 +83,13 @@ jobs:
           path: tests/.server
           key: server-${{ matrix.jellyfin }}-${{ hashFiles('tests/support/demo.sh', 'tests/support/setup.js', 'tests/support/server.js') }}
       - name: Tests
-        # Such as "light 1/5": which tests, and which part of them.
+        # Such as "light 1/6": which tests, and which part of them.
         run: |
           set -- ${{ matrix.tests }}
           # Some tests take much longer than others. This is how many go in each part, so that all parts take about as long.
           case $1 in
-            light) export PWTEST_SHARD_WEIGHTS=20:25:29:25:55 ;;
-            heavy) export PWTEST_SHARD_WEIGHTS=22:13:8:10:17:5:8:11:7:8:7 ;;
+            light) export PWTEST_SHARD_WEIGHTS=37:41:33:39:60:66 ;;
+            heavy) export PWTEST_SHARD_WEIGHTS=27:13:10:23:6:8:10:9:9:9 ;;
             speed) export PWTEST_SHARD_WEIGHTS=7:5:8:9 ;;
           esac
           SHARD=$2 tests/run.sh $1
@@ -99,7 +99,7 @@ jobs:
           KEPT: 1
       # All parts make the same, so one of them keeps it.
       - name: Keep the server for the next time
-        if: ${{ !cancelled() && matrix.tests == 'light 1/5' && steps.server.outputs.cache-hit != 'true' && hashFiles('tests/.server/accounts.json') != '' }}
+        if: ${{ !cancelled() && matrix.tests == 'light 1/6' && steps.server.outputs.cache-hit != 'true' && hashFiles('tests/.server/accounts.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: tests/.server
