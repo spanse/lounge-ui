@@ -45,7 +45,8 @@ const known = new Map();
 export async function signIn(who, at = URL, device = DEVICE) {
   const key = [who.name, at, device.id].join(),
     { token, id } = known.get(key) || {};
-  if (token && (await call('/Users/Me', { token, at })).status === 200) return { token, id };
+  // Asked as another device, the server would take that one's name for it.
+  if (token && (await call('/Users/Me', { token, at, device })).status === 200) return { token, id };
   known.set(key, await signInAgain(who, at, device));
   return known.get(key);
 }
