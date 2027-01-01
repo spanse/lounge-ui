@@ -27,6 +27,7 @@ I check every change to Lounge against this page.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
 - **The menu lists what the server has.** Films, Series, Collections, Playlists, TV Channels, Music and Radio Player are left out when there is nothing they could ever show there, so no button leads nowhere. What fills up with use, such as Continue watching and Favourites, is always there, and dimmed while it is empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
+- **Controls of one kind stand together, and nothing else is among them.** In the bar at the top, sorting, the views, what is shown under each title and changing a collection are sections of their own. Three dots only have more of what they stand beside.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it. A film without scenes or extras still has their buttons, dimmed.
 - **Back also stops a film that is still loading**, and leads to the page it was started from.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
@@ -37,7 +38,7 @@ I check every change to Lounge against this page.
 - **In Curator, nothing leaves a list while it is open.** What was solved or hidden stays in its place, dimmed, until another list is opened. So Hide can be undone where it was pressed.
 - **The bar of the player is there only while something plays**, and takes its room from the bottom of every page at once. Nothing in it moves from one song to the next.
 - **A list that changes while it is open keeps its places.** The other devices to play on are listed as they are turned on and off. One that goes stays where it is, dimmed, and a new one takes the first free place, which is an empty outline until then.
-- **What is done to many things at once can be undone at once.** A whole season is marked with one press, and **Put back as it was** returns what was watched when, and where each episode was stopped. It stays there until something else in that season changes. Deleting a collection or playlist asks first, and says that what is in it stays.
+- **What is done to many things at once can be undone at once.** One press on the tick of a season marks all of it, and another puts back what was watched when, and where each episode was stopped. Deleting a collection or playlist asks first, and says that what is in it stays. **Keep it** is where Delete was pressed, so a second press by mistake deletes nothing.
 - **Marking something leaves everything where it is.** The row of episodes only moves to the one that is next after something was played.
 - **The space for an episode is there before one is opened**, as empty outlines of its picture, buttons and text. Every part has a height of its own, so nothing on the page moves from one episode to the next. Only a window that is too low for all of it scrolls, once, and then stays there.
 - **What is selected now is highlighted**, in the menu and among the episodes.
@@ -48,7 +49,7 @@ I check every change to Lounge against this page.
 
 I made these on purpose:
 
-- **Ultra Simple**, which is off at first, is minimal and takes buttons away instead of dimming them. It is for people who only want to find something and play it.
+- **A mode takes buttons away instead of dimming them.** Ultra Basic, Normal and Advanced are in the settings, and each has everything of the one before it. Lounge starts with Normal. Ultra Basic is minimal, for people who only want to find something and play it. What would make Normal confusing is in Advanced.
 - Pointing at an episode's picture fades it and shows an Open button over it.
 - Opening an episode moves its picture to the space under the row. Its place in the row stays marked until it goes back.
 - **Read more** pushes what is below it down.
@@ -62,7 +63,7 @@ The same rules apply with less room:
 - The most used parts of the library are always along the bottom, or on the left when the phone is on its side. The rest of the menu is one press away.
 - **More...** beside Play opens everything else that can be done with a title, each button with its name.
 - A menu covers the lower part of the page until it is closed, and its heading says what it is for.
-- Only Search, Options and the buttons beside a film's name are icons without words.
+- Only Search, Options, the pencil for changing a collection and the buttons beside a film's name are icons without words.
 
 ## In numbers
 

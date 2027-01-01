@@ -2,12 +2,14 @@
 
 Plays on another device, such as a TV, and watches together with others.
 
-- **Devices**, at the foot of the menu, lists every other device where Jellyfin is open, with a TV first. The one that is chosen is where Play starts everything from then on, and the button is lit and has its name. The list keeps places for devices that are turned on later.
+- **Play on a TV or another device**, under **More...** on the page of a title, lists every other device where Jellyfin is open, with a TV first. The one that is chosen plays that title, and what is played after it starts here again. The list keeps places for devices that are turned on later.
+- **Devices**, at the foot of the menu, chooses one for everything. Play starts everything there from then on, and the button is lit and has its name.
 - While something plays there, the bar at the bottom controls it: pause, 10 seconds back, 30 seconds forward, the next episode, the place in the film, the volume, subtitles and audio. On a phone the bar opens into a remote control.
 - **Continue on this device** goes on here from the same moment.
 - **Google Cast** opens Jellyfin's own menu, as only Jellyfin's player can reach that.
 - **Together** opens a group, or joins one of someone else. What anyone in a group plays starts for everyone, and so do pauses and jumps.
-- What only this device can play stays here: TV Channels, the radio and trailers from other sites. Ultra Simple has neither button.
+- What only this device can play stays here: TV Channels, the radio and trailers from other sites.
+- **Devices** and **Together** are only in the mode Advanced, and nothing of this is offered in Ultra Basic. When Advanced is left, a device that was chosen for everything only goes on with what it plays, and so does the bar for it. A group is left.
 
 ## How It Works
 

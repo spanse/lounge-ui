@@ -49,24 +49,23 @@ tests/
 | [unit/flow.test.mjs](core/unit/flow.test.mjs) | Where the row of Flow goes on when it gets a new list while it turns |
 | [unit/filter.test.mjs](core/unit/filter.test.mjs) | What the filter lets through, what it offers, and the numbers beside its choices |
 | [unit/scenes.test.mjs](core/unit/scenes.test.mjs) | The scenes that a film can be started from, with and without chapters |
-| [unit/season.test.mjs](core/unit/season.test.mjs) | How far a season is, and marking all of it: what it offers, what it changes, and putting it back |
+| [unit/season.test.mjs](core/unit/season.test.mjs) | How far a season is, its tick, marking all of it, and putting it back |
 | [unit/memory.test.mjs](core/unit/memory.test.mjs) | What is remembered, and that the page and the server agree on it |
 | [unit/old-browser.test.mjs](core/unit/old-browser.test.mjs) | Nothing in the code is too new for Jellyfin Media Player |
 | [container/start.spec.js](core/container/start.spec.js) | Who sees Lounge and where, and standard Jellyfin whenever Lounge cannot start |
 | [container/browse.spec.js](core/container/browse.spec.js) | The menu, the four views, sorting, search, the keyboard, letters, and Back. Nothing jumps back while the library is read again |
-| [container/filter.spec.js](core/container/filter.spec.js) | Unwatched and the filter, on a computer and a phone, and a title at random |
+| [container/filter.spec.js](core/container/filter.spec.js) | The filter, on a computer and a phone, and a title at random |
 | [container/episodes.spec.js](core/container/episodes.spec.js) | Episodes in a search and among the favourites, what is next, and new episodes in the order of Added |
 | [container/controls.spec.js](core/container/controls.spec.js) | Buttons, sliders and scroll bars: size, look, and an answer to every use |
 | [container/double-click.spec.js](core/container/double-click.spec.js) | Double click protection: what it leaves out, what it does not, and its settings |
 | [container/accessibility.spec.js](core/container/accessibility.spec.js) | The two panels of the settings, and Accessible Defaults: what it sets, what it leaves alone, and undoing it |
-| [container/ultra-simple.spec.js](core/container/ultra-simple.spec.js) | Ultra Simple: what it leaves out, on a computer and a phone, and that all of it comes back |
+| [container/modes.spec.js](core/container/modes.spec.js) | The three modes: every button that each has, on a computer and a phone, and that what was chosen in one comes back with it. A new button fails here until it is listed in the mode that it belongs to |
 | [container/title.spec.js](core/container/title.spec.js) | The Title Page: favourites, watched, ratings, playlists and episodes |
 | [container/scenes.spec.js](core/container/scenes.spec.js) | Starting a film from a scene, the extras of a film, a series and a season, and the ways to other sites |
-| [container/seasons.spec.js](core/container/seasons.spec.js) | Marking, shuffling and downloading a whole season, adding it or an episode to a playlist, and putting back what was marked |
-| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming and deleting, who may, and who can see them |
+| [container/seasons.spec.js](core/container/seasons.spec.js) | The ticks of seasons and episodes, putting back what was marked, and adding an episode to the favourites or a playlist |
+| [container/playlists.spec.js](core/container/playlists.spec.js) | Playlists: opening, playing, reordering, removing, renaming, deleting and sharing, and who may |
 | [container/collections.spec.js](core/container/collections.spec.js) | Renaming and deleting a collection, on a computer and a phone, and who may |
 | [container/jellyfin.spec.js](core/container/jellyfin.spec.js) | What is left to Jellyfin: the ways to its own pages, the links from its menu, and libraries that Lounge does not show |
-| [container/trial.spec.js](core/container/trial.spec.js) | Choosing between two versions of a part in the settings, for as long as there are two |
 | [container/player.spec.js](core/container/player.spec.js) | Playing a film, going on where it was stopped, and the Playback overlay |
 | [container/phone.spec.js](core/container/phone.spec.js) | The bars, the menu and the options on a phone, and that everything fits |
 | [container/accounts.spec.js](core/container/accounts.spec.js) | Who may change an account's settings |
@@ -164,7 +163,7 @@ The container tests make a small music library of their own, and remove it again
 | File | What it covers |
 |---|---|
 | [unit/devices.test.mjs](modules/devices/unit/devices.test.mjs) | What is known of another device between two answers of the server, when it does not start or is gone, the order of the list, and who is in a group |
-| [container/devices.spec.js](modules/devices/container/devices.spec.js) | Playing on another device and controlling it, going on here, asking before it takes the place of what someone else watches, groups, and who may use them |
+| [container/devices.spec.js](modules/devices/container/devices.spec.js) | Playing on another device and controlling it, for everything or from the page of one film, going on here, asking before it takes the place of what someone else watches, groups, what ends with Advanced, and who may use them |
 
 [support/device.js](support/device.js) is a TV that does what the server tells it. One test uses a second browser instead.
 

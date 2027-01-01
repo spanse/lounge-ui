@@ -17,7 +17,7 @@ The music of the library, with pages of its own and a player. **Music** is in th
 - **An artist** has what is played most, albums, the albums of others with a part in them, and similar artists.
 - Albums, artists and songs can be sorted, and each device remembers how.
 - **Search** finds artists, albums and songs, beside titles and people.
-- In Ultra Simple there are Albums, Artists, Playlists and Favourites, without sorting and without what can be done beyond playing.
+- In Ultra Basic there are Albums, Artists, Playlists and Favourites, without sorting and without what can be done beyond playing.
 
 ## Playing
 
