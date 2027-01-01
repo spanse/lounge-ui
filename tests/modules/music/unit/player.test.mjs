@@ -6,6 +6,7 @@ import { everything, run } from '../../../support/scripts.mjs';
 const told = [];
 const asked = []; // what was sent to the server
 let answer = () => ({});
+let saving = () => {}; // what happens while a favourite is saved
 let session = {};
 const { music, time, placeKey, AddTo, SaveQueue, Music, Heart, letAppBe } = run(
   ['core/page/sounds.js', ...everything()],
@@ -21,7 +22,7 @@ const { music, time, placeKey, AddTo, SaveQueue, Music, Heart, letAppBe } = run(
       asked.push(request);
       return answer(request.url);
     },
-    updateFavoriteStatus: async () => {},
+    updateFavoriteStatus: async () => saving(),
     _sdk: { webSocket: { subscriptions: new Map(['Play', 'Playstate', 'GeneralCommand'].map((k) => [k, [(m) => told.push(m)]])) } },
   },
 );
@@ -225,15 +226,32 @@ test('saves all of a long queue, in order', async () => {
   assert.deepEqual(await make({ Id: 'l', Name: 'Mine' }), ['Only the first 200 were added to Mine.']);
 });
 
+// Presses the heart of something. meanwhile: what is in its place by the time that this is saved.
+const love = async (item, meanwhile = item) => {
+  const heart = Object.assign(new Heart(), { props: { item }, forceUpdate: () => {} });
+  saving = () => (heart.props = { item: meanwhile });
+  await heart.render({ item, say: assert.fail }).props.onClick();
+};
+
 test('reads its pages again after a favourite was changed', async () => {
   const tunes = new Map([['saved', { data: {}, old: false }]]);
   letAppBe({ tunes });
-  const heart = new Heart();
-  heart.forceUpdate = () => {};
-  const press = (item) => heart.render({ item, say: () => {} }).props.onClick();
-  await press({ Id: 'a', UserData: { IsFavorite: true } });
+  await love({ Id: 'a', UserData: { IsFavorite: true } });
   letAppBe(null);
   assert.equal(tunes.get('saved').old, true);
+});
+
+test('a song that is read again while it becomes a favourite is one as well', async () => {
+  const again = { Id: 'a' },
+    another = { Id: 'b' };
+  letAppBe({ tunes: new Map() });
+  await love({ Id: 'a' }, again);
+  await love({ Id: 'a' }, another);
+  letAppBe(null);
+  assert.deepEqual(
+    [again, another].map((i) => !!(i.UserData || {}).IsFavorite),
+    [true, false],
+  );
 });
 
 test('has the letters as soon as there are albums', () => {

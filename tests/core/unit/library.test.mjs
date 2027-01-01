@@ -9,11 +9,14 @@ let answers = {};
 const asked = [];
 // What was changed on the server.
 const told = [];
+// Waits until a favourite is saved.
+let saving = async () => {};
 // What Jellyfin's own page keeps in the browser.
 const kept = {};
 const client = {
   getUrl: (path, query) => ({ path, query }),
   ajax: async ({ type, url }) => told.push([type, url.path, ...Object.values(url.query || {})].join(' ')),
+  updateFavoriteStatus: () => saving(),
   getJSON: async ({ path, query }) => {
     asked.push({ path, query });
     const found = Object.keys(answers).find((k) => path === k || path + ' ' + ((query || {}).IncludeItemTypes || '') === k);
@@ -23,6 +26,7 @@ const client = {
 };
 const {
   App,
+  Title,
   entry,
   loadLibrary,
   loadProgress,
@@ -42,8 +46,8 @@ const {
   plural,
   epCode,
 } = run(
-  everything(),
-  'App entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
+  ['core/page/sounds.js', ...everything()],
+  'App Title entry loadLibrary loadProgress loadEpisodes loadSet loadPlaylist playFrom Queue whatToPlay status ticksLeft progress playText facts info length plural epCode',
   undefined,
   client,
   kept,
@@ -134,27 +138,35 @@ test('reads every library, and each title once', async () => {
   assert.ok(asked.filter((a) => a.query.IncludeItemTypes === 'Movie,Series').every((a) => a.query.CollapseBoxSetItems === false));
 });
 
-test('reading it twice at a time shows the later answer, and never what was deleted meanwhile', async () => {
+// The app, as far as it reads a library, and every question about it that waits for an answer.
+const reader = (wanted, views = []) => {
   const waiting = [],
     nothing = () => {},
+    none = { Items: [] },
     app = Object.assign(Object.create(App.prototype), {
       props: { userId: 'me' },
       state: { data: { titles: new Map(), sets: new Map(), playlists: new Map() }, stamp: 0 },
-      dropped: [],
+      done: [],
       readings: 0,
       newest: 0,
-      ...{ listen: nothing, loadSets: nothing, countEpisodes: nothing, filter: nothing },
+      ...{ listen: nothing, loadSets: nothing, countEpisodes: nothing, filter: nothing, say: nothing },
       setState: (change) => Object.assign(app.state, typeof change === 'function' ? change(app.state) : change),
-    }),
+    });
+  answers = {
+    UserViews: { Items: views },
+    'Items Season': none,
+    'Items BoxSet,Playlist': none,
+    'UserItems/Resume Movie,Episode': none,
+    'Shows/NextUp': none,
+    [wanted]: () => new Promise((done) => waiting.push(done)),
+  };
+  return { app, waiting };
+};
+
+test('reading it twice at a time shows the later answer, and never what was deleted meanwhile', async () => {
+  const { app, waiting } = reader('Items BoxSet,Playlist'),
     names = () => Array.from(app.state.data.playlists.keys()),
     answer = (n, ...ids) => waiting[n]({ Items: ids.map((Id) => ({ Id, Type: 'Playlist', Name: Id })) });
-  answers = {
-    UserViews: { Items: [] },
-    'Items Season': { Items: [] },
-    'Items BoxSet,Playlist': () => new Promise((done) => waiting.push(done)),
-    'UserItems/Resume Movie,Episode': { Items: [] },
-    'Shows/NextUp': { Items: [] },
-  };
   const first = app.refresh(),
     second = app.refresh();
   await new Promise(setImmediate);
@@ -175,6 +187,52 @@ test('reading it twice at a time shows the later answer, and never what was dele
   answer(3, 'Later', 'Tonight');
   await fourth;
   assert.deepEqual(names(), ['Later', 'Tonight']);
+});
+
+test('what is marked or rated while it is being read stays so', async () => {
+  const { app, waiting } = reader('Items Movie,Series', [{ Id: 'films', Name: 'Films', CollectionType: 'movies' }]),
+    amber = () => app.state.data.titles.get('a'),
+    marks = () => plain([amber().saved, amber().watched, amber().mine || 0]),
+    // The server answers with how it was before whatever is done meanwhile.
+    read = async (UserData, meanwhile = () => {}) => {
+      const done = app.refresh();
+      await new Promise(setImmediate);
+      await meanwhile();
+      waiting.pop()({ Items: [{ Id: 'a', Name: 'Amber', Type: 'Movie', UserData }] });
+      await done;
+    };
+  app.recount = () => {};
+  await read({ IsFavorite: false, Played: false });
+  assert.deepEqual(marks(), [false, false, 0]);
+  await read({ IsFavorite: false, Played: false }, async () => {
+    await app.mark(amber(), 'saved', async () => {});
+    await app.mark(amber(), 'watched', async () => {});
+    await app.rate(amber(), 8);
+  });
+  assert.deepEqual(marks(), [true, true, 8]);
+  assert.deepEqual(told.splice(0), ['POST UserItems/a/UserData me']);
+  // What could not be saved is taken back.
+  await read({ IsFavorite: true, Played: true, Rating: 8 }, () => app.mark(amber(), 'saved', () => Promise.reject(new Error('No line'))));
+  assert.deepEqual(marks(), [true, true, 8]);
+  // What was changed elsewhere since then is shown.
+  await read({ IsFavorite: false, Played: true, Rating: 3 });
+  assert.deepEqual(marks(), [false, true, 3]);
+});
+
+test('an episode that is read again while it becomes a favourite is one as well', async () => {
+  const loved = [],
+    nothing = () => {},
+    was = episode(1, 1),
+    now = episode(1, 1),
+    page = Object.assign(Object.create(Title.prototype), {
+      props: { userId: 'me', say: nothing, onError: nothing, onLoved: (e) => loved.push(e) },
+      state: { eps: [was] },
+      forceUpdate: nothing,
+    });
+  saving = async () => (page.state.eps = [now]);
+  await page.saveEpisode(was);
+  assert.equal(now.UserData.IsFavorite, true);
+  assert.equal(loved.pop(), now);
 });
 
 test('leaves out what a collection has that is not in the library', async () => {

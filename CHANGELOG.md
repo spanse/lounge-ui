@@ -20,6 +20,7 @@
 - **Details** leads to a title's pages on IMDb and other sites, and has its tagline. What critics think is beside the rating, when Jellyfin knows it.
 - **A whole season can be marked as watched**, with the tick beside it in the list of seasons. Pressed again, it puts back what was watched when and where each episode was stopped. The list also says how far each season is.
 - **An opened episode can become a favourite, or be added to a playlist**, under its own **More...**
+- **What is pressed stays so.** A favourite, a tick or a rating could go back on the page right after it was pressed, although it was saved, when the library was read again at that moment.
 - Marking an episode as watched no longer moves the row of episodes.
 - A menu near the right edge of a title's page no longer makes the page scroll sideways.
 - **Collections can be renamed and deleted**, with **Edit** below the name of a collection, in Advanced. What is in one stays in the library.

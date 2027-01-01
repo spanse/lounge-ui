@@ -237,18 +237,21 @@ class Heart extends Component {
         'aria-label': 'Favourite: ' + item.Name,
         title: 'Favourite',
         onClick: async () => {
-          const put = (IsFavorite) => {
-            item.UserData = { ...item.UserData, IsFavorite };
+          const put = (i, IsFavorite) => {
+            i.UserData = { ...i.UserData, IsFavorite };
             this.forceUpdate();
           };
-          put(!on);
+          put(item, !on);
           if (!on) sounds.say('favourite');
           try {
             await api().updateFavoriteStatus(api().getCurrentUserId(), item.Id, !on);
             // The pages that were read before are read again when they are next opened.
             app.tunes.forEach((kept) => (kept.old = true));
+            // This one can have been read again just before it was saved.
+            const { item: now } = this.props;
+            if (now !== item && now.Id === item.Id) put(now, !on);
           } catch (e) {
-            put(on);
+            put(item, on);
             say('Could not save that change.', e);
           }
         },

@@ -260,18 +260,21 @@ class Title extends Component {
   async saveEpisode(e) {
     const { userId, say, onError, onLoved } = this.props,
       was = !!(e.UserData || {}).IsFavorite,
-      now = (IsFavorite) => {
-        e.UserData = { ...e.UserData, IsFavorite };
+      put = (one, IsFavorite) => {
+        one.UserData = { ...one.UserData, IsFavorite };
         this.forceUpdate();
-        onLoved(e);
+        onLoved(one);
       };
-    now(!was);
+    put(e, !was);
     if (!was) sounds.say('favourite');
     try {
       await api().updateFavoriteStatus(userId, e.Id, !was);
       say(was ? 'Removed from your favourites.' : 'Added to your favourites.');
+      // The episodes can have been read again just before it was saved.
+      const now = (this.state.eps || []).find((x) => x.Id === e.Id);
+      if (now && now !== e) put(now, !was);
     } catch (x) {
-      now(was);
+      put(e, was);
       onError('Could not save that change.', x);
     }
   }

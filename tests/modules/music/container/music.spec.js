@@ -1,5 +1,6 @@
 // Music: the pages about it, what plays it, the queue, and what else uses it. A small library is made for it, with real files.
 import { ADMIN, call, inContainer, must, scanned, signIn, until } from '../../../support/server.js';
+import { change } from '../../../support/library.js';
 import { expect, test } from '../../../support/page.js';
 
 const FOLDER = '/Library/VirtualFolders?name=Music';
@@ -286,6 +287,45 @@ test('is found by a search, and has favourites and words', async ({ lounge }) =>
   await lounge.row('Music').click();
   await lounge.root.getByRole('button', { name: 'Favourites', exact: true }).last().click();
   await expect(lounge.root.locator('.l-song b')).toHaveText(['Ada One 1']);
+});
+
+test('keeps a favourite when the page is read again while it is being saved', async ({ lounge, page }) => {
+  const { token } = await signIn(ADMIN),
+    found = (await must('/Items?recursive=true&includeItemTypes=Audio&searchTerm=Dee Two', { token })).Items,
+    [second, third] = ['Dee Two 2', 'Dee Two 3'].map((name) => found.find((i) => i.Name === name)),
+    heart = ({ Name }) => song(lounge, Name).locator('.l-heart'),
+    neither = () => Promise.all([second, third].map((one) => change(one, { IsFavorite: false }))),
+    // Only in the first seconds after it was opened, Lounge reads everything again as soon as it hears of a change.
+    later = () =>
+      page.evaluate(() => {
+        const now = performance.now.bind(performance);
+        performance.now = () => now() + 5000;
+      });
+  let save, tell;
+  const held = new Promise((done) => (save = done)),
+    told = new Promise((done) => (tell = done));
+  page.on('websocket', (line) => line.on('framereceived', ({ payload }) => String(payload).includes(third.Id) && tell()));
+  await page.route('**/*FavoriteItems/**', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await neither();
+  await open(lounge, 'Albums');
+  await tile(lounge, 'Dee Two').click();
+  await heart(second).click();
+  await expect(heart(second)).toHaveAttribute('aria-pressed', 'true');
+  // Another song becomes one somewhere else. Lounge hears of that, and reads everything again when it is next opened.
+  await later();
+  await change(third, { IsFavorite: true });
+  await told;
+  await page.evaluate(() => (location.hash = '#/search'));
+  await expect(page.locator('html.lounge-on')).toHaveCount(0);
+  await page.goBack();
+  await expect(heart(third)).toHaveAttribute('aria-pressed', 'true');
+  await later();
+  save();
+  await expect(heart(second)).toHaveAttribute('aria-pressed', 'true');
+  await neither();
 });
 
 test('adds to a playlist with music, and plays it', async ({ lounge }) => {

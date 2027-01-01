@@ -92,14 +92,18 @@ extend(
     touch() {
       this.setState((s) => ({ marks: (s.marks || 0) + 1 }));
     }
-    // Something was deleted here. The library can be being read just then, and would still have it.
-    drop(id) {
-      this.dropped.push(id);
-      this.without(this.state.data, [id]);
+    // Something was marked or deleted here. The library can be being read just then and does not know of it, so it is done to
+    // that one as well.
+    also(change) {
+      this.done.push(change);
+      change(this.state.data);
       this.touch();
     }
-    without({ titles, sets, playlists }, ids) {
-      for (const id of ids) for (const all of [titles, sets, playlists]) all.delete(id);
+    drop(id) {
+      this.also(({ titles, sets, playlists }) => [titles, sets, playlists].forEach((all) => all.delete(id)));
+    }
+    putIn(id, key, value) {
+      this.also(({ titles }) => titles.has(id) && (titles.get(id)[key] = value));
     }
     // Reads the library again and puts it in place of what is here.
     async refresh() {
@@ -111,13 +115,13 @@ extend(
       this.listen();
       // It can be read twice at a time, and then the first answer can be the last to come.
       const turn = (this.readings += 1),
-        since = this.dropped.length;
+        since = this.done.length;
       try {
         const fresh = await loadLibrary(this.props.userId);
         await loadProgress(this.props.userId, fresh.titles);
         if (this.gone || turn < this.newest) return;
         this.newest = turn;
-        this.without(fresh, this.dropped.slice(since));
+        this.done.slice(since).forEach((change) => change(fresh));
         // Keep what is still being counted from the last time, so nothing flickers.
         for (const [id, t] of fresh.titles) {
           const old = this.state.data.titles.get(id);
@@ -579,31 +583,26 @@ extend(
         return { ...what, ...picked(what.id) };
       });
     }
-    async rate(t, mine) {
-      const was = t.mine;
-      t.mine = mine;
-      this.touch();
+    async rate({ id, mine: was }, mine) {
+      this.putIn(id, 'mine', mine);
       try {
         await (mine
-          ? send('POST', 'UserItems/' + t.id + '/UserData', { userId: this.props.userId }, { Rating: mine })
-          : send('DELETE', 'UserItems/' + t.id + '/Rating', { userId: this.props.userId }));
+          ? send('POST', 'UserItems/' + id + '/UserData', { userId: this.props.userId }, { Rating: mine })
+          : send('DELETE', 'UserItems/' + id + '/Rating', { userId: this.props.userId }));
       } catch (e) {
-        t.mine = was;
-        this.touch();
+        this.putIn(id, 'mine', was);
         this.say('Could not save your rating.', e);
       }
     }
     async mark(t, key, call) {
       const was = t[key];
-      t[key] = !was;
-      this.touch();
+      this.putIn(t.id, key, !was);
       if (!was) sounds.say(key === 'saved' ? 'favourite' : 'watched');
       try {
         await call(!was);
-        if (key === 'watched') this.recount(t);
+        if (key === 'watched') this.recount(this.state.data.titles.get(t.id) || t);
       } catch (e) {
-        t[key] = was;
-        this.touch();
+        this.putIn(t.id, key, was);
         this.say('Could not save that change.', e);
       }
     }

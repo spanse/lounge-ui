@@ -89,7 +89,7 @@ class App extends Component {
     this.zapping = {}; // where the program guide was left
     this.dialling = { own: {}, web: {} }; // the same for the two pages of the radio
     this.tunes = new Map(); // the pages of music that were read
-    this.dropped = []; // what was deleted here
+    this.done = []; // what was marked or deleted here
     this.readings = 0; // how often the library was read again, and the last of those that is shown
     this.newest = 0;
     this.guide = createRef();
