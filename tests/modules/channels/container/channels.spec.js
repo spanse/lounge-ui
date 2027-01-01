@@ -292,18 +292,21 @@ test('joins what is on where it is now, goes on to what follows, and forgets it'
   expect((await watched(channel.Programs[on + 1].Item)).PlaybackPositionTicks).toBe(0);
 });
 
-test('plays on this device, also when another one was chosen for films', async ({ lounge }) => {
-  const tv = await turnOn(),
-    { page, root } = lounge;
-  await lounge.open();
-  await root.getByRole('button', { name: 'Play on', exact: true }).click();
-  await root.locator('.pop button', { hasText: 'Living Room TV' }).click();
-  await lounge.row('TV Channels').click();
-  await root.locator('[data-key=films] .l-on .l-says').click();
-  await root.locator('.l-program .play').click();
-  await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
-  expect(tv.told).toEqual([]);
-  await tv.off();
+test.describe('in Advanced', () => {
+  test.use({ choices: { view: 'Grid', mode: 'advanced' } });
+  test('plays on this device, also when another one was chosen for films', async ({ lounge }) => {
+    const tv = await turnOn(),
+      { page, root } = lounge;
+    await lounge.open();
+    await root.getByRole('button', { name: 'Play on', exact: true }).click();
+    await root.locator('.pop button', { hasText: 'Living Room TV' }).click();
+    await lounge.row('TV Channels').click();
+    await root.locator('[data-key=films] .l-on .l-says').click();
+    await root.locator('.l-program .play').click();
+    await expect.poll(() => reached(page), LONG).toBeGreaterThan(0);
+    expect(tv.told).toEqual([]);
+    await tv.off();
+  });
 });
 
 // The order in which it reaches the server is not certain: the player says that it stopped at about the time that something else starts.
