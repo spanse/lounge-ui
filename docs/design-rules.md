@@ -27,7 +27,7 @@ I check every change to Lounge against this page.
 - **The menu on the left is always visible.** The bar at the top is hidden on a title's page, where a misclick would leave the title. Its space stays empty.
 - **The menu lists what the server has.** Films, Series, Collections, Playlists, TV Channels, Music and Radio Player are left out when there is nothing they could ever show there, so no button leads nowhere. What fills up with use, such as Continue watching and Favourites, is always there, and dimmed while it is empty.
 - **Play or Resume is always in the same place**, with few alternatives beside it.
-- **Controls of one kind stand together, and nothing else is among them.** In the bar at the top, sorting, the views, what is shown under each title and changing a collection are sections of their own. Three dots only have more of what they stand beside.
+- **Controls of one kind stand together, and nothing else is among them.** The bar at the top is only about what the library shows, and how: the parts of a search, what is under each title, sorting and the views. What is done with a collection or a playlist is in a row of its own below its name. Three dots only have more of what they stand beside.
 - **A button stays a button**, even with only one thing to choose, such as a single season. Its space is reserved whether or not a title needs it. A film without scenes or extras still has their buttons, dimmed.
 - **Back also stops a film that is still loading**, and leads to the page it was started from.
 - **Play, Back and Season are large, bright and always come first.** Back sits at the top of the menu on every page. It is dimmed when there is nothing to go back from, but never removed.
@@ -63,7 +63,7 @@ The same rules apply with less room:
 - The most used parts of the library are always along the bottom, or on the left when the phone is on its side. The rest of the menu is one press away.
 - **More...** beside Play opens everything else that can be done with a title, each button with its name.
 - A menu covers the lower part of the page until it is closed, and its heading says what it is for.
-- Only Search, Options, the pencil for changing a collection and the buttons beside a film's name are icons without words.
+- Only Search, Options and the buttons beside a film's name are icons without words.
 
 ## In numbers
 

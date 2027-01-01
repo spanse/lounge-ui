@@ -556,7 +556,7 @@
   padding: 0 20px;
   font-size: 18px;
 }
-/* a search: Titles or People, above what was found */
+/* above a list: Titles or People of a search, or Edit for a collection */
 #lounge .l-strip {
   position: absolute;
   z-index: 44;
@@ -575,20 +575,43 @@
   height: 44px;
   text-align: center;
 }
-#lounge .l-sought .scroll {
+#lounge .l-phone .l-set {
+  top: 8px;
+  left: 12px;
+}
+#lounge .l-phone .l-set .second {
+  height: 48px;
+  border-radius: 24px;
+}
+#lounge .l-phone .l-topped .scroll:not(.l-shelves) {
   top: 64px;
 }
-#lounge .l-sought .stage {
+#lounge .l-phone .l-topped .stage,
+#lounge .l-phone .l-topped .l-library {
   top: 56px;
   height: calc(100% - 56px);
 }
-#lounge .l-sought .msg {
+#lounge .l-phone .l-topped .msg {
   top: 84px;
 }
 
-/* On its side there is no room for all of it. */
-#lounge .l-flat.l-sought .l-info {
+/* Nor in a low one, with that above the list. */
+@media (max-height: 617px) {
+  #lounge .l-short .l-topped .l-info {
+    display: none;
+  }
+}
+/* On its side there is no room for all of it. Edit only has the posters below it. */
+#lounge .l-flat .l-topped .l-strip ~ .gate .l-info {
   display: none;
+}
+#lounge .l-flat .l-set ~ .gate .stage {
+  top: 0;
+  height: 100%;
+}
+#lounge .l-flat .l-set ~ .gate .flow {
+  height: calc(100% - 56px);
+  margin-top: 56px;
 }
 
 /* Bookshelf */
@@ -603,7 +626,6 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  height: 164px;
   padding-left: 128px;
   text-align: left;
 }

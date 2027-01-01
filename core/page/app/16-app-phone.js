@@ -9,8 +9,7 @@ extend(
     // The room between the bar at the top and the buttons at the bottom. It is measured, as phones have edges of their own.
     space() {
       const { high, wide } = this.state;
-      // During a search, Titles and People are above everything else.
-      return (this.room ? this.room.high : high - (wide > high ? 56 : 128)) - (this.shared() ? 56 : 0);
+      return (this.room ? this.room.high : high - (wide > high ? 56 : 128)) - (this.topped() ? 56 : 0);
     }
     measure() {
       const box = this.mainBox.current,
@@ -31,7 +30,6 @@ extend(
         found = s.data && this.finding(list),
         listed = !!s.data && !s.open && !s.prefs && !s.curator && !s.guide && !s.radio && !s.music,
         deep = this.deep(),
-        set = listed && !s.menu && this.editable(s),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim();
       const name = s.menu
         ? 'Menu'
@@ -98,12 +96,6 @@ extend(
                       (ordered && !s.menu && s.sort !== 'A to Z' ? ', by ' + s.sort.toLowerCase() : ''),
                   ),
               ),
-              set &&
-                h(
-                  'div',
-                  { class: 'l-ways', key: 'set' },
-                  h(Menu, { name: 'Edit this collection', cls: 'l-tool', label: icon('edit', 26) }, (shut) => this.listActions(set, shut)),
-                ),
               h(
                 'button',
                 {

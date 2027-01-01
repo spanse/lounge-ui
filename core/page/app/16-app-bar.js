@@ -122,11 +122,9 @@ extend(
         total = s.soon ? s.soon.total : list.length,
         people = (found && found !== 'titles' && !s.open) || this.inPlaylist(s),
         ordered = (s.kind !== 'resume' && !s.only) || s.q.trim(),
-        basic = s.mode === 'basic',
-        set = this.editable(s);
-      // Where a collection can be changed, its name needs the room more than the order, which is always its own there.
+        basic = s.mode === 'basic';
       const places = found ? this.places(total) : [],
-        tight = found ? this.crowded(places.length) : { sorts: set && s.wide < 1500 };
+        tight = found ? this.crowded(places.length) : {};
       if (s.phone) return found && !s.open && h('div', { class: 'l-strip', key: 'bar' }, this.finds(found, places));
       return h(
         'header',
@@ -138,7 +136,6 @@ extend(
         h('h1', null, name),
         !found && h('span', { class: 'n' }, this.counted(s, total) + (MORE[s.sort] && ordered ? ', by ' + s.sort.toLowerCase() : '')),
         found && this.finds(found, places),
-        set && this.folded('Edit this collection', false, (shut) => this.listActions(set, shut), 'Edit'),
         !basic && this.infos(people, !!found),
         !basic && this.sorts(people || !ordered, tight.sorts),
         this.seg('View', VIEWS, 'view', people, tight.views),

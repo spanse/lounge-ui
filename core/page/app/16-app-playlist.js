@@ -76,9 +76,27 @@ extend(
       const set = s.mode === 'advanced' && !s.q.trim() && !this.inPlaylist(s) && s.only && s.only.set;
       return set && (s.admin || s.curate) ? set : null;
     }
-    listActions(set, shut) {
-      const { admin, curate } = this.state;
-      return h(ListActions, { one: set, may: { rename: admin, remove: curate, leave: true }, shut, ...this.changes(set) });
+    // Edit has a row of its own under the name of the collection, where it is on the page of a playlist. The bar above it is only
+    // about how the list looks.
+    setRow(s) {
+      const set = this.editable(s),
+        { admin, curate } = s;
+      return (
+        set &&
+        h(
+          'div',
+          // It leaves as soon as something else is chosen, like the name above it.
+          { class: 'l-set' + (this.editable(this.chosen()) ? '' : ' l-away'), key: 'set' },
+          h(Menu, { name: 'Edit this collection', label: 'Edit', tall: true }, (shut) =>
+            h(ListActions, { one: set, may: { rename: admin, remove: curate }, shut, ...this.changes(set) }),
+          ),
+        )
+      );
+    }
+    // Whether there is a row between the bar and the list: that one, or what a search found on a phone.
+    topped() {
+      const s = bare(this.state);
+      return (s.phone && this.shared()) || !!this.editable(s);
     }
     // Renaming and deleting. queue: what is being saved in it, if it is a playlist that is open.
     changes(list, queue) {

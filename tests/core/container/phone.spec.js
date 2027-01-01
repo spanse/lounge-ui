@@ -3,13 +3,15 @@ import { devices } from '@playwright/test';
 import { ADMIN, PLUGIN, must, signIn } from '../../support/server.js';
 import { big } from '../../support/big.js';
 import { library, longStory, muchToSay, watchPage } from '../../support/library.js';
-import { expect, test } from '../../support/page.js';
+import { VIEWS, expect, inTheWay, test } from '../../support/page.js';
 
 const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
 test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid' } });
 const tab = (lounge, name) => lounge.root.locator('.l-tabbar button', { hasText: name });
 const menu = (lounge) => lounge.root.locator('.side');
 const heading = (lounge) => lounge.root.locator('.l-top-bar h1');
+// How much of it is below the page, where it cannot be seen.
+const below = (button) => button.evaluate((el) => el.getBoundingClientRect().bottom - el.closest('.main').getBoundingClientRect().bottom);
 
 test('has the library along the bottom, and Back, Search and Options at the top', async ({ lounge }) => {
   await lounge.open();
@@ -123,6 +125,24 @@ for (const [name, size] of [
       await sheet.getByRole('button', { name: 'Your rating' }).tap();
       await sheet.getByRole('button', { name: '8 out of 10' }).tap();
       await expect(sheet).toHaveCount(0);
+    });
+
+    test('has the buttons of a search above what it found in every view, and Play in sight', async ({ lounge }) => {
+      await lounge.open();
+      await lounge.root.getByRole('button', { name: 'Search', exact: true }).tap();
+      await lounge.root.locator('#lounge-search').fill('a');
+      const sheet = lounge.root.locator('.l-sheet'),
+        finds = lounge.root.getByRole('group', { name: 'Search in' }).getByRole('button'),
+        play = lounge.root.locator('.cap .play, .l-desk .play');
+      for (const [view, what] of Object.entries(VIEWS)) {
+        await lounge.root.getByRole('button', { name: 'Options' }).tap();
+        await sheet.getByRole('button', { name: view, exact: true }).tap();
+        await sheet.getByRole('button', { name: 'Done' }).tap();
+        await expect(lounge.root.locator(what).first()).toBeVisible();
+        for (const button of await finds.all()) expect(await inTheWay(button), view).toEqual([]);
+        await expect(play).toHaveCount(/Flow|Bookshelf/.test(view) ? 1 : 0);
+        for (const button of await play.all()) expect(await below(button), view).toBeLessThanOrEqual(0);
+      }
     });
   });
 

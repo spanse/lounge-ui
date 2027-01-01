@@ -156,7 +156,7 @@ window.LoungeMoves = (function () {
     },
     // From one part of the library to another. way: 1 when the new one is further down the menu, -1 when further up.
     turn(copy, main, way) {
-      copy.page.querySelectorAll('.seg,.letters,.arrow').forEach((el) => {
+      copy.page.querySelectorAll('.seg,.letters,.arrow,.l-set').forEach((el) => {
         el.style.visibility = 'hidden';
       });
       api.place(copy);

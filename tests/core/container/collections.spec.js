@@ -2,7 +2,7 @@
 import { devices } from '@playwright/test';
 import { ADMIN, VIEWER, must, signIn, signedIn } from '../../support/server.js';
 import { library } from '../../support/library.js';
-import { expect, resize, test } from '../../support/page.js';
+import { VIEWS, expect, inTheWay, resize, test } from '../../support/page.js';
 
 const heading = (lounge) => lounge.root.locator('.bar h1, .l-where h1');
 const edit = (lounge) => lounge.root.getByRole('button', { name: 'Edit this collection' });
@@ -105,24 +105,49 @@ test.describe('on a computer', () => {
     lounge.errors.length = 0;
   });
 
-  test('has its button apart from those for sorting, which are dimmed as it has an order of its own', async ({ lounge, page }) => {
-    await make('Colours', 'Moss');
+  test('has Edit below its name, in the same place in every view and with nothing over or under it', async ({ lounge, page }) => {
+    await make('Colours', 'Moss', 'Amber', 'Cobalt');
     await openCollection(lounge, 'Colours');
-    // Where there is room for all of them, and where there is not.
-    for (const [width, sort] of [
-      [1600, 'Rating'],
-      [1280, 'Sort'],
+    // The bar is only about how the list looks. Sorting is dimmed, as a collection has an order of its own.
+    await expect(lounge.root.locator('.bar').getByRole('button', { name: /edit/i })).toHaveCount(0);
+    await expect(lounge.root.locator('.bar').getByRole('button', { name: 'Rating', exact: true })).toBeDisabled();
+    for (const [width, height] of [
+      [1600, 900],
+      [1366, 657],
+      [960, 950],
+      [960, 640],
     ]) {
-      await resize(page, width);
-      await expect(edit(lounge)).toBeEnabled();
-      await expect(lounge.root.locator('.bar').getByRole('button', { name: sort, exact: true })).toBeDisabled();
-      const cut = await lounge.root.locator('.bar').evaluate((bar) => bar.scrollWidth - bar.clientWidth);
-      expect(cut, 'in a window of ' + width).toBe(0);
+      await resize(page, width, height);
+      const place = await edit(lounge).boundingBox();
+      for (const [view, what] of Object.entries(VIEWS)) {
+        await lounge.root.getByRole('group', { name: 'View' }).getByRole('button', { name: view, exact: true }).click();
+        await expect(lounge.root.locator(what).first()).toBeVisible();
+        const where = `${view} in a window of ${width} x ${height}`;
+        expect(await edit(lounge).boundingBox(), where).toEqual(place);
+        expect(await inTheWay(edit(lounge)), where).toEqual([]);
+      }
     }
     // A search is not about the collection.
     await lounge.root.locator('#lounge-search').fill('amb');
     await expect(lounge.titles()).toHaveText(['Amber (2020)']);
     await expect(edit(lounge)).toHaveCount(0);
+  });
+
+  test('can be deleted when nothing is left in it', async ({ lounge }) => {
+    await make('Colours', 'Moss');
+    await openCollection(lounge, 'Colours');
+    await lounge.openTitle('Moss');
+    await expect(edit(lounge)).toHaveCount(0);
+    await lounge.root.locator('.title .acts').getByRole('button', { name: 'More...' }).click();
+    await lounge.root.getByRole('button', { name: 'Lists and details' }).click();
+    await lounge.root.getByRole('button', { name: 'Remove from Colours' }).click();
+    await expect(lounge.root.locator('.msg')).toHaveText('Nothing here yet.');
+    expect(await inTheWay(edit(lounge))).toEqual([]);
+    await edit(lounge).click();
+    await button(lounge, 'Delete the collection').click();
+    await button(lounge, 'Delete it').click();
+    await expect(heading(lounge)).toHaveText('Everything');
+    expect(await names()).toEqual([]);
   });
 });
 
@@ -162,7 +187,33 @@ test.describe('on a phone', () => {
   const { userAgent, viewport, isMobile, hasTouch } = devices['Pixel 5'];
   test.use({ userAgent, viewport, isMobile, hasTouch, choices: { 'phone-view': 'Grid', mode: 'advanced' } });
 
-  test('is renamed and deleted with the pencil beside its name', async ({ lounge }) => {
+  test('has Edit above its titles in every view, also on its side', async ({ lounge, page }) => {
+    await make('Colours', 'Moss', 'Amber', 'Cobalt');
+    await lounge.open();
+    await lounge.root.getByRole('button', { name: 'Menu', exact: true }).tap();
+    await lounge.row('Collections').tap();
+    await lounge.root.locator('.tile', { hasText: 'Colours' }).tap();
+    await expect(heading(lounge)).toHaveText('Colours');
+    const sheet = lounge.root.locator('.l-sheet');
+    for (const [width, height] of [
+      [viewport.width, viewport.height],
+      [viewport.height, viewport.width],
+    ]) {
+      await resize(page, width, height);
+      for (const [view, what] of Object.entries(VIEWS)) {
+        await lounge.root.getByRole('button', { name: 'Options' }).tap();
+        await sheet.getByRole('button', { name: view, exact: true }).tap();
+        await sheet.getByRole('button', { name: 'Done' }).tap();
+        await expect(lounge.root.locator(what).first()).toBeVisible();
+        const where = `${view} on a screen of ${width} x ${height}`,
+          r = await edit(lounge).boundingBox();
+        expect(await inTheWay(edit(lounge)), where).toEqual([]);
+        expect(Math.min(r.width, r.height), where).toBeGreaterThanOrEqual(40);
+      }
+    }
+  });
+
+  test('is renamed and deleted with Edit below its name', async ({ lounge }) => {
     await make('Colours', 'Moss');
     await lounge.open();
     await lounge.root.getByRole('button', { name: 'Menu', exact: true }).tap();
@@ -171,6 +222,8 @@ test.describe('on a phone', () => {
     await expect(edit(lounge)).toHaveCount(0);
     await lounge.root.locator('.tile', { hasText: 'Colours' }).tap();
     await expect(heading(lounge)).toHaveText('Colours');
+    await expect(lounge.root.locator('.l-top-bar').getByRole('button')).toHaveCount(3);
+    expect(await inTheWay(edit(lounge))).toEqual([]);
     await edit(lounge).tap();
     await menu(lounge).getByLabel('Name of the collection').fill('Shades');
     await button(lounge, 'Rename').tap();

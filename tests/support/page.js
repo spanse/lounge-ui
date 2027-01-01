@@ -60,6 +60,23 @@ export const resize = async (page, width, height = 800) => {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 };
 
+// What each view shows of a title.
+export const VIEWS = { Flow: '.slide .poster', List: '.line', Bookshelf: '.l-case', Grid: '.tile' };
+// What a button has over it or under it, of all that is on a page with a list. Everything has a space of its own, so that is nothing.
+export const inTheWay = (button) =>
+  button.evaluate((el) => {
+    const r = el.getBoundingClientRect(),
+      on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+      rest = '.bar button, .bar h1, .l-top-bar, .l-tabbar, .poster, .arrow, .tile, .line, .l-heads, .l-case, .l-desk h2, .cap h2, .msg';
+    return Array.from(el.closest('#lounge').querySelectorAll(rest))
+      .filter((one) => {
+        const b = one.getBoundingClientRect();
+        return b.width > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+      })
+      .map((one) => one.className + ' ' + one.textContent.slice(0, 20))
+      .concat(el.contains(on) ? [] : ['covered by ' + (on && on.className)]);
+  });
+
 // There is no GPU here, so the browser is made to say that it has one.
 export const GPU = 'ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 export const withGpu = (page) =>

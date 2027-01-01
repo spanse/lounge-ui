@@ -38,6 +38,7 @@ const BUTTONS = {
     [],
   ],
   'behind the three dots of an episode': [[], ['Add to favourites', 'Add to playlist'], []],
+  'below the name of a collection': [[], [], ['Edit this collection']],
   'for changing a collection': [[], [], ['Rename', 'Delete the collection']],
   'above a playlist': [['Play all'], ['Edit', 'Shuffle'], []],
   'for changing a playlist': [[], ['First', 'Up', 'Down', 'Last', 'Remove', 'Whole playlist'], []],
@@ -137,7 +138,9 @@ test.describe('on a computer', () => {
         await lounge.row('Collections').click();
         await card('Colours');
         await expect(root.locator('.bar h1')).toHaveText('Colours');
-        await behind('for changing a collection', button('Edit this collection'), '.bar .pop');
+        await has('above the library', '.bar');
+        await has('below the name of a collection', '.l-set');
+        await behind('for changing a collection', button('Edit this collection'), '.l-set .pop');
         await lounge.row('Playlists').click();
         await card('For later');
         await expect(root.locator('.l-item')).toHaveCount(2);

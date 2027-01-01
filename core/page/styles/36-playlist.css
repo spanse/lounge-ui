@@ -185,6 +185,27 @@
   grid-template-columns: 1fr;
   grid-template-rows: 1fr;
 }
+/* Edit for a collection, between the bar and the titles. The covers of Flow leave room for it, and everything else starts lower. */
+#lounge .l-set {
+  position: absolute;
+  z-index: 43;
+  top: 80px;
+  left: calc(32px + var(--air));
+  animation: l-fade 0.3s;
+}
+#lounge .l-set .second {
+  width: 104px;
+  height: 46px;
+  border-radius: 23px;
+  font-weight: 600;
+  text-align: center;
+}
+#lounge .app:not(.l-phone) .l-topped .scroll:not(.l-shelves) {
+  top: 132px;
+}
+#lounge .app:not(.l-phone) .l-topped .msg {
+  top: 156px;
+}
 @media (max-width: 1290px) {
   #lounge .l-playlist-top .acts .play {
     padding: 0 18px 0 14px;
@@ -228,5 +249,23 @@
   }
   #lounge .app:not(.l-phone) .l-playlist .scroll {
     top: 246px;
+  }
+  #lounge .app:not(.l-phone) .l-set {
+    top: 130px;
+  }
+  #lounge .app:not(.l-phone) .l-topped .scroll:not(.l-shelves) {
+    top: 182px;
+  }
+  #lounge .app:not(.l-phone) .l-topped .msg {
+    top: 206px;
+  }
+}
+/* In a narrow window the covers start nearer to it. Where there is the height, they make room. */
+@media (max-width: 1000px) and (min-height: 801px) {
+  #lounge .app:not(.l-phone) .l-topped .stage {
+    padding-top: 196px;
+  }
+  #lounge .app:not(.l-phone) .l-topped .arrow {
+    top: calc(196px + var(--ph) / 2 - 33px);
   }
 }

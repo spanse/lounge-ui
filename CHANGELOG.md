@@ -22,7 +22,7 @@
 - **An opened episode can become a favourite, or be added to a playlist**, under its own **More...**
 - Marking an episode as watched no longer moves the row of episodes.
 - A menu near the right edge of a title's page no longer makes the page scroll sideways.
-- **Collections can be renamed and deleted**, with **Edit** at the top of a collection, in Advanced. What is in one stays in the library.
+- **Collections can be renamed and deleted**, with **Edit** below the name of a collection, in Advanced. What is in one stays in the library.
 - **A playlist can be shared with everyone on the server**, or made private again, in Advanced. A new playlist is private, as on Jellyfin's own page. Those made in Lounge could be seen by everyone before.
 - **The links that an administrator adds to Jellyfin's menu** are in Lounge's menu too, at the end.
 - **Accessible (Minimal)** is a new official theme: plain dark panels, letters made for people with low vision, more space, and one colour for whatever is selected.
@@ -73,6 +73,7 @@
 - **On a phone, a title's page is shorter.** Shuffle, Trailer, Favourite, Watched and Rate are behind More.
 - **On a phone, Bookshelf shows about twice as many titles**, and Flow shows all the information about a title.
 - On a phone, Curator's bars for how much of a series is there stay within the screen.
+- On a phone, the buttons of a search no longer lie over the cases in Bookshelf, and Play stays on the screen in Flow when the phone is on its side.
 - "3 daies ago" is now "3 days ago".
 - **Picture of the day** saves its videos in the usual colour format. Computers and phones can now play them with their graphics chip, which takes less power.
 - After another Pexels key is entered, the settings no longer say that it was not accepted.

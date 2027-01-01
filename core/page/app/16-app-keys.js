@@ -64,7 +64,7 @@ extend(
         !s.music &&
         !s.prefs &&
         !this.inPlaylist() &&
-        (s.view === 'Flow' || (s.view === 'Bookshelf' && !e.target.closest('.menu,.bar'))) &&
+        (s.view === 'Flow' || (s.view === 'Bookshelf' && !e.target.closest('.menu,.bar,.l-set'))) &&
         e.target.type !== 'range' &&
         (s.view === 'Flow' ? /^(ArrowLeft|ArrowRight|PageUp|PageDown|Home|End)$/ : /^(Arrow.*|PageUp|PageDown|Home|End)$/).test(e.key)
       ) {

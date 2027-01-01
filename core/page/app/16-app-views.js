@@ -204,7 +204,8 @@ extend(
           side = flat ? Math.min(330, Math.round(s.wide * 0.38)) : 0,
           above = flat ? 8 : 246,
           full = this.room ? this.room.wide : s.wide,
-          letters = this.lettered(list) ? 38 : 0;
+          letters = this.lettered(list) ? 38 : 0,
+          h = Math.min(156, room - 86);
         return {
           above,
           high: Math.max(230, room - above - 8),
@@ -213,7 +214,7 @@ extend(
           thin: Math.min(1, thin),
           small: true,
           wide: Math.max(200, full - side - 20 - letters),
-          spot: { x: 20, y: 12, w: 104, h: 156 },
+          spot: { x: 20, y: 12, w: Math.round(h / 1.5), h },
         };
       }
       const above = small ? 150 : 104,
@@ -223,7 +224,11 @@ extend(
         left = 32 + desk + 20 + thin * 6,
         // The words and buttons below the case always have the same height, whatever they say.
         words = 128 + 138 + (s.info.length ? s.info.length * 28 + 30 : 0),
-        tall = Math.max(140, Math.min(Math.round((desk - 90) * 1.5), high - words - 14 - thin * 6));
+        room = high - words - 14 - thin * 6,
+        // Edit for a collection is above the case, or at its left in a low window. The shelves stay where they are.
+        edit = this.topped(),
+        under = edit && room >= 184 ? 44 : 0,
+        tall = Math.max(140, Math.min(Math.round((desk - 90) * 1.5), room - under));
       const w = Math.round(tall / 1.5);
       return {
         above,
@@ -232,7 +237,7 @@ extend(
         desk,
         thin,
         wide: Math.max(200, full - left - (this.lettered(list) ? 92 : 48)),
-        spot: { x: 32 + Math.round((desk - w) / 2), y: above + 6, w, h: tall },
+        spot: { x: 32 + Math.max(edit && !under ? 130 : 0, Math.round((desk - w) / 2)), y: above + under + 6, w, h: tall },
       };
     }
     shelf(list, t) {
@@ -265,7 +270,7 @@ extend(
           },
           h(
             'div',
-            { key: t.id, class: 'l-words' },
+            { key: t.id, class: 'l-words', style: s.phone ? { height: spot.h + 8 + 'px' } : null },
             h('h2', { class: t.t.length > 26 ? 'l-long' : '' }, h('span', null, t.t)),
             h('p', { class: 'facts' }, s.phone ? whole(facts(t, s.genre, 1)) : facts(t, s.genre)),
           ),

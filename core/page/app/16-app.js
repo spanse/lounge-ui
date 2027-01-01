@@ -391,6 +391,7 @@ class App extends Component {
       others = s.q.trim() ? [] : elsewhere(s.data);
     return [
       this.bar(list, found, name),
+      this.setRow(s),
       found === 'people'
         ? this.people()
         : found === 'episodes'
@@ -458,6 +459,7 @@ class App extends Component {
       still = s.plain && s.back === 'film' && s.scenic,
       behind = s.plain && s.back !== 'none' && !still ? 'art' : s.back,
       tone = (s.back === 'daily' && s.tone) || s.colours,
+      listed = s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.music && !s.prefs,
       air = (size, least, more) => (ROOM - s.clutter) * 8 * Math.max(0, Math.min(1, (size - least) / more)) + 'px';
     return h(
       'div',
@@ -518,10 +520,8 @@ class App extends Component {
           ref: this.mainBox,
           class:
             'main' +
-            (s.data && !s.open && !s.curator && !s.guide && !s.radio && !s.music && !s.prefs && this.lettered(this.list())
-              ? ' lettered' + (s.view === 'Flow' ? '' : ' barred')
-              : '') +
-            (s.phone && !s.open && this.shared() ? ' l-sought' : ''),
+            (listed && this.lettered(this.list()) ? ' lettered' + (s.view === 'Flow' ? '' : ' barred') : '') +
+            (listed && this.topped() ? ' l-topped' : ''),
         },
         this.body(),
       ),
